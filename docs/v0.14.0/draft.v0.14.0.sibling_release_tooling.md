@@ -840,7 +840,15 @@ become errors if a newly encountered release would have no destination. Snapshot
 sections always stay in root. Add relative links to archives in root and links
 back to root in archives, preserving release titles, dates and section content.
 
-Authors can change the bounds whenever they choose. In generated mode, the next
+Authors can change the bounds whenever they choose. Changing them calls for a
+repartition: the released sections are redistributed among the root and the
+archive files, so that each one sits in the file its new range names.
+Splitting one archive's range in two is the typical case: once
+`[changelog-archive:0.1.0-0.13.9]` becomes `0.1.0-0.9.9` and `0.10.0-0.13.9`,
+every section of `docs/CHANGELOG.v0.1.0-v0.13.9.md` moves, unchanged, into one
+of the two new archives, and the old file goes away. A repartition matters
+because it is the only time released history moves between files. In
+generated mode, the next
 `changelog` run previews the affected files and repartitions complete sections
 according to the new config, preserving released section bodies and historical
 notes. Apply each rule once to content being generated; existing released
@@ -891,6 +899,21 @@ git-cliff preflight before automatic `fixes init`, so a missing tool cannot
 leave a newly created rule file behind. Release preprocessing uses the
 transition reader and never creates that file mid-release.
 
+Each changelog write, like each version write of item 2, is a transition: one
+write of a set of files that either completes or can be put back. Before the
+first write, the tooling copies every original into an evidence directory
+under `.reviews`; it then writes the files in a fixed order, reads them back,
+and only then marks the evidence complete and removes it. A failure before
+that point puts every file back, and a file that cannot be put back is named
+with its copy. Item 2 owns this mechanism as a reusable primitive. A shared
+transition is that one piece of code serving both the version files and the
+changelog files, instead of two copies of the same guarantees that drift
+apart. Shared code does not mean one combined write: each run keeps its own
+evidence directory, named after its domain, and item 5's release undoes both
+domains through the same mechanism. Item 2's transition only replaces files,
+while a changelog set also creates and deletes them, such as a new archive and
+an obsolete one; item 4's design decides how the changelog set uses it.
+
 ### No hash in the snapshot changelog heading
 
 While a version is a snapshot, dev_workflow ends the generated heading with the
@@ -921,6 +944,18 @@ dev_workflow compares that heading without its hash suffix.
 
 ## Changelog fixes without Perl
 
+A fix rule is one find-and-replace correction, a pattern and its
+replacement, that the release tooling applies to the changelog text it
+generates from commits and release notes before writing it. It corrects
+wording that keeps coming back, so nobody edits the generated changelog by
+hand afterward. llm-shared's first rule puts backticks around the worktree
+name `_main`: the `v0.4.0` release notes say `resolves in the _main worktree`,
+and `CHANGELOG.md` shows that line with `_main` in backticks. Three built-in
+rules apply to every generated changelog, and each project adds its own in its
+rules file. A curated changelog, written by hand like workspace-halo's, gets
+no fix rule at all: the tooling generates none of its text, so no rule ever
+rewrites a line of it and its runs read no rules file.
+
 Today `.changelog.fixes` has two forms, both run by Perl:
 
 - the `# PERL_CODE` form, a Perl fragment of `push @patterns, qr/.../;` and
@@ -936,7 +971,14 @@ old release headings filled in, and backticks added around identifiers. Their
 patterns use lookbehinds, `\S`, `[\r\n]`, `\s*?` and non-capturing groups,
 all of which Python's `re` reads the same way. Their replacements are Perl
 double-quoted strings holding `$1` or `\1` and `\n`, which map to a Python
-`re.sub` template (`\1`, `\n`).
+`re.sub` template (`\1`, `\n`). In legacy's runs only `$1` is a group,
+though: dev_workflow applies each rule with `s///gee`, which evaluates the
+replacement as Perl code, and inside a Perl double-quoted string `\1` is the
+octal escape for the control character U+0001. A plain `s/(a)/<\1>/` does read
+`\1` as group 1, with Perl's warning `\1 better written as $1`, which is why
+the two are easily confused. A project rule written with `\1` therefore wrote
+U+0001 where its author expected the captured text, and the converted rule
+writes the captured text instead: a change of output.
 
 So a Python runner can replace Perl completely:
 
