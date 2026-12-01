@@ -115,7 +115,11 @@ holds at least one release (Q13). For example, with
 `docs/CHANGELOG.v0.1.0-v0.13.9.md` would hold the sections of `v0.13.0` down
 to `v0.1.0`, and the root those of the version in development and `v0.14.0`.
 In generated mode the engine writes the archives; in curated mode the author
-writes them and the engine checks their placement and links. An obsolete
+writes them and the engine checks their placement and links. A repartition is
+the redistribution of released sections after the archive ranges change: each
+whole section moves, byte for byte, to the file its new range names, as when
+one archive's range is split in two, and the run shows a preview and asks
+before any write (Q11). An obsolete
 archive is a file that an earlier `.release.ini` declared and the current one
 no longer declares: it is still an archive file, which a repartition deletes
 or keeps and reports as "Repartition of sections after a bounds change" says
@@ -330,7 +334,11 @@ The `latest|vX.Y.Z` argument carries the choice dev_workflow's single
 argument makes today (the latest range or one release section); it is not a
 mode. Every command that can prompt also takes a non-interactive form that
 fails with a message instead of asking, so `/prepare-release` can drive it
-from its own menus.
+from its own menus. An acceptance, by prompt or by option, confirms only a
+change the engine itself proposes in a preview, a repartition or a revision.
+It never validates a hand-made modification and never overrides a failure: a
+failure writes nothing and proposes nothing to accept, and once the files are
+fixed by hand, the next ordinary run checks them again from the start.
 
 Naming a version selects what the command does with it. The version being
 prepared renders as usual. In generated mode, a released `vX.Y.Z` is the
@@ -833,6 +841,22 @@ rather than silently resolved.
 
 ## Changelog fix rules without Perl
 
+A fix rule is a pattern and its replacement, applied as a find-and-replace to
+the changelog text the engine generates, before that text is written. In
+generated mode the built-in rules, then the project's rules in order, apply to
+each section a run creates or revises; a kept released section and the copied
+header are never rewritten. Rules exist to correct recurring wording of commit
+subjects and release notes. llm-shared's first rule puts backticks around the
+worktree name `_main`: the `v0.4.0` tag message says
+`resolves in the _main worktree`, and the commit that added the rule,
+`e1e59f6f`, rewrote that line of `CHANGELOG.md` with `_main` in backticks.
+Legacy applied every rule to the whole file, so that commit changed an already
+released section; the engine applies rules only to generated sections. In
+curated mode the author writes every line and the engine generates none, so
+"curated mode applies no fix rule" means: no built-in or project rule ever
+changes the hand-written file, and no curated run reads a rules file (Q14,
+Q24).
+
 Today `.changelog.fixes` has two forms, both run by Perl:
 
 - the `# PERL_CODE` form, a Perl fragment of `push @patterns, qr/.../;` and
@@ -848,7 +872,19 @@ fixes, empty old release headings filled in, and backticks added around
 identifiers. Their patterns use lookbehinds, `\S`, `[\r\n]`, `\s*?` and
 non-capturing groups, all of which Python's `re` reads the same way. Their
 replacements are Perl double-quoted strings holding `$1` or `\1` and `\n`,
-which map to a Python `re.sub` template (`\1`, `\n`).
+which map to a Python `re.sub` template (`\1`, `\n`). In legacy's runs only
+`$1` is a group: dev_workflow applies each rule with `s///gee`, which
+evaluates the replacement as Perl code, and inside a Perl double-quoted string
+`\1` is the octal escape for the control character U+0001. A plain
+`s/(a)/<\1>/` does read `\1` as group 1, with Perl's warning
+`\1 better written as $1`, so the two are easily confused. With the legacy
+runner, a project rule replacing `(foo_bar)` by `'"<\1>"'` turns
+`use foo_bar here` into `use <`, the character U+0001 and `> here`, while
+`'"<$1>"'` gives `use <foo_bar> here`. The converted rule writes the captured
+text in both cases, so a rule written with `\1` changes its output wherever it
+matches. The template's two `\1` rules show no change in practice: the
+built-in rules run first with `$1` and already wrap URLs and remove trailing
+spaces, so those two rules match nothing.
 
 ### Python fix-rule runner replacing Perl
 
@@ -968,6 +1004,19 @@ previous changelog intact and leave no new rules file; a failure during the
 writes restores the files already written and removes that new rules file.
 Expose the exact write and delete set, rules file included, so preparation
 and release recovery (item 5) can restore it.
+
+That write is a transition, as item 2's `versions set` already performs for
+version files: one write of a set of files that either completes or can be
+put back. Every original is copied into an evidence directory of the artifact
+home before the first write; the files are written in a fixed order and read
+back; only then is the evidence marked complete and removed. A failure before
+that point puts every file back, and a file that cannot be put back is named
+with its retained copy; evidence left by an interrupted run stops the next
+write. A shared transition means that the changelog domain uses item 2's
+mechanism, the same code, rather than a copy of it, while each run keeps its
+own evidence directory and item 5 undoes both domains through it. Item 2's
+mechanism only replaces files, and a changelog set also creates and deletes
+them, so how the changelog set reuses it is a design decision.
 
 The Python engine keeps most of the legacy intermediate steps in memory; a
 file that remains, such as the git-cliff output, goes to the project artifact
