@@ -416,7 +416,7 @@ heading must have one of these forms (requirement Q04):
 | Kind | Forms |
 | --- | --- |
 | Released, kept byte for byte | `## [vX.Y.Z] - YYYY-MM-DD - <title>`, `## [vX.Y.Z] - <title>`, and both with `X.Y.Z` |
-| Unreleased, rebuilt by the engine | `## [vX.Y.Z-SNAPSHOT unreleased] <title>`, `## [vX.Y.Z unreleased] <title>`, and both ending with ` - ` and a 40-character hexadecimal hash |
+| Unreleased, rebuilt by the engine | `## [vX.Y.Z-SNAPSHOT unreleased] <title>`, `## [vX.Y.Z unreleased] <title>`, and both ending with a hyphen between two spaces, then a 40-character hexadecimal hash |
 
 Any other level-two heading, an indented one included, stops the run before
 any write, naming its line. The title is everything after the fixed part and
@@ -1472,7 +1472,7 @@ on synthetic rules using the same constructs, plus one private run.
   project rule used `\1`, legacy wrote U+0001 and the converted rule writes the
   captured text; the starter template's two `\1` rules, which match nothing
   after the built-ins, show no difference (Q20).
-- The removed `sed` passes on commit lines (` - vN... - ` fragments), if the
+- The removed `sed` passes on commit lines (`- vN... -` fragments between spaces), if the
   frozen inputs hold one.
 - Any other difference the comparison finds is removed, or listed with its
   reason before the validation plan is accepted.
