@@ -4,7 +4,7 @@
     {
       "bound_seconds": 30,
       "details": {},
-      "duration_seconds": 0.612,
+      "duration_seconds": 1.049,
       "expected": {
         "in_job_before_resume": true,
         "status": 0,
@@ -28,7 +28,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 1.109,
+      "duration_seconds": 1.432,
       "expected": {
         "child_ended": true,
         "child_ran": false
@@ -50,7 +50,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 0.918,
+      "duration_seconds": 1.043,
       "expected": {
         "call": "CreateProcessW",
         "child_ran": false,
@@ -76,7 +76,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 1.26,
+      "duration_seconds": 1.331,
       "expected": {
         "child_ended": true,
         "child_ran": true
@@ -98,7 +98,7 @@
     {
       "bound_seconds": 20,
       "details": {},
-      "duration_seconds": 0.772,
+      "duration_seconds": 0.879,
       "expected": {
         "descendant_alive_at_teardown": true,
         "descendant_ended": true,
@@ -124,7 +124,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 1.255,
+      "duration_seconds": 1.429,
       "expected": {
         "descendant_alive_after_error": true,
         "descendant_ended": true,
@@ -154,7 +154,7 @@
     {
       "bound_seconds": 30,
       "details": {},
-      "duration_seconds": 0.443,
+      "duration_seconds": 0.636,
       "expected": {
         "after_close": "renamed",
         "while_held": "refused"
@@ -177,7 +177,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 0.902,
+      "duration_seconds": 1.325,
       "expected": {
         "after_child": "renamed",
         "during_child": "refused",
@@ -204,7 +204,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 10.66,
+      "duration_seconds": 10.913,
       "expected": {
         "endpoint_connected": true,
         "stdout_empty": true,
@@ -236,7 +236,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 2.03,
+      "duration_seconds": 1.497,
       "expected": {
         "endpoint_connected": true,
         "lock_record_kept": true,
@@ -265,7 +265,7 @@
         "tools/release_workflow/git_cliff/invocation.py": "5d00d2a9a58969e460f9356ddefddb21d074a1f6d574e70a5d8b0496ea74f055",
         "tools/release_workflow/git_cliff/messages.py": "64e30d2d2a1b0d301b3c699d9cb6dc019445d0b64035a6a92045fa31e56d1f46",
         "tools/release_workflow/git_cliff/network.py": "6d887e24fd5fcd499ca34dba92d77eb04c22da7bb6ec51bcce007a9c613c0c7d",
-        "tools/release_workflow/git_cliff/provisioning.py": "cbde9abe918d272cb819c8a1041d4650ce72c3ac4fd821f6a43a8b2e6ebccaba",
+        "tools/release_workflow/git_cliff/provisioning.py": "f89c914c3e8f0400ddd3f8e38398cd4999152ed964eec2f462a170b2de55e8e9",
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_guard.py": "f8f4a209a0672bc8f64e36fba6a1521b033bc9461524d5d643751e311b6fe508",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
@@ -275,7 +275,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 8.547,
+      "duration_seconds": 12.608,
       "expected": {
         "child_ended": true,
         "child_ran": true
@@ -295,7 +295,7 @@
         "tools/release_workflow/git_cliff/installation.py": "aef6feb834e2fd975d3f0e4d859dbd0b1bbbcd5649f7c5a1b98f2a4a4cbcda3a",
         "tools/release_workflow/git_cliff/invocation.py": "5d00d2a9a58969e460f9356ddefddb21d074a1f6d574e70a5d8b0496ea74f055",
         "tools/release_workflow/git_cliff/messages.py": "64e30d2d2a1b0d301b3c699d9cb6dc019445d0b64035a6a92045fa31e56d1f46",
-        "tools/release_workflow/git_cliff/provisioning.py": "cbde9abe918d272cb819c8a1041d4650ce72c3ac4fd821f6a43a8b2e6ebccaba",
+        "tools/release_workflow/git_cliff/provisioning.py": "f89c914c3e8f0400ddd3f8e38398cd4999152ed964eec2f462a170b2de55e8e9",
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_guard.py": "f8f4a209a0672bc8f64e36fba6a1521b033bc9461524d5d643751e311b6fe508",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
@@ -305,7 +305,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 6.251,
+      "duration_seconds": 4.725,
       "expected": {
         "after_child": "renamed",
         "caller_dead": true,
@@ -335,7 +335,7 @@
         "tools/release_workflow/git_cliff/installation.py": "aef6feb834e2fd975d3f0e4d859dbd0b1bbbcd5649f7c5a1b98f2a4a4cbcda3a",
         "tools/release_workflow/git_cliff/invocation.py": "5d00d2a9a58969e460f9356ddefddb21d074a1f6d574e70a5d8b0496ea74f055",
         "tools/release_workflow/git_cliff/messages.py": "64e30d2d2a1b0d301b3c699d9cb6dc019445d0b64035a6a92045fa31e56d1f46",
-        "tools/release_workflow/git_cliff/provisioning.py": "cbde9abe918d272cb819c8a1041d4650ce72c3ac4fd821f6a43a8b2e6ebccaba",
+        "tools/release_workflow/git_cliff/provisioning.py": "f89c914c3e8f0400ddd3f8e38398cd4999152ed964eec2f462a170b2de55e8e9",
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_guard.py": "f8f4a209a0672bc8f64e36fba6a1521b033bc9461524d5d643751e311b6fe508",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
@@ -345,7 +345,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 16.38,
+      "duration_seconds": 13.945,
       "expected": {
         "after_child": "renamed",
         "caller_dead": true,
@@ -375,7 +375,7 @@
         "tools/release_workflow/git_cliff/installation.py": "aef6feb834e2fd975d3f0e4d859dbd0b1bbbcd5649f7c5a1b98f2a4a4cbcda3a",
         "tools/release_workflow/git_cliff/invocation.py": "5d00d2a9a58969e460f9356ddefddb21d074a1f6d574e70a5d8b0496ea74f055",
         "tools/release_workflow/git_cliff/messages.py": "64e30d2d2a1b0d301b3c699d9cb6dc019445d0b64035a6a92045fa31e56d1f46",
-        "tools/release_workflow/git_cliff/provisioning.py": "cbde9abe918d272cb819c8a1041d4650ce72c3ac4fd821f6a43a8b2e6ebccaba",
+        "tools/release_workflow/git_cliff/provisioning.py": "f89c914c3e8f0400ddd3f8e38398cd4999152ed964eec2f462a170b2de55e8e9",
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_guard.py": "f8f4a209a0672bc8f64e36fba6a1521b033bc9461524d5d643751e311b6fe508",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
@@ -385,7 +385,7 @@
     {
       "bound_seconds": 30,
       "details": {},
-      "duration_seconds": 3.877,
+      "duration_seconds": 3.025,
       "expected": {
         "holder_alive": true,
         "holder_named": true,
@@ -416,7 +416,7 @@
     {
       "bound_seconds": 120,
       "details": {},
-      "duration_seconds": 10.912,
+      "duration_seconds": 9.278,
       "expected": {
         "after_child": "renamed",
         "caller_dead": true,
@@ -447,7 +447,7 @@
         "tests/unit/tools/release_workflow/git_cliff_native_probes.py": "fd8ccebe485c4bbb29243b4116333810fe76687566c2de993db5faf5b11cb0ec",
         "tests/unit/tools/release_workflow/git_cliff_native_service.py": "728a34e9b1ff1644d61b46bb78e966d5b42541587fd0135b7f2140456379e692",
         "tools/release_workflow/bootstrap.py": "08125938095919e283b259df36cd19414b725e70e2945e745e4d1fac0a66ac25",
-        "tools/release_workflow/git.py": "a0cc858fb0d067077f8c6da58f5dfc7bed25ba6cad43cd2879b07cf1c56dfad7",
+        "tools/release_workflow/git.py": "57119ab8fb2ad6e8aecfd93dd231802ea645bdbe77f71ac8d7e82aff415d9948",
         "tools/release_workflow/git_cliff/archive.py": "a9c54e6c2aa17292aa3a23e757e809971aa93aeba0a14cb2599b845c06e37354",
         "tools/release_workflow/git_cliff/cache.py": "e8073e790053b577db586bed1f20fc3eda3c4951bcb0b959e6585923f31ec76b",
         "tools/release_workflow/git_cliff/cache_lock.py": "cedf1d11802b1f73ba1a9ccee46c16fec440c4f7eba9923eba9c87ae394d661b",
@@ -458,7 +458,7 @@
         "tools/release_workflow/git_cliff/manifest.py": "37ae9aef2b811fc5fcf025acfdc48214d461b08a5be636d6288e54f3e30f99f2",
         "tools/release_workflow/git_cliff/messages.py": "64e30d2d2a1b0d301b3c699d9cb6dc019445d0b64035a6a92045fa31e56d1f46",
         "tools/release_workflow/git_cliff/network.py": "6d887e24fd5fcd499ca34dba92d77eb04c22da7bb6ec51bcce007a9c613c0c7d",
-        "tools/release_workflow/git_cliff/provisioning.py": "cbde9abe918d272cb819c8a1041d4650ce72c3ac4fd821f6a43a8b2e6ebccaba",
+        "tools/release_workflow/git_cliff/provisioning.py": "f89c914c3e8f0400ddd3f8e38398cd4999152ed964eec2f462a170b2de55e8e9",
         "tools/release_workflow/invocation.py": "d1bfb748ca59a45387de14302b34b20c3f60a5078b4395ca6482508b0da5995a",
         "tools/release_workflow/paths.py": "ab34a9f42f066549476adda72baaf777c3a7737c7da228166ed7556aa6075d2c",
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
@@ -470,7 +470,7 @@
     {
       "bound_seconds": 120,
       "details": {},
-      "duration_seconds": 11.634,
+      "duration_seconds": 11.625,
       "expected": {
         "child_saw": "seen=7",
         "failing_status": 2,
@@ -493,7 +493,7 @@
         "tests/unit/tools/release_workflow/git_cliff_native_probes.py": "fd8ccebe485c4bbb29243b4116333810fe76687566c2de993db5faf5b11cb0ec",
         "tests/unit/tools/release_workflow/git_cliff_native_service.py": "728a34e9b1ff1644d61b46bb78e966d5b42541587fd0135b7f2140456379e692",
         "tools/release_workflow/bootstrap.py": "08125938095919e283b259df36cd19414b725e70e2945e745e4d1fac0a66ac25",
-        "tools/release_workflow/git.py": "a0cc858fb0d067077f8c6da58f5dfc7bed25ba6cad43cd2879b07cf1c56dfad7",
+        "tools/release_workflow/git.py": "57119ab8fb2ad6e8aecfd93dd231802ea645bdbe77f71ac8d7e82aff415d9948",
         "tools/release_workflow/git_cliff/archive.py": "a9c54e6c2aa17292aa3a23e757e809971aa93aeba0a14cb2599b845c06e37354",
         "tools/release_workflow/git_cliff/cache.py": "e8073e790053b577db586bed1f20fc3eda3c4951bcb0b959e6585923f31ec76b",
         "tools/release_workflow/git_cliff/cache_lock.py": "cedf1d11802b1f73ba1a9ccee46c16fec440c4f7eba9923eba9c87ae394d661b",
@@ -504,7 +504,7 @@
         "tools/release_workflow/git_cliff/manifest.py": "37ae9aef2b811fc5fcf025acfdc48214d461b08a5be636d6288e54f3e30f99f2",
         "tools/release_workflow/git_cliff/messages.py": "64e30d2d2a1b0d301b3c699d9cb6dc019445d0b64035a6a92045fa31e56d1f46",
         "tools/release_workflow/git_cliff/network.py": "6d887e24fd5fcd499ca34dba92d77eb04c22da7bb6ec51bcce007a9c613c0c7d",
-        "tools/release_workflow/git_cliff/provisioning.py": "cbde9abe918d272cb819c8a1041d4650ce72c3ac4fd821f6a43a8b2e6ebccaba",
+        "tools/release_workflow/git_cliff/provisioning.py": "f89c914c3e8f0400ddd3f8e38398cd4999152ed964eec2f462a170b2de55e8e9",
         "tools/release_workflow/invocation.py": "d1bfb748ca59a45387de14302b34b20c3f60a5078b4395ca6482508b0da5995a",
         "tools/release_workflow/paths.py": "ab34a9f42f066549476adda72baaf777c3a7737c7da228166ed7556aa6075d2c",
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
@@ -514,7 +514,7 @@
       }
     }
   ],
-  "commit": "7953d6e57bbbad4a3d2a2b05dfe6c2c935467317",
+  "commit": "d3d5f04decf1568f5f857da3fec962c6fac26021",
   "format": 1,
   "host": {
     "architecture": "AMD64",
@@ -523,7 +523,7 @@
   "milestone": "final",
   "recorder_timeout": {
     "bound_seconds": 3,
-    "duration_seconds": 3.035,
+    "duration_seconds": 3.033,
     "observed": {
       "helper_alive_at_bound": true,
       "helper_tree_ended": true,
