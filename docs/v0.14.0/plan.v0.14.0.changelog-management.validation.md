@@ -4,11 +4,12 @@ No, it is not implemented.
 
 This document tracks the thirteen steps of the
 [implementation plan](plan.v0.14.0.changelog-management.md) for item 4 of the
-sibling release tooling umbrella. No step is implemented yet: the foundation
-extensions, the shared managed-file transition, the changelog package, the
-parity recordings, the `changelog` and `fixes` commands (the first word typed
-after the engine's launcher, as `changelog` in `release_alias.bat changelog`,
-which `uc` types) and their documentation all remain to be written.
+sibling release tooling umbrella. Step 1, the foundation extensions, is
+implemented; the shared managed-file transition, the rest of the changelog
+package, the parity recordings, the `changelog` and `fixes` commands (the
+first word typed after the engine's launcher, as `changelog` in
+`release_alias.bat changelog`, which `uc` types) and their documentation all
+remain to be written.
 
 > Initial-skeleton note: this first version was written by the `write-plans`
 > skill, before any implementation check. It fills `Goal for Step N` and
@@ -72,9 +73,14 @@ Performance check section.
 
 ### Analysis of Step 1 implementation state
 
-Not started. Step 1 is not implemented because no implementation work has
-begun: tag records carry no tagger date, `tags.py` has no release history or
-version reservation, and `.release.ini` still refuses the changelog sections.
+Yes. Step 1 has been fully implemented.
+
+Code review round 1 found three input cases the first version got wrong, now
+corrected with their own tests: the fresh configuration read refuses a bare
+`[changelog-archive:]` header instead of dropping it, the path status keeps a
+staged deletion when Git also reports the kept file as untracked or ignored,
+and `head_commit` reads exit 1 as an unborn HEAD only when Git wrote nothing
+on either stream.
 
 ### Goal for Step 1
 
@@ -111,27 +117,227 @@ interactive yes or no confirmation and the `changelog` provisioning caller.
 
 ### What was implemented for Step 1
 
-_(empty — no check has taken place yet.)_.
+- **Tag records** (`git.py`): `_TAG_FIELDS` reads `%(taggerdate:raw)` in the
+  same listing. An annotated tag keeps `TaggerDate(instant, offset)` and its
+  own `tag_object` beside the peeled commit; both default to `None`, so the
+  four-argument `TagRecord(...)` still constructs. A raw date without a sign,
+  with hour 24, minute 60, letters or a trailing blank is untrusted output
+  naming the tag; an annotated tag without a tagger has no date.
+- **Path status** (`git.py`): `path_status(paths, *, cwd)` makes one
+  `status --porcelain=v1 -z --untracked-files=all --ignored=traditional
+  --no-renames --` call, none for an empty list. `parse_path_status`
+  classifies each candidate from its own record, from the record of a
+  covering directory such as `docs/`, or as clean tracked. A file removed
+  from the index but kept on disk gets two records, a staged deletion (`D` in
+  the index column), then `??` or `!!`:
+  they combine into one untracked or ignored state that keeps the staged
+  deletion, and any other repeated path is untrusted output. The simulation
+  hides untracked records under `status.showUntrackedFiles=no` only when the
+  explicit flags are missing, which a test shows by removing them.
+- **Commit graph and HEAD** (`git.py`): `commit_graph(revision)` reads one
+  `rev-list --parents`; `parse_commit_graph` refuses an empty line, a
+  repeated commit and a parent without its own line. `head_commit()` reads
+  `rev-parse --verify --quiet HEAD^{commit}`; exit 1 with nothing on either
+  stream (an unborn HEAD) raises `GitRevisionNotFoundError` for `HEAD`, any
+  other answer, exit 1 with a diagnostic included, stays a command or policy
+  failure that keeps Git's diagnostic.
+- **Release history** (`tags.py`): `RangeObservations` names the selector's
+  four observations, and `select_range`, `check_release_version`,
+  `_boundaries` and `_baseline` take it. `GraphObservations(records, graph,
+  head)` answers them from memory. `release_history` reads the tag listing,
+  HEAD and the commit graph (two calls for an unborn HEAD), runs
+  `select_range` for HEAD first, then once per eligible release HEAD
+  reaches, newest first, and returns `ReleaseHistoryResult(head, entries,
+  excluded, warnings)`. Its first refusal is the selector's own, unchanged.
+- **Version reservation** (`tags.py`): `version_reservation(git, *, cwd,
+  version)` returns one `Reservation(tag, boundary_class, reachable,
+  on_head)` per stable tag naming the version, in either spelling, from the
+  listing alone when no tag names it, otherwise with HEAD and the tags HEAD
+  reaches. One version on two commits fails with the selector's conflict.
+- **Changelog domain** (`schemas.py`, `changelog/settings.py`):
+  `CHANGELOG_SCHEMA` ships last, with `[changelog]` (`mode`, default
+  `generated`, and `recent-from`) and the `changelog-archive:` family
+  (`from`, `to` and the managed `file`, all required). Its deferred validator
+  imports `changelog.settings` only for a declared value or archive.
+  `settings_from` returns `ChangelogSettings(mode, recent_from, archives)`
+  with the archives sorted by range, and refuses each disagreement (section
+  name, bounds, file, order, overlap, missing or low `recent-from`) naming
+  the section and key; a gap is accepted.
+- **Fresh domain read** (`configuration.py`): `read_domain(identity,
+  schema)` shares the file read, parsing, minimum gate and rule application
+  with `load_configuration`, runs only the given domain's rules and
+  validator, and skips the sections it does not own; the bare header of one
+  of its families, such as `[changelog-archive:]`, fails with the loader's
+  unknown-section message and status 2, so an archive whose header lost its
+  range cannot vanish from the locked replan.
+- **Confirmation** (`inputs.py`): `confirm(question)` writes the question
+  and a `[y/N]` hint on standard error and reads one line of standard input;
+  `y` or `yes` in any case is yes, anything else is no, and end of input or
+  an unreadable line raises `ConfirmationError` (status 1).
+- **Provisioning caller** (`git_cliff/provisioning.py`): the docstrings name
+  `changelog`; the lock record carries it and a waiter's lock wait failure
+  names it.
+- **Test support**: `repository_simulation.py` declares tagger dates, tag
+  objects, path states, the commit graph and HEAD, and answers
+  `independent_commits` with one ancestor walk;
+  `git_cliff_harness_fake.tag_listing` writes the seven-field records.
+- **Design wording**: two code spans with outer spaces in
+  `design.v0.14.0.changelog-management.md` (MD038, left by the design
+  consolidation) are reworded.
+- **Line counts** (before, after, advisory estimate): `git.py` 384, 556,
+  +75; `tags.py` 342, 545, +185; `schemas.py` 245, 270, +5;
+  `configuration.py` 160, 196, +35; `inputs.py` 69, 99, +35;
+  `changelog/settings.py` 0, 144, 170; `repository_simulation.py` 279, 364,
+  +95; `test_git_releases_tdd.py` 288, 347, +45; new test files 166, 152,
+  295, 66, 146 and 80; `test_schemas_tdd.py` 200, 234;
+  `test_configuration_tdd.py` 341, 414; `test_inputs_tdd.py` 102, 145;
+  `test_git_cliff_provisioning_tdd.py` 302, 322. `git.py` passes the 550
+  split line by 6 lines after the round 1 corrections, under the 650
+  ceiling; every other file stays under 550. The estimates exceeded
+  (`git.py`, `tags.py`, `schemas.py`, the Git, schemas and configuration
+  leaves) are variance, not missing work.
+- **Validation evidence**: the red run stopped at the intended import
+  boundary (exit 5); the Step 1 files pass through `ghog single`; the walk
+  `ghog day --whole-suite` printed by `pw scope day` reports `exit=0`, and
+  `ghog day --full=speed --whole-suite`, run again after the round 1
+  corrections, reports all 8,386 tests passing, coverage 100, no duration
+  outlier and no exclusion (`exit=0`). The committed native check record
+  pins `git.py` and `git_cliff/provisioning.py` in six checks, so the
+  recorder ran again at milestone `final`, and once more after the round 1
+  corrections: every check passed and only those two digests changed
+  (checklist item 6). The
+  `rg` checks show `select_range` and `check_release_version` with unchanged
+  names and parameters and `git: RangeObservations`, `confirm(question: str)
+  -> bool`, and no git-cliff import in `changelog/settings.py`.
 
 ### New types or classes introduced for Step 1
 
-_(empty — no check has taken place yet.)_.
+- `git.TaggerDate`: the UTC instant and recorded offset of an annotated tag;
+  `calendar_date()` reads the day in that offset.
+- `git.PathStatus`: the tracked, staged, unstaged and ignored flags of one
+  path.
+- `git.CommitGraph`: the read-only parents of every commit a revision reaches.
+- `git.parse_path_status`, `git.parse_commit_graph`, `git.missing_revision`:
+  the parsers the simulation shares, and the missing-revision failure of an
+  in-memory observer, which keeps `subprocess` in `git.py`.
+- `tags.RangeObservations`: the protocol of the selector's four observations.
+- `tags.GraphObservations`: the in-memory adapter over one listing, one graph
+  and the HEAD commit.
+- `tags.ReleaseEntry` and `tags.ReleaseHistoryResult`: one eligible release
+  with its range, count and predecessor (its `records` property lists the
+  alias records); the HEAD selection, the entries, the excluded unvalidated
+  releases and the warnings.
+- `tags.Reservation`: a stable tag naming a version, with its class,
+  reachability and HEAD position.
+- `schemas.CHANGELOG_SCHEMA`: the changelog domain.
+- `changelog.settings.Mode`, `ArchiveRange`, `ChangelogSettings` and
+  `SettingsError`: the settings model and its status 2 refusal.
+- `inputs.ConfirmationError`: the status 1 failure of `confirm`.
+- Test suites: `test_git_status_tdd.py`, `test_git_commit_graph_tdd.py`,
+  `test_release_history_tdd.py`, `test_release_history_pbt.py`, and
+  `test_changelog_settings/` with its `_tdd` and `_pbt` files.
 
 ### Architecture check for Step 1
 
-_(empty — no check has taken place yet.)_.
+- **Git port**: the new observations are methods of `GitExecutionContext`,
+  and `subprocess` stays in `git.py`; the in-memory missing-revision failure
+  is built there too.
+- **Domain over a port**: `tags.py` depends on the `RangeObservations`
+  protocol, not on the Git adapter. `GraphObservations` is a second adapter
+  of the same port, so the ancestry rule has one implementation and the
+  history's refusals are the selector's.
+- **Configuration boundary**: `schemas.py` imports no changelog code at load
+  time; `changelog/settings.py` imports `sources.model` for `VersionToken`
+  and the schema types for typing only, and no git-cliff module.
+- **Console ownership**: `confirm` takes no interaction flag; console
+  detection stays in `invocation.py`.
+- **Recorded placement choices**: `CHANGELOG_SCHEMA` sits in `schemas.py`
+  beside `VERSION_SCHEMA` with a deferred validator, which avoids an import
+  cycle and keeps defaults from loading the package; `GraphObservations`
+  takes the HEAD commit as a third field so `HEAD` resolves without a Git
+  call. Both follow the plan's intent and the existing version-domain
+  pattern.
+- **Size**: `git.py` 556 lines, past the 550 split line and under the 650
+  ceiling, recorded as variance; `tags.py` 545; `changelog/settings.py` 144.
+
+No, there is nothing that needs fixing: no DDD-Hexagonal violation or adapter
+smell is visible in Step 1.
 
 ### Performance check for Step 1
 
-_(empty — no check has taken place yet.)_.
+- **No new `O(n^2)` path**: the only sorts are the eligible releases by
+  version, O(R log R), and the archives by range, O(A log A); both sit
+  inside their phase's linear or history bound.
+- **Release history**: three Git calls, then R + 1 `select_range` runs over
+  `GraphObservations`. Each run makes at most three graph walks (its target,
+  one walk for `independent_commits` from all candidate parents, its
+  baseline) and two record scans (`tag_records` and `tag_names`); the tag
+  refs are indexed once, and the last three walks are kept, so a release's
+  walk serves the next run as its target. Total O((R + 1) x (V + E + T)),
+  walk memory O(V) beside the O(T) tag index, nothing kept after the call.
+- **Version reservation**: one listing scan, then at most two calls and one
+  more scan when a tag names the version: O(T).
+- **Path status and graph parsing**: one call each; parsing is linear in the
+  output, and a covering directory is found with one dictionary lookup per
+  ancestor of a candidate.
+- **Configuration and prompt**: `read_domain` costs one file read and parse,
+  as the first load does; settings validation is one pass after the sort;
+  `confirm` reads one line.
+
+No, there is no performance issue that needs to be addressed for Step 1.
 
 ### Unit test coverage check for Step 1
 
-_(empty — no check has taken place yet.)_.
+The gate measures line coverage of `tools` (`[tool.coverage.run] source`),
+omitting `__init__.py` files, with `fail_under = 100`; every Step 1 file is
+inside that scope except `changelog/__init__.py`, which holds only a
+docstring.
+
+- **`git.py`** (`test_git/`): the tagger date parser (valid, malformed and
+  empty), the seven-field listing, `path_status` with every classification,
+  directory records, the staged deletion with a kept untracked or ignored
+  file, other repeated paths and malformed records, `commit_graph` with every
+  refusal, `head_commit` with every answer (exit 1 with a diagnostic
+  included), and `missing_revision` through the adapter are exercised.
+- **`tags.py`** (`test_release_tags/`): every selector fixture through the
+  history, the merged-parallel, chained, untagged-commit, alias, marker and
+  unborn-HEAD cases, every adapter branch (unfiltered listing, missing
+  revision, commit outside the graph, kept-walk eviction through the
+  99-commit fixture) and every reservation case.
+- **`schemas.py`** (`test_schemas/`): the shipped tuple, the family
+  ownership and both branches of the deferred validator.
+- **`configuration.py`** (`test_configuration/`): `read_domain` on a changed
+  file, defaults, skipped sections, an archive renamed to the bare family
+  header after the first load, each failure and a validator of its own.
+- **`inputs.py`** (`test_inputs/`): every answer, end of input, an
+  unreadable line and the signature.
+- **`changelog/settings.py`** (`test_changelog_settings/`): defaults, both
+  modes, every refusal, the sorted round trip and overlaps.
+- **`git_cliff/provisioning.py`**: docstrings only; the caller test extends
+  `test_git_cliff_provisioning/`.
+
+No, there is no unit-tested class below 100% line coverage for Step 1: the
+whole-suite speed walk measures 100, and the three cases code review round 1
+found each have their own tests.
 
 ### Feature integrity for Step 1
 
-_(empty — no check has taken place yet.)_.
+- **Existing feature behavior**: `select_range` and `check_release_version`
+  keep their names, parameters and behavior, and `test_release_ranges_tdd.py`
+  passes unchanged; the four-argument `TagRecord(...)` still constructs; the
+  git-cliff comparison reads the same records through `tag_records`.
+- **Reporting or diagnostics**: selector messages are reused verbatim by the
+  history; configuration errors keep the loader's `<file>: domain <name>:`
+  form.
+- **Compatibility or rollout note**: `.release.ini` now accepts
+  `[changelog]` and `[changelog-archive:...]`, and invalid ones fail every
+  engine command, `version` included, with status 2 before any write; a
+  project without them reads the defaults and loads nothing more.
+
+No, existing behavior is kept: the fresh domain read fails on a bare archive
+family header as the first load does, a candidate's staged deletion and a
+failed HEAD lookup's diagnostic reach their callers, and every existing test
+passes.
 
 ---
 
