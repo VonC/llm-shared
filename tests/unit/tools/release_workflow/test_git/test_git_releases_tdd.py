@@ -9,12 +9,21 @@ becomes ``GitRevisionNotFoundError`` from the one call (plan decision Q13 keeps
 the selection at four calls), and the tips query refuses, before any call, a
 command line longer than Windows accepts. The release history simulation
 answers the same observations by reachability over declared parents.
+
+Step 1 of v0.14.0 changelog-management: each record also reads
+`%(taggerdate:raw)`, before the contents, and keeps the tag object's own ID.
+An annotated tag gives its tagger instant and offset (`1731400000 +0100`) and
+its object ID, distinct from the peeled commit; a lightweight tag gives `None`
+for both; a tag of a tag keeps its outer tagger and outer object; a malformed
+date is untrusted output. The old four-argument `TagRecord(...)` call still
+constructs a record, and the simulation declares tagger dates and object IDs.
 """
 
 from __future__ import annotations
 
 import subprocess
 from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -25,6 +34,7 @@ from tools.release_workflow.git import (
     GitCommandLineTooLongError,
     GitExecutionContext,
     GitRevisionNotFoundError,
+    TaggerDate,
     TagRecord,
 )
 from tools.release_workflow.git_environment import (
@@ -41,7 +51,8 @@ if TYPE_CHECKING:
         RepositoryObservations,
     )
 
-_FORMAT = "--format=%(refname:strip=2)%00%(objecttype)%00%(objectname)%00%(*objecttype)%00%(*objectname)%00%(contents)%00"
+_FORMAT = ("--format=%(refname:strip=2)%00%(objecttype)%00%(objectname)%00%(*objecttype)%00%(*objectname)%00"
+           "%(taggerdate:raw)%00%(contents)%00")
 _OPTIONS = "--no-pager --literal-pathspecs -c color.ui=false -c core.quotepath=false merge-base --independent"
 _LIMIT = 32_767
 _USAGE = 129
@@ -49,6 +60,8 @@ _FATAL = 128
 _PREFLIGHT = 2
 _EXECUTION = 1
 _TAG, _COMMIT, _OTHER, _INNER = "1" * 40, "2" * 40, "3" * 64, "4" * 40
+_RAW = "1731400000 +0100"
+_TAGGED = TaggerDate(datetime.fromtimestamp(1_731_400_000, UTC), timedelta(hours=1))
 
 
 @dataclass
@@ -97,31 +110,64 @@ def test_tag_records_arguments(merged: str | None, selected: tuple[str, ...], ca
 
 
 def test_tag_records_parse_one_annotated_tag(canned: CannedRun, tmp_path: Path) -> None:
-    """An annotation keeps its blank lines and trailing newline; the commit is peeled."""
+    """An annotation keeps its blank lines and trailing newline; the commit is peeled; the tagger date and object stay."""
     annotation = "Release 0.13.0\n\nKey changes\n\nRelease tooling: llm-shared v0.13.0-4-gabc1234\n[valid]\n"
-    canned.stdout = _record("v0.13.0", "tag", _TAG, "commit", _COMMIT, annotation)
-    assert _context().tag_records(cwd=tmp_path) == (TagRecord("v0.13.0", "tag", _COMMIT, annotation),)
+    canned.stdout = _record("v0.13.0", "tag", _TAG, "commit", _COMMIT, _RAW, annotation)
+    assert _context().tag_records(cwd=tmp_path) == (TagRecord("v0.13.0", "tag", _COMMIT, annotation, _TAGGED, _TAG),)
+
+
+def test_an_annotated_tag_without_a_tagger_has_no_date(canned: CannedRun, tmp_path: Path) -> None:
+    """An old annotated tag made without a tagger gives an empty raw date: no date, its tag object kept."""
+    canned.stdout = _record("v1.0.0", "tag", _TAG, "commit", _COMMIT, "", "Release\n")
+    assert _context().tag_records(cwd=tmp_path) == (TagRecord("v1.0.0", "tag", _COMMIT, "Release\n", None, _TAG),)
 
 
 def test_tag_records_parse_several_tags(canned: CannedRun, tmp_path: Path) -> None:
-    """A lightweight tag has no annotation, even though Git prints its commit message."""
-    canned.stdout = (_record("v0.13.0", "tag", _TAG, "commit", _COMMIT, "Release\n")
-                     + _record("0.12.0", "commit", _OTHER, "", "", "commit subject\n")
-                     + _record("v0.14.0-SNAPSHOT", "commit", _COMMIT, "", "", ""))
+    """A lightweight tag has no annotation, tagger date or tag object, even though Git prints its commit message."""
+    canned.stdout = (_record("v0.13.0", "tag", _TAG, "commit", _COMMIT, _RAW, "Release\n")
+                     + _record("0.12.0", "commit", _OTHER, "", "", "", "commit subject\n")
+                     + _record("v0.14.0-SNAPSHOT", "commit", _COMMIT, "", "", "", ""))
     assert _context().tag_records(cwd=tmp_path) == (
-        TagRecord("v0.13.0", "tag", _COMMIT, "Release\n"), TagRecord("0.12.0", "commit", _OTHER, None),
+        TagRecord("v0.13.0", "tag", _COMMIT, "Release\n", _TAGGED, _TAG), TagRecord("0.12.0", "commit", _OTHER, None),
         TagRecord("v0.14.0-SNAPSHOT", "commit", _COMMIT, None),
     )
+
+
+@pytest.mark.parametrize(("raw", "tagged", "day"), [
+    ("1731400000 +0100", TaggerDate(datetime(2024, 11, 12, 8, 26, 40, tzinfo=UTC), timedelta(hours=1)), date(2024, 11, 12)),
+    ("1759703400 +0200", TaggerDate(datetime(2025, 10, 5, 22, 30, tzinfo=UTC), timedelta(hours=2)), date(2025, 10, 6)),
+    ("1759703400 -0930", TaggerDate(datetime(2025, 10, 5, 22, 30, tzinfo=UTC), -timedelta(hours=9, minutes=30)), date(2025, 10, 5)),
+])
+def test_an_annotated_tag_gives_its_tagger_instant_and_offset(*, raw: str, tagged: TaggerDate, day: date, canned: CannedRun, tmp_path: Path) -> None:
+    """The raw seconds are the instant; the calendar day is read in the tag's own offset, not in UTC."""
+    canned.stdout = _record("v1.0.0", "tag", _TAG, "commit", _COMMIT, raw, "Release\n")
+    (record,) = _context().tag_records(cwd=tmp_path)
+    assert (record.tagger_date, tagged.calendar_date(), record.tag_object, record.commit) == (tagged, day, _TAG, _COMMIT)
+
+
+@pytest.mark.parametrize("raw", ["1731400000", "1731400000 0100", "1731400000 +2400", "1731400000 +0160", "x +0100", "1731400000 +0100 "])
+def test_a_malformed_tagger_date_is_untrusted_output(raw: str, canned: CannedRun, tmp_path: Path) -> None:
+    """Anything but seconds, one space and a `+HHMM` or `-HHMM` offset of a real zone is refused, naming the tag."""
+    canned.stdout = _record("v1.0.0", "tag", _TAG, "commit", _COMMIT, raw, "Release\n")
+    with pytest.raises(GitPolicyError, match=r"tagger date of tag v1\.0\.0"):
+        _context().tag_records(cwd=tmp_path)
+
+
+def test_the_four_argument_record_still_constructs() -> None:
+    """Every existing constructor call keeps its form: the date and the object default to `None`."""
+    record = TagRecord("v1.0.0", "tag", _COMMIT, "Release\n")
+    assert (record.tagger_date, record.tag_object) == (None, None)
 
 
 @pytest.mark.parametrize("merged", [None, "HEAD"])
 @pytest.mark.parametrize("inner_listed", [True, False])
 def test_tag_records_peel_a_tag_of_a_tag(*, merged: str | None, inner_listed: bool, canned: CannedRun, tmp_path: Path) -> None:
-    """Git 2.44 peels an outer tag to the commit, even after the inner ref is deleted."""
-    inner = _record("1.0.0", "tag", _INNER, "commit", _COMMIT, "Inner release\n") if inner_listed else ""
-    canned.stdout = _record("v1.0.0", "tag", _TAG, "commit", _COMMIT, "Outer release\n") + inner
-    expected = (TagRecord("v1.0.0", "tag", _COMMIT, "Outer release\n"),
-                *((TagRecord("1.0.0", "tag", _COMMIT, "Inner release\n"),) if inner_listed else ()))
+    """Git 2.44 peels an outer tag to the commit, even after the inner ref is deleted; the outer tag keeps its own tagger and object."""
+    inner_date = "1700000000 +0000"
+    inner = _record("1.0.0", "tag", _INNER, "commit", _COMMIT, inner_date, "Inner release\n") if inner_listed else ""
+    canned.stdout = _record("v1.0.0", "tag", _TAG, "commit", _COMMIT, _RAW, "Outer release\n") + inner
+    inner_record = TagRecord("1.0.0", "tag", _COMMIT, "Inner release\n", TaggerDate(datetime.fromtimestamp(1_700_000_000, UTC), timedelta(0)), _INNER)
+    expected = (TagRecord("v1.0.0", "tag", _COMMIT, "Outer release\n", _TAGGED, _TAG), *((inner_record,) if inner_listed else ()))
     assert _context().tag_records(cwd=tmp_path, merged=merged) == expected
     selected = () if merged is None else (f"--merged={merged}",)
     assert canned.calls == [(("for-each-ref", _FORMAT, *selected, "refs/tags"), False)]
@@ -129,14 +175,15 @@ def test_tag_records_peel_a_tag_of_a_tag(*, merged: str | None, inner_listed: bo
 
 def test_tag_records_reject_a_one_level_dereference(canned: CannedRun, tmp_path: Path) -> None:
     """A dereferenced type `tag` means Git stopped at the inner tag: before 2.44, refused."""
-    canned.stdout = _record("v1.0.0", "tag", _TAG, "tag", _INNER, "Outer release\n")
+    canned.stdout = _record("v1.0.0", "tag", _TAG, "tag", _INNER, _RAW, "Outer release\n")
     with pytest.raises(GitPolicyError, match=r"did not peel tag v1\.0\.0 to its commit.*Git 2\.44 or later"):
         _context().tag_records(cwd=tmp_path)
 
 
-@pytest.mark.parametrize("stdout", ["v0.13.0\0tag\0", _record("v0.13.0", "tag", _TAG, "commit", _COMMIT, "x").removesuffix("\n"), "unexpected\n"])
+@pytest.mark.parametrize("stdout", ["v0.13.0\0tag\0", _record("v0.13.0", "tag", _TAG, "commit", _COMMIT, _RAW, "x").removesuffix("\n"), "unexpected\n",
+                                    _record("v0.13.0", "tag", _TAG, "commit", _COMMIT, "x")])
 def test_tag_records_reject_malformed_output(stdout: str, canned: CannedRun, tmp_path: Path) -> None:
-    """Records that are not five NUL-terminated fields are untrusted output."""
+    """Records that are not seven NUL-terminated fields are untrusted output."""
     canned.stdout = stdout
     with pytest.raises(GitPolicyError, match="tag records"):
         _context().tag_records(cwd=tmp_path)
@@ -246,7 +293,7 @@ def test_release_history_answers_by_reachability(git_sandbox: GitSandbox, tmp_pa
     """The simulation answers the five observations from declared parents and records each call."""
     git, history = _history(git_sandbox)
     first, second, side = history.tags
-    assert first == TagRecord("v0.1.0", "tag", "c1", "Release 0.1.0\n")
+    assert first == TagRecord("v0.1.0", "tag", "c1", "Release 0.1.0\n", None, "t:v0.1.0")
     assert git.tag_records(cwd=tmp_path) == (first, second, side)
     assert git.tag_records(cwd=tmp_path, merged="refs/tags/0.2.0") == (first, second)
     assert git.independent_commits(["c1", "c2", "s1"], cwd=tmp_path) == ("c2", "s1")
@@ -271,6 +318,18 @@ def test_release_history_nested_and_direct_tags_share_a_commit(git_sandbox: GitS
     assert git.tag_records(cwd=tmp_path)[-1] == outer
     assert git.tag_records(cwd=tmp_path, merged="HEAD")[-1] == outer
     assert git.tag_names(cwd=tmp_path, merged="HEAD", not_merged="refs/tags/0.2.0") == ("v1.0.0",)
+
+
+def test_release_history_declares_tagger_dates_and_tag_objects(git_sandbox: GitSandbox, tmp_path: Path) -> None:
+    """A declared tagger becomes the record's date; two refs may share one declared tag object; a lightweight tag has neither."""
+    git, history = _history(git_sandbox)
+    instant, offset = datetime(2026, 10, 5, 22, 30, tzinfo=UTC), timedelta(hours=2)
+    alias = history.tag("0.3.0", "c3", "Release 0.3.0\n", tagger=(instant, offset), tag_object="t:v0.3.0")
+    named = history.tag("v0.3.0", "c3", "Release 0.3.0\n", tagger=(instant, offset))
+    light = history.tag("0.3.1", "c3")
+    assert (alias.tagger_date, alias.tag_object, named.tag_object) == (TaggerDate(instant, offset), "t:v0.3.0", "t:v0.3.0")
+    assert (light.tagger_date, light.tag_object) == (None, None)
+    assert git.tag_records(cwd=tmp_path)[-3:] == (alias, named, light)
 
 
 def test_release_history_missing_revision_and_guard(git_sandbox: GitSandbox, tmp_path: Path) -> None:

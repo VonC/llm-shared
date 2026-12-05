@@ -15,6 +15,21 @@ same facts: a directory of a declared worktree is inside it, except below its
 `.git` directory, which has no worktree; any other directory is in no
 repository. `GitSandbox.declare_presence` declares another answer for one
 directory, such as a bare repository, or the Git failure it raises.
+
+Step 1 of v0.14.0 changelog-management: a declared tag carries an optional
+tagger date (`tagger=(instant, offset)`) and, when annotated, a tag object ID
+(`t:<name>` unless declared, so two refs can share one object). Three
+observations are added. `head_commit` answers the declared HEAD, or the
+missing revision Git reports for an unborn one. `commit_graph` writes the raw
+`rev-list --parents` listing real Git gives for the commits a revision
+reaches, children before their parents, and reads it through the production
+parser. `path_status` writes the `status --porcelain=v1 -z` records of the
+declared states (`history.status(path, "XY")`, a directory path ending with
+`/`) and reads them through the production parser; it builds the production
+arguments first and, as Git does, hides untracked records only when those
+arguments lack `--untracked-files=all` and the configuration declares
+`status.showuntrackedfiles=no`, and ignored records when they lack an
+`--ignored` mode.
 """
 
 from __future__ import annotations
@@ -26,11 +41,16 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from tools.release_workflow.git import (
+    CommitGraph,
     GitCommandError,
     GitExecutionContext,
     GitRevisionNotFoundError,
+    PathStatus,
+    TaggerDate,
     TagRecord,
     WorktreePresence,
+    parse_commit_graph,
+    parse_path_status,
 )
 from tools.release_workflow.git_environment import (
     ConfigEntry,
@@ -40,19 +60,24 @@ from tools.release_workflow.git_environment import (
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+    from datetime import datetime, timedelta
 
 _MISSING_STATUS = 129
+_UNBORN_STATUS = 1
+_UNTRACKED = "??"
+_IGNORED = "!!"
 
 
 @dataclass
 class ReleaseHistory:
-    """Declared commits, HEAD, main, tags and listing names, with recorded calls."""
+    """Declared commits, HEAD, main, tags, listing names and path states, with recorded calls."""
 
     parents: dict[str, tuple[str, ...]] = field(default_factory=dict[str, tuple[str, ...]])
     head: str | None = None
     main: str | None = None
     tags: list[TagRecord] = field(default_factory=list[TagRecord])
     names: tuple[str, ...] = ()
+    statuses: dict[str, str] = field(default_factory=dict[str, str])
     calls: list[tuple[str, ...]] = field(default_factory=list[tuple[str, ...]])
 
     def commit(self, name: str, *parents: str) -> str:
@@ -60,11 +85,18 @@ class ReleaseHistory:
         self.parents[name] = parents
         return name
 
-    def tag(self, name: str, commit: str, annotation: str | None = None) -> TagRecord:
-        """Declare an annotated tag, or a lightweight one without annotation."""
-        record = TagRecord(name, "commit" if annotation is None else "tag", commit, annotation)
+    def tag(self, name: str, commit: str, annotation: str | None = None, *,
+            tagger: tuple[datetime, timedelta] | None = None, tag_object: str | None = None) -> TagRecord:
+        """Declare an annotated tag, with its tagger date and object ID (`t:<name>` by default), or a lightweight one."""
+        date = None if tagger is None else TaggerDate(*tagger)
+        own = None if annotation is None else (tag_object or f"t:{name}")
+        record = TagRecord(name, "commit" if annotation is None else "tag", commit, annotation, date, own)
         self.tags.append(record)
         return record
+
+    def status(self, path: str, code: str) -> None:
+        """Declare the two-letter porcelain status of a path; a directory path ends with `/`."""
+        self.statuses[path] = code
 
     def nested_tag(self, name: str, inner: str, annotation: str) -> TagRecord:
         """Declare an annotated tag of the inner tag: it carries the inner tag's commit."""
@@ -82,13 +114,37 @@ class ReleaseHistory:
 
     def reachable(self, revision: str) -> frozenset[str]:
         """Return the commits reachable from a revision, visiting each once."""
-        pending, seen = [self.resolve(revision)], set[str]()
+        return self._walk([self.resolve(revision)])
+
+    def ancestors(self, commits: Sequence[str]) -> frozenset[str]:
+        """Return the commits reachable from the parents of the given commits, in one walk."""
+        return self._walk([parent for commit in commits for parent in self.parents[commit]])
+
+    def _walk(self, pending: list[str]) -> frozenset[str]:
+        """Visit every commit reachable from the pending ones once."""
+        seen = set[str]()
         while pending:
             commit = pending.pop()
             if commit not in seen:
                 seen.add(commit)
                 pending.extend(self.parents[commit])
         return frozenset(seen)
+
+    def listing(self, revision: str) -> str:
+        """Write `rev-list --parents` for a revision: one line per reachable commit, children before parents."""
+        reached = self.reachable(revision)
+        ordered = [commit for commit in reversed(self.parents) if commit in reached]
+        return "".join(" ".join((commit, *self.parents[commit])) + "\n" for commit in ordered)
+
+    def porcelain(self, paths: Sequence[str], *, untracked: bool, ignored: bool) -> str:
+        """Write the `status --porcelain=v1 -z` records of the declared states under the given paths."""
+        records: list[str] = []
+        for path, code in self.statuses.items():
+            if (code == _UNTRACKED and not untracked) or (code == _IGNORED and not ignored):
+                continue
+            if any(path == wanted or (path.endswith("/") and wanted.startswith(path)) for wanted in paths):
+                records.append(f"{code} {path}\0")
+        return "".join(records)
 
 
 @dataclass
@@ -173,7 +229,7 @@ class RepositoryObservations(GitExecutionContext):
         self._independent_arguments(commits)
         history = self.facts.history
         history.calls.append(("independent_commits", *commits))
-        ancestors = {ancestor for commit in commits for ancestor in history.reachable(commit) - {commit}}
+        ancestors = history.ancestors(commits)
         return tuple(dict.fromkeys(commit for commit in commits if commit not in ancestors))
 
     def tag_names(self, *, cwd: Path, merged: str, not_merged: str) -> tuple[str, ...]:
@@ -199,6 +255,35 @@ class RepositoryObservations(GitExecutionContext):
         del cwd
         self.facts.history.calls.append(("listing",))
         return self.facts.history.names
+
+    def head_commit(self, *, cwd: Path) -> str:
+        """Return the declared HEAD commit, or fail as Git does for an unborn HEAD."""
+        del cwd
+        history = self.facts.history
+        history.calls.append(("head_commit",))
+        if history.head is None:
+            raise GitRevisionNotFoundError(subprocess.CompletedProcess(["rev-parse"], _UNBORN_STATUS, "", ""), "HEAD")
+        return history.head
+
+    def commit_graph(self, revision: str, *, cwd: Path) -> CommitGraph:
+        """Read the raw `rev-list --parents` listing of the declared commits through the production parser."""
+        del cwd
+        history = self.facts.history
+        history.calls.append(("commit_graph", revision))
+        return parse_commit_graph(history.listing(revision))
+
+    def path_status(self, paths: Sequence[str], *, cwd: Path) -> Mapping[str, PathStatus]:
+        """Read the declared states through the production parser, honouring the production arguments as Git does."""
+        if not paths:
+            return {}
+        arguments = self._status_arguments(paths)
+        self.facts.history.calls.append(("path_status", *paths))
+        root = self._root(cwd)
+        configured = self.facts.configurations.get(root, ()) if root is not None else ()
+        hidden = any(entry.key == "status.showuntrackedfiles" and entry.value == "no" for entry in configured)
+        untracked = "--untracked-files=all" in arguments or not hidden
+        ignored = any(argument.startswith("--ignored") for argument in arguments)
+        return parse_path_status(paths, self.facts.history.porcelain(paths, untracked=untracked, ignored=ignored))
 
 
 @dataclass(frozen=True)
