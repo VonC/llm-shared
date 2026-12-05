@@ -10,6 +10,12 @@ builds the `version` rule of any pin table with that table's default.
 
 Step 7 admits 2.14.2: the shipped `version` rule now defaults to it and
 refuses another version with `tested: 2.14.2`.
+
+Step 1 of v0.14.0 changelog-management ships the changelog domain last: the
+fixed `[changelog]` section and the `changelog-archive:` family, whose
+`[changelog-archive:0.1.0-0.13.9]` it owns. Its validator imports the
+changelog settings module only when a changelog value or archive is
+declared, as the version domain does.
 """
 
 from __future__ import annotations
@@ -23,6 +29,7 @@ from tests.unit.tools.release_workflow.version_support import (
     project_identity,
     write_release_ini,
 )
+from tools.release_workflow.changelog import settings as changelog_settings
 from tools.release_workflow.configuration import load_configuration
 from tools.release_workflow.git_cliff.manifest import (
     PLATFORM_TRIPLE,
@@ -30,6 +37,7 @@ from tools.release_workflow.git_cliff.manifest import (
     PinError,
 )
 from tools.release_workflow.schemas import (
+    CHANGELOG_SCHEMA,
     GIT_CLIFF_SCHEMA,
     SHIPPED_SCHEMAS,
     TOOLING_SCHEMA,
@@ -62,15 +70,41 @@ def _unload_sources(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delitem(sys.modules, name)
 
 
-def test_foundation_ships_tooling_version_then_git_cliff() -> None:
-    """The shipped tuple is tooling, version, git-cliff; version owns two families."""
+def test_foundation_ships_tooling_version_git_cliff_then_changelog() -> None:
+    """The shipped tuple is tooling, version, git-cliff, changelog; version owns two families."""
     registry = SchemaRegistry()
-    assert SHIPPED_SCHEMAS == (TOOLING_SCHEMA, VERSION_SCHEMA, GIT_CLIFF_SCHEMA)
+    assert SHIPPED_SCHEMAS == (TOOLING_SCHEMA, VERSION_SCHEMA, GIT_CLIFF_SCHEMA, CHANGELOG_SCHEMA)
     assert registry.schemas == SHIPPED_SCHEMAS
     assert registry.section("tooling") is not None
     assert registry.section("version") is None
     owners = (registry.section("source:npm"), registry.section("component:frontend"))
     assert [owner.domain if owner else None for owner in owners] == ["version", "version"]
+
+
+def test_changelog_owns_its_section_and_the_archive_family() -> None:
+    """`[changelog]` is fixed with `mode` and `recent-from`; each archive instance has `from`, `to` and a managed `file`."""
+    registry = SchemaRegistry()
+    fixed, archive = registry.section("changelog"), registry.section("changelog-archive:0.1.0-0.13.9")
+    assert fixed is not None
+    assert archive is not None
+    assert (fixed.domain, fixed.definition.family, tuple(fixed.rules), fixed.rules["mode"].default) == ("changelog", False, ("mode", "recent-from"), "generated")
+    assert (archive.domain, archive.definition.family, tuple(archive.rules)) == ("changelog", True, ("from", "to", "file"))
+    assert all(rule.required for rule in archive.rules.values())
+    assert archive.rules["file"].path_role == "managed"
+    assert registry.section("changelog-archive:") is None
+
+
+@pytest.mark.parametrize(("text", "validated"), [
+    ("", False), ("[changelog]\n", False), ("[changelog]\nmode = curated\n", True),
+    ("[changelog]\nrecent-from = 0.14.0\n[changelog-archive:0.1.0-0.13.9]\nfrom = 0.1.0\nto = 0.13.9\nfile = docs/CHANGELOG.v0.1.0-v0.13.9.md\n", True),
+])
+def test_the_changelog_validator_runs_only_for_declarations(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str, *, validated: bool) -> None:
+    """Defaults alone never reach the deferred settings validator; a declared value or archive does, once."""
+    calls: list[ConfigSections] = []
+    monkeypatch.setattr(changelog_settings, "validate_settings", calls.append)
+    write_release_ini(tmp_path, text)
+    configuration = load_configuration(project_identity(tmp_path))
+    assert calls == ([configuration.sections] if validated else [])
 
 
 def test_git_cliff_section_is_fixed_and_conflicts_with_no_family() -> None:
