@@ -1,7 +1,17 @@
-"""Input reading keeps UTF-8 file/stdin ownership explicit and bounded."""
+"""Input reading keeps UTF-8 file/stdin ownership explicit and bounded.
+
+Step 1 of v0.14.0 changelog-management adds `confirm(question)`, the yes or
+no prompt of the changelog transition. It writes the question with a `[y/N]`
+hint on standard error and reads one line from standard input: `y` and `yes`
+in any case, surrounding blanks ignored, are yes; anything else, an empty
+line included, is no. End of input, or a line that cannot be read, is a
+status 1 failure. It takes no interaction flag: the caller asks only when
+its context is interactive.
+"""
 
 from __future__ import annotations
 
+import inspect
 import io
 from typing import TYPE_CHECKING
 
@@ -98,5 +108,38 @@ def test_missing_noninteractive_input(monkeypatch: pytest.MonkeyPatch, capsys: p
         inputs.read_payload(None, use_stdin=False, text=None, source="none", required=True, non_interactive=True)
     assert stream.tell() == 0
     assert capsys.readouterr().err == ""
+
+
+@pytest.mark.parametrize(("answer", "expected"), [
+    ("y", True), ("Y", True), ("yes", True), ("YeS", True), (" yes ", True),
+    ("", False), ("n", False), ("no", False), ("yess", False), ("ye", False), ("oui", False),
+])
+def test_confirm_accepts_only_y_or_yes(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], answer: str, *, expected: bool) -> None:
+    """The question and its default-no hint go to stderr; one line of stdin decides."""
+    monkeypatch.setattr(inputs.sys, "stdin", io.StringIO(answer + "\n"))
+    assert inputs.confirm("Write the changelog?") is expected
+    captured = capsys.readouterr()
+    assert (captured.out, captured.err) == ("", "Write the changelog? [y/N] ")
+
+
+def test_confirm_at_end_of_input_is_a_status_1_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No line to read is neither yes nor no: the run fails as an execution failure."""
+    monkeypatch.setattr(inputs.sys, "stdin", io.StringIO(""))
+    with pytest.raises(inputs.ConfirmationError, match=r"Cannot read the confirmation from stdin") as caught:
+        inputs.confirm("Write the changelog?")
+    assert caught.value.exit_code == 1
+
+
+def test_confirm_on_unreadable_stdin_is_a_status_1_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A line that cannot be decoded is no answer either, and keeps its cause."""
+    monkeypatch.setattr(inputs.sys, "stdin", io.TextIOWrapper(io.BytesIO(b"\xff\n"), encoding="utf-8"))
+    with pytest.raises(inputs.ConfirmationError, match=r"Cannot read the confirmation from stdin: .*utf-8") as caught:
+        inputs.confirm("Write the changelog?")
+    assert (caught.value.exit_code, type(caught.value.__cause__)) == (1, UnicodeDecodeError)
+
+
+def test_confirm_takes_no_interaction_flag() -> None:
+    """Console detection stays in `invocation.py`: the prompt has the question as its only parameter."""
+    assert list(inspect.signature(inputs.confirm).parameters) == ["question"]
 
 # eof

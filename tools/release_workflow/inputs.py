@@ -2,6 +2,11 @@
 
 GetConsoleMode distinguishes NUL, pipes and redirected files from a console;
 isatty alone cannot enforce the non-interactive input policy on Windows.
+
+Step 1 of v0.14.0 changelog-management adds `confirm(question)`, a yes or no
+prompt that defaults to no. It has no interaction parameter: console
+detection keeps its one owner, `invocation.py`, and a caller asks only when
+its context is interactive.
 """
 
 from __future__ import annotations
@@ -64,6 +69,31 @@ def read_payload(path: Path | None, *, use_stdin: bool, text: str | None,  # noq
         channel = f"{source} ({path})" if path is not None else "stdin"
         msg = f"Cannot read {channel}: {exc}"
         raise ValueError(msg) from exc
+
+
+class ConfirmationError(ValueError):
+    """No answer could be read: an execution failure, status 1."""
+
+    exit_code = 1
+
+
+def confirm(question: str) -> bool:
+    """Ask on stderr and read one stdin line: `y` or `yes`, in any case, is yes; anything else, an empty line included, is no.
+
+    Raises:
+        ConfirmationError: Standard input ended, or could not be read, before an answer.
+    """
+    sys.stderr.write(f"{question} [y/N] ")
+    sys.stderr.flush()
+    try:
+        line = sys.stdin.readline()
+    except (OSError, UnicodeError) as exc:
+        msg = f"Cannot read the confirmation from stdin: {exc}"
+        raise ConfirmationError(msg) from exc
+    if not line:
+        msg = "Cannot read the confirmation from stdin: input ended before an answer"
+        raise ConfirmationError(msg)
+    return line.strip().lower() in {"y", "yes"}
 
 
 # eof
