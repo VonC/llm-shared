@@ -176,6 +176,27 @@ commit list git-cliff builds from commit messages.
   historical or editorial notes: ordinary rendering keeps it byte for byte,
   and an explicit revision (Q01) must keep it.
 
+### Commands typed to the engine
+
+A command is the first word after the release engine's launcher: it names the
+job the engine runs. The words after it are operation tokens, which choose a
+variant of that job, and the words starting with `--` are options. In
+llm-shared today:
+
+- `bin\release_workflow.bat versions list --project-root .` prints each
+  version source with its value and exits with status 0;
+- `bin\release_workflow.bat versions bogus --project-root .` fails with status
+  2 before reading anything, naming the tokens `versions` accepts;
+- `bin\release_workflow.bat changelog --project-root .` fails with status 2
+  and `Release preflight failed: Release operation 'changelog' is unavailable
+  in this tooling checkout`, because the engine ships only `version` and
+  `versions` (see "Current behavior before changelog management").
+
+This item adds the `changelog` and `fixes` commands. The `uc` and `uvf`
+aliases run `changelog` through `bin\release_alias.bat`, which takes the
+project root from the current Git worktree, so a person types only the alias
+and any token, such as `uc v0.13.0`.
+
 ### Notices that never fail a run
 
 A notice is a message the engine prints on the console for the person running
@@ -329,6 +350,13 @@ This item adds two commands to the engine:
 - `changelog <root> [latest|vX.Y.Z]`, which renders a generated changelog or
   validates a curated one;
 - `fixes <root> init|convert|dry-run`, which manages the project fix rules.
+
+In these lists, `<root>` stands for the target project, not a word to type:
+`bin\release_workflow.bat` takes it as `--project-root <path>` or
+`--project-root-env <variable>`, as in
+`release_workflow.bat fixes dry-run --project-root .`, and
+`bin\release_alias.bat`, behind `uc` and `uvf`, takes it from the current Git
+worktree (see "Commands typed to the engine").
 
 The `latest|vX.Y.Z` argument carries the choice dev_workflow's single
 argument makes today (the latest range or one release section); it is not a
@@ -1230,7 +1258,10 @@ efforts; llm-shared's belongs to item 8.
   with interpolation off, that rejects unknown sections and keys before
   mutation.
 - `tools/release_workflow/cli.py`: `SHIPPED_HANDLERS`, today only `version` and
-  `versions`.
+  `versions`. A handler is the part of the engine that runs one command name:
+  `versions set 0.15.0-SNAPSHOT` reaches the `versions` handler, which does
+  the work and returns the status. A command exists for users only once its
+  handler is in that table; this item adds `changelog` and `fixes`.
 - `tools/release_workflow/tags.py`: `parse_name`, `classify` and
   `select_range`, the stable/snapshot classifier and range selector.
 - `tools/release_workflow/git_cliff/provisioning.py`,
@@ -1245,6 +1276,17 @@ efforts; llm-shared's belongs to item 8.
 - `bin/release_workflow.bat`, `bin/release_alias.bat` and `bin/gcliff.doskey`:
   the self-locating launchers and the alias fragment pattern the `uc` and
   `uvf` aliases can follow.
+
+## File-based IO cost clarification for changelog management
+
+Curated validation reads `version.txt`, the root and each existing declared
+archive once and writes nothing: no artifact home, no lock, no git-cliff. A
+generated run reads each changelog input once per planning pass, finds
+candidate archives with one listing of `docs/`, keeps git-cliff output in
+memory and renders only the sections it creates or rebuilds. Its only writes
+are the changelog set, the rules file and the provenance record, through one
+transition with evidence in the ignored artifact home. No path scans a
+directory tree, and no document index or wall-clock target is added.
 
 ## Requirement clarifications for changelog management
 

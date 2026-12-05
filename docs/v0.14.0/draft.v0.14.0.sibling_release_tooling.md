@@ -129,6 +129,14 @@ tag spelling; an argument setting a project version never includes `v`.
 About 2,600 lines, most of it Windows batch calling Git Bash tools (`bash`,
 `sed`, `awk`, `perl`, `cygpath`) and `git-cliff`.
 
+The last column names commands of the new engine. A command is the word typed
+right after the engine's launcher to choose its job: `version` prints the
+project version, `changelog` refreshes the changelog. The words after it pick
+a variant, as `set 0.15.0-SNAPSHOT` does for `versions`. The engine runs only
+the commands it ships, so each one becomes usable with the item that delivers
+it, and an alias such as `uc` types the launcher and its command for the
+person.
+
 | Piece | Role today | Proposed fate |
 | --- | --- | --- |
 | `init.bat` | Checks nested submodules, junctions `batcolors` into the parent `tools\`, requires `PRJ_DIR`, `PRJ_DIR_NAME` and `changelog-header.md`, sets `filter.changelog`, defines doskey aliases, exports path variables | Removed; each duty moves, see the next section |
@@ -251,7 +259,11 @@ directory changes, separate shells, subprocesses and linked worktrees.
 - Commands: `pre <root> [build args]`, `post <root> <build status>`,
   `version <root>`, `changelog <root> [latest|vX.Y.Z]`, `snapshot <root>`,
   `versions <root> list|set <version>|check`,
-  `fixes <root> init|convert|dry-run`, `recover <root>`.
+  `fixes <root> init|convert|dry-run`, `recover <root>`. Here `<root>` stands
+  for the target project, not a word to type: the standalone launcher takes
+  it as `--project-root <path>` or `--project-root-env <variable>`, as in
+  `release_workflow.bat fixes dry-run --project-root .`, and the alias
+  launcher takes it from the current Git worktree.
 - Every command that can prompt (dirty tree, next snapshot, release title)
   also takes a non-interactive form that fails with a message instead of
   asking, so `/prepare-release` can drive it from its own menus. Propagate the

@@ -125,6 +125,13 @@ that prepared that release. Once released, a section keeps its release notes
 as written; the acceptance criteria above call them historical or editorial
 notes.
 
+A command is the word typed right after the release engine's launcher to
+choose its job, such as `version`, which prints the project version. The words
+after it pick a variant: `changelog v0.13.0` names one release section,
+`fixes init` creates the rules file. Today the engine knows only `version` and
+`versions`; this item adds `changelog` and `fixes`, and its `uc` and `uvf`
+aliases type the launcher and `changelog` for the person.
+
 A notice is a message the engine prints for the person running it without
 failing: the command still exits with status 0. A failure prints a message
 and exits with a non-zero status, which stops a calling script or a release.
@@ -207,6 +214,13 @@ The umbrella lists these commands among the engine's:
 
 - `changelog <root> [latest|vX.Y.Z]`;
 - `fixes <root> init|convert|dry-run`.
+
+In these lists, `<root>` stands for the target project, not a word to type:
+`bin\release_workflow.bat` takes it as `--project-root <path>` or
+`--project-root-env <variable>`, as in
+`release_workflow.bat fixes dry-run --project-root .`, and
+`bin\release_alias.bat`, behind `uc` and `uvf`, takes it from the current Git
+worktree.
 
 Every command that can prompt also takes a non-interactive form that fails
 with a message instead of asking, so `/prepare-release` can drive it from its
