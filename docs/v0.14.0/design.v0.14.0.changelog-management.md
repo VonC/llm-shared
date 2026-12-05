@@ -13,6 +13,17 @@ touches a changelog yet: dev_workflow's `uc` still runs `bash`, `sed`, `awk`,
 `perl` and an unpinned git-cliff 2.7.0, and its range readers treat a snapshot
 marker as a release.
 
+A command of the engine is the first word after its launcher, naming the job
+to run. `bin/release_workflow.bat`, which needs `--project-root`, and
+`bin/release_alias.bat`, which takes the root from the current Git worktree,
+both start `tools/release_workflow/bootstrap.py`, which hands the words to
+`cli.main`. `cli.main` splits them into the command, such as `versions`, its
+operation tokens, such as `set 0.15.0-SNAPSHOT`, and the options starting with
+`--`, then runs the handler registered under the command (see "Delivered by
+item 4 in v0.14.0"). A command with no handler fails with status 2 before any
+read: today `release_workflow.bat changelog` prints `Release preflight failed:
+Release operation 'changelog' is unavailable in this tooling checkout`.
+
 Item 4 adds the changelog domain. The requirement settles the behavior through
 its 24 clarifications and leaves four things to design: the explicit revision
 action, the representation and comparison of section content, the
@@ -66,7 +77,12 @@ The v0.14.0 outcomes of item 4 are:
 
 - The `changelog` and `fixes` handlers, their operation tokens, the
   `--accept` option, their output and status contract, and the `uc` and `uvf`
-  alias fragment.
+  alias fragment. A handler is a `Handler` record of `cli.py`, registered
+  under a command name in `SHIPPED_HANDLERS`: the function that runs the
+  operation, whether it needs a payload, and the validator of its trailing
+  tokens. `cli.main` parses the options, picks the handler named by the
+  command, rejects bad tokens through its validator before any read, then
+  runs it; a command without an entry in that table cannot be reached.
 - The `tools/release_workflow/changelog/` package: the document model, the
   version classification, the renderer, the placement and archive policy, the
   curated validator, the fix-rule runner and converter, and the changelog
@@ -509,8 +525,13 @@ unchanged:
   either spelling, whatever its reachability, with its boundary class, whether
   HEAD reaches it and whether it is on HEAD.
 
-Both cost a fixed number of Git calls: the tag listing with tagger dates, the
-reachable-tag listing, one independence check and the HEAD commit.
+Both cost a fixed number of Git calls. The release history reads the tag
+listing with tagger dates, one commit-graph listing and the HEAD commit, then
+calls `select_range` over an in-memory view of those three answers, first for
+HEAD and then for each eligible boundary, so the ancestry rule keeps one
+implementation. The version reservation still takes the matching tags,
+unreachable ones included, from the full tag listing. This call list comes
+from the implementation plan's decision Q13.
 
 ### Classifying the version.txt version
 
@@ -752,7 +773,13 @@ of the history that no source file holds (requirement Q07):
   in that alias's recorded offset, so a `v` alias added later never gives the
   release its own date (Q27). Equal instants pick the naming alias. When the
   aliases' messages or tagger dates differ, a notice names both aliases, the
-  alias that gave the date and the one that gave the title and notes.
+  alias that gave the date and the one that gave the title and notes. When
+  that notice shows a tag date, it writes it as a readable local time with its
+  offset, such as `2026-10-06 09:38:57 +02:00`, in the time zone of the
+  computer running the command, and labels the alias that supplied each
+  value, since that local time can fall on another day than the heading; the
+  raw tagger date read from Git is never shown (implementation plan decision
+  Q11).
 - Git object types decide what an alias is. `git tag v0.13.0 0.13.0` over an
   annotated `0.13.0` makes a second ref to the same tag object: both aliases
   have object type `tag` and one annotation, so they give the same date, title
@@ -1321,7 +1348,10 @@ deletion. A changelog transition:
 1. Writes `a.changelog-transition.<timestamp>-<pid>` in the artifact home: a
    copy of every existing file of the write set, the absence of each file to
    create, and a manifest with the owner, each path, action and SHA-256, and
-   state `writing`, flushed before the first write.
+   state `writing`, flushed before the first write. A path's action is
+   `create`, `replace` or `delete`: it tells the read-back to require the
+   planned bytes or the path's absence, and tells a restoration to remove a
+   created file or to write back the copy of a replaced or deleted one.
 2. Writes in a fixed order of classes, each class in byte order of its
    root-relative paths: created archives, replaced archives, the root, the
    rules file when the run creates it, the provenance record, and deleted
@@ -1412,6 +1442,18 @@ produces the expected files once (requirement Q18):
 - The engine's git-cliff output for each of its exact argument lists on the same
   inputs, with each file's SHA-256 and the recording date.
 
+A fake is a stand-in a test passes in place of a real component: seen from
+the caller, it answers like that component, without doing its work. The
+renderer gets each git-cliff run from a starter, the function that makes the
+pinned git-cliff ready and hands back one invocation. In tests a fake takes
+the starter's place: it starts no process, checks the exact argument list it
+receives, and returns the output the test chose, recorded from a real run or
+written for the case. Tests need it because they start no process (each test
+call stays under one second, with no binary, network or real repository), and
+because it can play on demand what a real run rarely gives, such as a failure
+or a timeout at a chosen run. The real git-cliff still runs, in the recorder
+above, whose outputs the fake returns.
+
 Tests replay the recorded git-cliff outputs through a fake invocation and
 compare the engine's root-only output with the legacy output byte for byte,
 apart from the differences listed in the validation plan. Archives and curated
@@ -1470,7 +1512,7 @@ order of the commits but never which ones appear.
 | `cli.py` adds the `changelog` and `fixes` handlers with token validators, and the `--accept` and `--commit-list-lines <start>:<end>` options | The handler table grows; other handlers reject both options | Parser and registry tests gain the two commands and the options |
 | `inputs.py` adds a yes or no confirmation, interactive only | None: the payload prompt is unchanged | Prompt tests for interactive, non-interactive and non-console stdin |
 | `schemas.py` adds the changelog schema to `SHIPPED_SCHEMAS` | None | Registry composition includes the changelog domain |
-| `git.py` adds the tagger date with offset to tag records, and a status observation (tracked, staged, unstaged) for given paths | None: existing observations are unchanged | The repository simulation gains tagger dates and path status |
+| `git.py` adds the tagger date with offset to tag records, a status observation (tracked, staged, unstaged) for given paths, and one commit-graph listing for the release history (implementation plan decision Q13) | None: existing observations are unchanged | The repository simulation gains tagger dates, path status and the commit-graph listing |
 | `tags.py` adds the release history and the version reservation | None: `select_range` and `check_release_version` are unchanged | History ranges equal `select_range` per tag on every selector fixture |
 | The version transition's evidence and restoration move to a shared managed-file transition with creation and deletion | None for the version domain: its evidence name, states, statuses and lifecycle reuse are unchanged | Version transition tests pass unchanged; new tests cover creation and deletion |
 | Provisioning accepts the `changelog` caller name | None | Caller name in diagnostics |
@@ -1612,6 +1654,20 @@ git-cliff preflight, writes and parity.
 | Completed standalone residue of either domain | Removed with a notice by the next writer of either domain | AC7 |
 | The same three cases after recovering the lock of a dead owner | The same outcomes | AC7 |
 | llm-shared frozen inputs, root only | Engine output equals the recorded legacy output apart from the listed differences | AC7 |
+
+## File-based IO cost clarification for changelog management
+
+A curated run reads `version.txt`, the root and each existing declared archive
+once, with the fixed Git calls of the release history, and writes nothing.
+Each generated planning pass reads every input of
+[Planning, locking and the confirmed plan](#planning-locking-and-the-confirmed-plan)
+once, lists `docs/` once for candidate archives, asks Git for their status in
+one call when a candidate exists, and keeps git-cliff output in memory; its
+only temporary file is the validated `cliff.toml` copy outside the project. The
+locked pass repeats those reads and reuses every render whose inputs did not
+change. A write costs the evidence copies and manifest, one atomic write or
+delete per file and one read-back. No path walks a directory tree, and no
+document index or wall-clock target is added.
 
 ## Design decisions for the changelog-management design
 

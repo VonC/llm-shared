@@ -29,6 +29,7 @@
   ],
   "cSpell.words": [
     "addaudithook",
+    "addendums",
     "addfinalizer",
     "addini",
     "addoption",
@@ -238,6 +239,7 @@
     "textless",
     "tomlkit",
     "tomllib",
+    "topo",
     "tryfirst",
     "trylast",
     "tset",

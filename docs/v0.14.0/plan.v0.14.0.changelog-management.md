@@ -61,12 +61,17 @@ it builds on [the item 1 plan](plan.v0.14.0.release-project-root.md),
   revision of a released section.
 - **Step 9 goal**: curated validation, curated archive links and the
   read-only lookup.
-- **Step 10 goal**: the planned changelog transition: plan digest, preview and
-  its private record, the brief lock reconciliation, the locked replan with
-  render reuse, the ordered writes, and item 5's entry points.
-- **Step 11 goal**: the parity recorder and its recorded expected files, the
+- **Step 10 goal**: the changelog plan with no lock and no write: the
+  planning request, one fresh read of every input, the generated plan, its
+  internal digest, the preview text, and the encoding and decoding of the
+  private preview record.
+- **Step 11 goal**: the confirmed changelog transition: the brief lock
+  reconciliation, the prompt before the lock, the preview record written and
+  removed under the lock, the locked replan with render reuse, the ordered
+  writes through the shared transition, and item 5's four entry points.
+- **Step 12 goal**: the parity recorder and its recorded expected files, the
   membership check of the full argument vector, and the parity tests.
-- **Step 12 goal**: the `changelog` and `fixes` commands with `--accept` and
+- **Step 13 goal**: the `changelog` and `fixes` commands with `--accept` and
   `--commit-list-lines`, the `uc` and `uvf` alias fragment, the integrated
   acceptance matrix and the reference documentation.
 
@@ -142,7 +147,7 @@ The scaling target for all v0.14.0 changelog-management code paths is:
   rule is one linear `re.sub` over a generated section; the plan digest is
   linear in the write set. The release history is the one phase that is not
   linear; its bound follows.
-- **Release history, O((R + 1) x (V + E + T)) (pending Q13)**: with R the
+- **Release history, O((R + 1) x (V + E + T)) (decision Q13)**: with R the
   eligible releases, V the commits HEAD reaches, E their parent edges and T
   the tag records. Reading the inputs is linear: three Git calls, the graph
   parsed once in O(V + E). Then `select_range` runs R + 1 times over the
@@ -248,8 +253,9 @@ responsibility):
 - `templates/changelog-fixes.template.toml`, `bin/changelog.doskey`,
   `wiki/reference/changelog-management.md`.
 - Every `test_changelog_*` leaf, `test_managed_transition/`, and the helpers
-  `changelog_support.py`, `changelog_cliff_fake.py`,
-  `changelog_parity_recorder.py` and `changelog_perl_corpus.py`.
+  `changelog_support.py`, `changelog_history_support.py`,
+  `changelog_cliff_fake.py`, `changelog_parity_recorder.py` and
+  `changelog_perl_corpus.py`.
 
 **Other confirmed technical facts that affect plan shape**:
 
@@ -308,7 +314,7 @@ responsibility):
   stream with stable and `-SNAPSHOT` tags; the parity and membership
   recordings reuse it.
 - **No legacy coverage**: no test covers `update-changelog.sh`; its parity
-  output is recorded once by hand (Step 11).
+  output is recorded once by hand (Step 12).
 - **Test group**: the requirement says `- Test group: whole suite`, so
   `pw scope day` prints `ghog day --whole-suite` today; resolve it again at
   execution time.
@@ -343,10 +349,11 @@ has an `__init__.py` holding a one-line docstring and `# eof`:
 - `test_changelog_placement/`, `test_changelog_provenance/` (Step 7).
 - `test_changelog_first_render/`, `test_changelog_revision/` (Step 8).
 - `test_changelog_curated/` (Step 9).
-- `test_changelog_planning/`, `test_changelog_transition/` (Step 10).
-- `test_changelog_parity/` (Step 11, with its `recorded/` data directory).
+- `test_changelog_planning/`, `test_changelog_preview_record/` (Step 10).
+- `test_changelog_transition/` (Step 11).
+- `test_changelog_parity/` (Step 12, with its `recorded/` data directory).
 - `test_changelog_commands/`, `test_changelog_fixes_command/`,
-  `test_changelog_acceptance/` (Step 12).
+  `test_changelog_acceptance/` (Step 13).
 
 ---
 
@@ -419,12 +426,12 @@ an environment variable.
   printed `ghog` command through the resolved `ghog.bat` launcher. Follow its
   repair and restart lines until `exit=0`. The default level runs `check.bat`
   plus affected tests and deliberately skips full.
-- Final coverage proof (Step 12): `scope day --full=cov`, executed the same
+- Final coverage proof (Step 13): `scope day --full=cov`, executed the same
   way.
 - Perl differential corpus (Step 5, outside pytest, from the project root,
   Git for Windows' `perl` on `PATH`):
   `& .\venvs\<project venv>\Scripts\python.exe -m tests.unit.tools.release_workflow.changelog_perl_corpus --output tests\unit\tools\release_workflow\test_changelog_rules\perl_corpus.v1.json`.
-- Parity recorder (Step 11, outside pytest, from the project root, Git for
+- Parity recorder (Step 12, outside pytest, from the project root, Git for
   Windows' `bash` and `perl`, network allowed for the first git-cliff
   provisioning):
   `& .\venvs\<project venv>\Scripts\python.exe -m tests.unit.tools.release_workflow.changelog_parity_recorder --output tests\unit\tools\release_workflow\test_changelog_parity\recorded`.
@@ -462,23 +469,30 @@ parsed llm-shared-sized changelog and the corpus.
   `GitCliffInvocation`, which starts the binary under `Policy.ENGINE`. The
   fake starter in `changelog_cliff_fake.py` takes its place in tests: it
   starts nothing, asserts the argument vector it receives and returns the
-  test's chosen stdout, recorded by Step 11's recorder or written for the
+  test's chosen stdout, recorded by Step 12's recorder or written for the
   case, or plays a failure, a timeout or non-UTF-8 bytes. It keeps each test
   call under one second with no binary, network or real repository. Item 3's
   `git_cliff_children_fake.py` is a deeper fake: it keeps the real
-  `GitCliffInvocation` and replaces only the child process under it.
-- **Shared builders**, each created by the step that first needs it, all in
+  `GitCliffInvocation` and replaces only the child process under it. Every
+  unit and acceptance test uses the fake starter; one Step 6 render test goes
+  through the real `GitCliffInvocation` over the children fake, to pin the
+  contract with item 3 (`ChildOutcome`, the timeout, `Policy.ENGINE`).
+- **Shared builders**, two modules by concern, each created by the step that
+  first needs it and extended by the later steps that need it, all in
   `tests/unit/tools/release_workflow/`:
-  - `changelog_support.py` (Step 3, extended in Steps 4, 7 and 10): file-set
+  - `changelog_support.py` (Step 3, extended in Steps 7 and 10): file-set
     builders (root, archives, header, `version.txt`) with LF or CRLF,
-    llm-shared-shaped sample sections, history builders with tagger dates and
-    aliases, settings builders and a declared-input factory for planning;
+    llm-shared-shaped sample sections, settings builders and a declared-input
+    factory for planning;
+  - `changelog_history_support.py` (Step 4, extended in Step 8): history
+    builders with tags, tagger dates and aliases, including two refs to one
+    tag object;
   - `changelog_cliff_fake.py` (Step 6): a fake starter that records each
     provisioning, asserts the exact argument vector of each run, returns
     recorded or synthetic stdout per range and can fail, time out or return
     non-UTF-8 bytes at a chosen run.
 - **Recorders outside pytest**: `changelog_perl_corpus.py` (Step 5) and
-  `changelog_parity_recorder.py` (Step 11) run by hand with real Perl, bash,
+  `changelog_parity_recorder.py` (Step 12) run by hand with real Perl, bash,
   Git and git-cliff, as item 3's native check recorder does. Their committed
   outputs are read by tests that replay them; each recording holds the SHA-256
   of every source file it depends on, and its test refuses a stale digest.
@@ -521,13 +535,13 @@ Issues to address:
 Fix intent:
 
 - Add `TagRecord.tagger_date` and `TagRecord.tag_object`, both defaulted to
-  `None` so every existing constructor call keeps its form (Q11), and
+  `None` so every existing constructor call keeps its form (decision Q11), and
   `GitExecutionContext.path_status(paths)`, one status call whose explicit
   flags report every untracked and ignored candidate whatever the user's
   configuration.
 - Add `GitExecutionContext.commit_graph(revision)`: one
   `git rev-list --parents <revision>` listing, the bulk observation of
-  ancestry and counts (pending Q13, whose answer also amends the design's call
+  ancestry and counts (decision Q13, which also amends the design's call
   list in "Release history from the shared selector").
 - Add `tags.release_history` and `tags.version_reservation`: the history
   calls `select_range` itself first for HEAD (`target=None`), then once per
@@ -666,7 +680,7 @@ Step framing:
   false for anything else and for an empty line, and raises a status 1
   failure on EOF; it takes no interaction flag. The existing
   `test_interaction_policy` keeps proving that redirected stdin without
-  `--non-interactive` gives a non-interactive context; Step 10 proves the
+  `--non-interactive` gives a non-interactive context; Step 11 proves the
   changelog flow then never calls `confirm`.
 - Provisioning: a `changelog` caller is written in the lock record and named
   in the contention line.
@@ -843,7 +857,7 @@ Step framing:
   failure while restoring gives status 3 naming the unrestored path and its
   retained copy and marks `restoration-incomplete`; a cleanup failure after
   the boundary gives status 1 with the written state stated.
-- Cross-domain (Q31): `versions set` with leftover `writing` changelog
+- Cross-domain (design Q31): `versions set` with leftover `writing` changelog
   evidence stops with status 2 naming its directory, owner, state and every
   path of its write set; completed standalone changelog residue is removed
   with a notice; complete changelog evidence owned by a lifecycle transaction
@@ -954,7 +968,7 @@ Step framing:
 - `tools/release_workflow/changelog/headings.py` (new, to be created).
 - `tools/release_workflow/changelog/document.py` (new, to be created).
 - `tools/release_workflow/changelog/__init__.py` (existing, to be updated).
-- `tests/unit/tools/release_workflow/changelog_support.py` (new, to be created).
+- `tests/unit/tools/release_workflow/changelog_support.py` (new, to be created: file sets, settings and planning inputs).
 - `tests/unit/tools/release_workflow/test_changelog_text/__init__.py` (new, to be created).
 - `tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py` (new, to be created).
 - `tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_pbt.py` (new, to be created).
@@ -1085,7 +1099,7 @@ Step framing:
 **Files involved**:
 
 - `tools/release_workflow/changelog/classification.py` (new, to be created).
-- `tests/unit/tools/release_workflow/changelog_support.py` (existing, to be updated).
+- `tests/unit/tools/release_workflow/changelog_history_support.py` (new, to be created: tags, tagger dates and aliases).
 - `tests/unit/tools/release_workflow/test_changelog_classification/__init__.py` (new, to be created).
 - `tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_classification_tdd.py` (new, to be created).
 - `tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_agreement_tdd.py` (new, to be created).
@@ -1129,7 +1143,7 @@ Step framing:
 Line-budget checkpoint:
 
 - [ ] `tools/release_workflow/changelog/classification.py`: before 0; below-550 safe; ceiling <= 650; expected 280 (advisory).
-- [ ] `tests/unit/tools/release_workflow/changelog_support.py`: before about 200; below-550 safe; ceiling <= 650; expected +60 (advisory).
+- [ ] `tests/unit/tools/release_workflow/changelog_history_support.py`: before 0; below-550 safe; ceiling <= 650; expected 90 (advisory).
 - [ ] New test files: before 0; ceiling <= 650; expected 260 and 260 (advisory).
 
 Split guidance:
@@ -1412,6 +1426,12 @@ Step framing:
   and non-UTF-8 failures give status 1 with the range and stderr; a cache hit
   for equal range commits, configuration bytes and pin provisions nothing; a
   changed byte of the configuration misses.
+- Real invocation (decision Q07):
+  `test_changelog_render_tdd.py::test_render_through_real_invocation` renders
+  one range through the real `GitCliffInvocation` over item 3's
+  `git_cliff_children_fake.py`, and checks that the renderer reads its
+  `ChildOutcome`, applies the timeout and runs under `Policy.ENGINE`; every
+  other render test uses the fake starter.
 - Compose: the snapshot, untagged and released headings in the token's
   spelling; notes from the `version.txt` body with the set's ending and
   trailing blank lines removed; the commit list after one blank line; every
@@ -1597,13 +1617,13 @@ Line-budget checkpoint:
 
 - [ ] `tools/release_workflow/changelog/placement.py`: before 0; below-550 safe; ceiling <= 650; expected 360 (advisory).
 - [ ] `tools/release_workflow/changelog/provenance.py`: before 0; below-550 safe; ceiling <= 650; expected 300 (advisory).
-- [ ] `tests/unit/tools/release_workflow/changelog_support.py`: before about 260; below-550 safe; ceiling <= 650; expected +70 (advisory).
+- [ ] `tests/unit/tools/release_workflow/changelog_support.py`: before about 200; below-550 safe; ceiling <= 650; expected +70 (advisory).
 - [ ] New test files: before 0; ceiling <= 650; expected 280, 280, 220 and 260 (advisory).
 
 Split guidance:
 
-- If `changelog_support.py` passes 550, move the history and tag builders to
-  `changelog_history_support.py`.
+- None expected for the builders: the history and tag builders already live
+  in `changelog_history_support.py` since Step 4.
 
 Full workflow timing run readiness:
 
@@ -1630,7 +1650,11 @@ Fix intent:
 - `changelog/first_render.py`: one section per eligible release no source
   file holds, its date from the oldest annotated alias, its title and notes
   from the naming alias or the annotated alias (design Q27, Q32), its notes
-  without the terminal trailer and `[valid]` line (design Q14).
+  without the terminal trailer and `[valid]` line (design Q14). When the
+  alias notice shows a tag date, it writes it as a readable local time with
+  its offset, such as `2026-10-06 09:38:57 +02:00`, in the time zone of the
+  computer running the command, and labels the alias that supplied each
+  value (decision Q11); the raw tagger date is never shown.
 - `changelog/revision.py`: locating the commit list from the baseline, the
   candidates of a changed or baseline-free section, the
   `--commit-list-lines` region, the replacement, the line differences for
@@ -1659,6 +1683,7 @@ Step framing:
 
 - `tools/release_workflow/changelog/first_render.py` (new, to be created).
 - `tools/release_workflow/changelog/revision.py` (new, to be created).
+- `tests/unit/tools/release_workflow/changelog_history_support.py` (existing, to be updated: two refs to one tag object, distinct tag objects, chosen tagger instants).
 - `tests/unit/tools/release_workflow/test_changelog_first_render/__init__.py` (new, to be created).
 - `tests/unit/tools/release_workflow/test_changelog_first_render/test_changelog_first_render_tdd.py` (new, to be created).
 - `tests/unit/tools/release_workflow/test_changelog_revision/__init__.py` (new, to be created).
@@ -1674,12 +1699,23 @@ Step framing:
   refs with the same `tag_object` count as one annotation, with no notice,
   while two distinct tag objects whose messages or tagger dates differ give
   the notice naming both; annotated
-  `0.13.0` with lightweight `v0.13.0` and the reverse (Q32); `0.13.0` of
-  2025-10-06 and `v0.13.0` of 2026-12-01 with different messages (Q27, the
+  `0.13.0` with lightweight `v0.13.0` and the reverse (design Q32); `0.13.0` of
+  2025-10-06 and `v0.13.0` of 2026-12-01 with different messages (design Q27, the
   notice naming both); equal instants in different offsets pick the naming
   alias; an annotation that lost its `#` lines restores no heading; an
   all-lightweight release fails; insertion into an existing archive newest
   first keeping every byte.
+- Alias notice dates (decision Q11):
+  `test_changelog_first_render_tdd.py::test_notice_dates_are_local_and_labelled`
+  passes a fixed local zone, `-05:00`, to the notice, never the zone of the
+  machine running the suite. One release has two distinct tag objects whose
+  tagger dates differ, the older `2026-10-06 00:30:00 +02:00`, just after
+  midnight in its own offset: the notice shows it as
+  `2026-10-05 17:30:00 -05:00`, labelled with the alias that gave the date,
+  and labels the alias that gave the title and notes, while the heading keeps
+  the source tag's calendar day, `2026-10-06`. A notice that shows no date
+  gains none; a lightweight ref gets no invented timestamp; two refs to one
+  tag object still give no notice.
 - Revision: digest match replaces the list at the recorded offset (also after
   a byte-preserving move); renamed group `Old` to `New` replaces the region;
   an editorial bullet inside the list, a quoted old list in the notes, and an
@@ -1694,7 +1730,10 @@ Step framing:
 **Classes and behavior**:
 
 - `first_render.ReleaseMetadata` (frozen: `title`, `date`, `notes`,
-  `notices`), `release_metadata(entry) -> ReleaseMetadata`,
+  `notices`), `release_metadata(entry, *, local_zone: tzinfo | None = None)
+  -> ReleaseMetadata`, where `None` converts each displayed instant to the
+  local time of the running computer, with the offset in effect at that
+  instant,
   `trim_terminal_metadata(body) -> bytes`, `missing_releases(history,
   sections)`.
 - `revision.CommitListRegion` (frozen: `path`, `start`, `end`),
@@ -1716,7 +1755,8 @@ Line-budget checkpoint:
 
 - [ ] `tools/release_workflow/changelog/first_render.py`: before 0; below-550 safe; ceiling <= 650; expected 230 (advisory).
 - [ ] `tools/release_workflow/changelog/revision.py`: before 0; below-550 safe; ceiling <= 650; expected 320 (advisory).
-- [ ] New test files: before 0; ceiling <= 650; expected 320, 300 and 280 (advisory).
+- [ ] `tests/unit/tools/release_workflow/changelog_history_support.py`: before about 90; below-550 safe; ceiling <= 650; expected +40 (advisory).
+- [ ] New test files: before 0; ceiling <= 650; expected 360, 300 and 280 (advisory).
 
 Split guidance:
 
@@ -1828,28 +1868,148 @@ Time-gated status for Step 9:
 
 ---
 
-### Step 10. Planned changelog transition, preview acceptance and item 5's entry points
+### Step 10. Changelog plan, preview text and the preview record format
 
-#### Step 10 -- analysis and intent for the transition
+#### Step 10 -- analysis and intent for planning
 
 Issues to address:
 
-- The pieces of Steps 3 to 9 are not assembled into one plan, confirmed,
-  locked, replanned and written.
+- The pieces of Steps 3 to 9 are not assembled into one plan with its
+  digest and its preview, and no request type states what a run asks for.
 
 Fix intent:
 
-- `changelog/planning.py`: one fresh read of every input, the generated plan
-  (target section, first render, revision, placement, automatic `init` in
-  memory after the preflight), the plan digest listing and the preview text.
-- `changelog/preview_record.py`: `a.changelog-preview.local.json`, read and
-  changed only under the operation lock, each change after reading it again.
+- `changelog/planning.py`: the planning request `ChangelogRequest`, one
+  fresh read of every input, the generated plan (target section, first
+  render, revision, placement, automatic `init` in memory after the
+  preflight), the plan digest listing and the preview text.
+- `changelog/preview_record.py`: the record of a preview and its encoding
+  and decoding as the bytes of `a.changelog-preview.local.json`; reading and
+  changing that file under the operation lock come in Step 11.
+- No lock, no prompt and no write: Step 10 passes its gate with Step 11
+  absent, before `transition.py` exists (decision Q06).
+
+Expected outcome:
+
+- Two runs on unchanged inputs give the same plan and digest.
+- The preview text holds no digest; a record encoded from a real plan's
+  digest decodes to the same record.
+- Planning writes no file and takes no lock.
+
+Step framing:
+
+- Design link: "Target flow of the changelog commands" (the first planning
+  pass), "Commands, operation tokens and options" (the content of the
+  record), "The changelog transition and its write set" (the write set and
+  the digest); design decisions Q01, Q29; requirement Q11, Q19.
+- Execution checklist reference: [Shared execution command checklist for all
+  v0.14.0 changelog-management steps](#shared-execution-command-checklist-for-all-v0140-changelog-management-steps).
+
+#### Step 10 -- implementation for planning
+
+**Files involved**:
+
+- `tools/release_workflow/changelog/planning.py` (new, to be created).
+- `tools/release_workflow/changelog/preview_record.py` (new, to be created).
+- `tests/unit/tools/release_workflow/changelog_support.py` (existing, to be updated).
+- `tests/unit/tools/release_workflow/test_changelog_planning/__init__.py` (new, to be created).
+- `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py` (new, to be created).
+- `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_pbt.py` (new, to be created).
+- `tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py` (new, to be created).
+- `tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_tdd.py` (new, to be created).
+
+**Tests first**:
+
+- Planning: two runs on unchanged inputs give the same plan and digest, the
+  notes once; an earlier hash-bearing unreleased heading replaced; another
+  version's unreleased section dropped and named; the digest listing has one
+  tab-separated line per path in byte order with `absent` where due; the
+  automatic `init` converts or creates the starter after the preflight and
+  joins the write set; a rerun on the tagged HEAD with the rules file present
+  plans nothing; the preview lines start with `preview: confirmation needed`
+  and end with `end of preview`, with no digest anywhere.
+- Real request and real preview bytes:
+  `test_changelog_planning_tdd.py::test_real_request_gives_preview_bytes`
+  builds a `ChangelogRequest` for a non-interactive split, plans it with
+  `plan_generated` and the fake starter, and checks the complete preview
+  bytes and the encoded record of its digest, with no `transition` module
+  imported.
+- Planning PBT: the digest is independent of the order paths are planned in
+  and changes with any byte of any captured or new content.
+- Preview record format: encoding then decoding gives the same record; the
+  encoded bytes hold only the digest and its time, with no path, user name
+  or host name.
+
+**Classes and behavior**:
+
+- `planning.ChangelogRequest` (frozen: `version`, `revision`, `lines`,
+  `accept`, `interactive`), built by the command layer of Step 13 and by
+  tests; `planning.ChangelogInputs` (frozen: every input's bytes or absence,
+  the history, reservations, candidate status, settings),
+  `read_inputs(context, *, fresh_settings)`, `ChangelogPlan` (frozen:
+  `writes: tuple[PlannedWrite, ...]`, `created`, `revised`, `moved`,
+  `dropped`, `renders`, `notices`, `needs_confirmation`),
+  `plan_generated(inputs, request, renderer) -> ChangelogPlan`,
+  `plan_digest(plan) -> str`, `preview_text(plan) -> str`.
+- `preview_record.PreviewRecord` (frozen: `digest`, `created`),
+  `encode_record(record) -> bytes`, `decode_record(content) ->
+  PreviewRecord`.
+
+**Completion criteria**:
+
+- The command printed by `pw scope day` reports the objective (`exit=0`) in
+  the current effort scope.
+- `rg -n 'digest' tools/release_workflow/changelog/planning.py` shows the
+  digest absent from `preview_text`.
+- `rg -n 'transition|operation_lock|managed_files' tools/release_workflow/changelog/planning.py tools/release_workflow/changelog/preview_record.py`
+  finds no import: planning takes no lock and writes no file.
+
+#### Step 10 -- addendums for planning
+
+Line-budget checkpoint:
+
+- [ ] `tools/release_workflow/changelog/planning.py`: before 0; below-550 safe; ceiling <= 650; expected 490 (advisory).
+- [ ] `tools/release_workflow/changelog/preview_record.py`: before 0; below-550 safe; ceiling <= 650; expected 50 (advisory).
+- [ ] `tests/unit/tools/release_workflow/changelog_support.py`: before about 270; below-550 safe; ceiling <= 650; expected +80 (advisory).
+- [ ] New test files: before 0; ceiling <= 650; expected 340, 70 and 90 (advisory).
+
+Split guidance:
+
+- If `planning.py` passes 550, move the input reading to
+  `changelog/inputs.py` and keep the plan assembly.
+
+Full workflow timing run readiness:
+
+- `ghog single` on the Step 10 test files, then the command printed by
+  `pw scope day`.
+
+Time-gated status for Step 10:
+
+- No perf gate is affected; render and provisioning counts are asserted.
+
+---
+
+### Step 11. Confirmed changelog transition and item 5's entry points
+
+#### Step 11 -- analysis and intent for the transition
+
+Issues to address:
+
+- Step 10's plan is not confirmed, locked, replanned or written, its preview
+  record is not kept, and item 5 has no entry point.
+
+Fix intent:
+
+- `changelog/preview_record.py`: reading, writing and removing
+  `a.changelog-preview.local.json` under the operation lock, each change
+  after reading the record again.
 - `changelog/transition.py`: the standalone flow of "Planning, locking and
   the confirmed plan" (first pass, brief lock reconciliation before a check
   failure, refusal, preview or prompt, prompt before the lock, lock for every
   run, evidence check, locked replan reusing unchanged renders, digest
-  comparison, ordered writes through the shared transition), and the entry
-  points item 5 calls.
+  comparison, ordered writes through the shared transition), consuming
+  Step 10's `ChangelogRequest`, and item 5's four entry points (decision
+  Q12).
 
 Expected outcome:
 
@@ -1864,23 +2024,19 @@ Expected outcome:
 Step framing:
 
 - Design link: "Target flow of the changelog commands", "Commands, operation
-  tokens and options" (`--accept` and the record), "The changelog transition
-  and its write set", "Reuse by item 5's release lifecycle"; design decisions
-  Q01, Q24, Q25, Q29, Q30, Q31; requirement Q11, Q19.
+  tokens and options" (`--accept` and the record), "Planning, locking and
+  the confirmed plan", "Reuse by item 5's release lifecycle"; design
+  decisions Q01, Q24, Q25, Q30, Q31; requirement Q11, Q19.
 - Execution checklist reference: [Shared execution command checklist for all
   v0.14.0 changelog-management steps](#shared-execution-command-checklist-for-all-v0140-changelog-management-steps).
 
-#### Step 10 -- implementation for the transition
+#### Step 11 -- implementation for the transition
 
 **Files involved**:
 
-- `tools/release_workflow/changelog/planning.py` (new, to be created).
-- `tools/release_workflow/changelog/preview_record.py` (new, to be created).
+- `tools/release_workflow/changelog/preview_record.py` (existing, to be updated).
 - `tools/release_workflow/changelog/transition.py` (new, to be created).
-- `tests/unit/tools/release_workflow/changelog_support.py` (existing, to be updated).
-- `tests/unit/tools/release_workflow/test_changelog_planning/__init__.py` (new, to be created).
-- `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py` (new, to be created).
-- `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_pbt.py` (new, to be created).
+- `tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py` (new, to be created).
 - `tests/unit/tools/release_workflow/test_changelog_transition/__init__.py` (new, to be created).
 - `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py` (new, to be created).
 - `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py` (new, to be created).
@@ -1888,16 +2044,10 @@ Step framing:
 
 **Tests first**:
 
-- Planning: two runs on unchanged inputs give the same plan and digest, the
-  notes once; an earlier hash-bearing unreleased heading replaced; another
-  version's unreleased section dropped and named; the digest listing has one
-  tab-separated line per path in byte order with `absent` where due; the
-  automatic `init` converts or creates the starter after the preflight and
-  joins the write set; a rerun on the tagged HEAD with the rules file present
-  plans nothing; the preview lines start with `preview: confirmation needed`
-  and end with `end of preview`, with no digest anywhere.
-- Planning PBT: the digest is independent of the order paths are planned in
-  and changes with any byte of any captured or new content.
+- Preview record store: every read and change happens with the operation
+  lock record present; each change reads the record again first, so an
+  older invocation never erases a newer preview; removing the record for one
+  digest leaves a record holding another.
 - Transition, standalone: an ordinary refresh with unchanged inputs between
   the passes provisions once and renders once; the class order (created
   archives, replaced archives, root, rules file, provenance record, deleted
@@ -1912,12 +2062,12 @@ Step framing:
   ranges changed between the passes; `--accept` with no record; contention
   during a would-be preview (no stdout, no record); a fresh checkout's
   preview creates only the home's `.gitignore` and the record; two flows in
-  one checkout (Q30); a check failure between a preview and `--accept`; the
-  interactive yes then a change before the lock; the prompt shown with no
-  lock held; redirected stdin without `--non-interactive` (a context built
-  with `stdin_console=False`) never calls `confirm` and gives the
-  non-interactive preview; leftover evidence of either domain replacing an
-  early check failure or a preview with the evidence diagnostic.
+  one checkout (design Q30); a check failure between a preview and
+  `--accept`; the interactive yes then a change before the lock; the prompt
+  shown with no lock held; redirected stdin without `--non-interactive` (a
+  context built with `stdin_console=False`) never calls `confirm` and gives
+  the non-interactive preview; leftover evidence of either domain replacing
+  an early check failure or a preview with the evidence diagnostic.
 - Configuration edit across both passes (design acceptance row "Project
   `cliff.toml` edited after validation and before git-cliff starts"), in
   `test_changelog_acceptance_flow_tdd.py`, each editing the project
@@ -1939,63 +2089,49 @@ Step framing:
 
 **Classes and behavior**:
 
-- `planning.ChangelogInputs` (frozen: every input's bytes or absence, the
-  history, reservations, candidate status, settings), `read_inputs(context,
-  *, fresh_settings)`, `ChangelogPlan` (frozen: `writes:
-  tuple[PlannedWrite, ...]`, `created`, `revised`, `moved`, `dropped`,
-  `renders`, `notices`, `needs_confirmation`), `plan_generated(inputs,
-  request, renderer) -> ChangelogPlan`, `plan_digest(plan) -> str`,
-  `preview_text(plan) -> str`.
-- `preview_record.PreviewRecord` (frozen: `digest`, `created`),
-  `read_record(prepared)`, `write_record(prepared, record)`,
-  `remove_record(prepared, *, digest)`.
-- `transition.ChangelogRequest` (frozen: `version`, `revision`, `lines`,
-  `accept`, `interactive`), `run_changelog(context, request, ports) ->
-  ChangelogResult`, `plan_release_changelog(context, *, version,
-  release_date) -> ChangelogPlan`, `apply_release_changelog(plan, *,
-  lifecycle) -> ManagedResult`, `validate_curated_release(context, version)`,
-  `release_rules(context)`.
+- `preview_record.read_record(prepared)`, `write_record(prepared, record)`,
+  `remove_record(prepared, *, digest)`, each called under the held lock.
+- `transition.run_changelog(context, request: ChangelogRequest, ports) ->
+  ChangelogResult`; item 5's entry points `plan_release_changelog(context,
+  *, version, release_date) -> ChangelogPlan`,
+  `apply_release_changelog(plan, *, lifecycle) -> ManagedResult`,
+  `validate_curated_release(context, version)` and
+  `release_rules(context)`; the lock, replan and write steps stay private.
 
 **Completion criteria**:
 
 - The command printed by `pw scope day` reports the objective (`exit=0`) in
   the current effort scope.
 - `rg -n 'print\(|sys\.stdout' tools/release_workflow/changelog` finds no
-  output outside the command layer of Step 12.
-- `rg -n 'digest' tools/release_workflow/changelog/planning.py` shows the
-  digest absent from `preview_text`.
+  output outside the command layer of Step 13.
 
-#### Step 10 -- addendums for the transition
+#### Step 11 -- addendums for the transition
 
 Line-budget checkpoint:
 
-- [ ] `tools/release_workflow/changelog/planning.py`: before 0; below-550 safe; ceiling <= 650; expected 470 (advisory).
-- [ ] `tools/release_workflow/changelog/preview_record.py`: before 0; below-550 safe; ceiling <= 650; expected 110 (advisory).
-- [ ] `tools/release_workflow/changelog/transition.py`: before 0; below-550 safe; ceiling <= 650; expected 420 (advisory).
-- [ ] `tests/unit/tools/release_workflow/changelog_support.py`: before about 330; below-550 safe; ceiling <= 650; expected +80 (advisory).
-- [ ] New test files: before 0; ceiling <= 650; expected 320, 70, 320, 470 and 240 (advisory).
+- [ ] `tools/release_workflow/changelog/preview_record.py`: before about 50; below-550 safe; ceiling <= 650; expected +60 (advisory).
+- [ ] `tools/release_workflow/changelog/transition.py`: before 0; below-550 safe; ceiling <= 650; expected 400 (advisory).
+- [ ] New test files: before 0; ceiling <= 650; expected 110, 320, 470 and 240 (advisory).
 
 Split guidance:
 
-- If `planning.py` passes 550, move the input reading to
-  `changelog/inputs.py` and keep the plan assembly.
 - If `test_changelog_acceptance_flow_tdd.py` passes 550, split the evidence
   reconciliation cases into `test_changelog_evidence_flow_tdd.py`.
 
 Full workflow timing run readiness:
 
-- `ghog single` on the Step 10 test files with `test_managed_transition` and
+- `ghog single` on the Step 11 test files with `test_managed_transition` and
   `test_operation_lock`, then the command printed by `pw scope day`.
 
-Time-gated status for Step 10:
+Time-gated status for Step 11:
 
 - No perf gate is affected; render and provisioning counts are asserted.
 
 ---
 
-### Step 11. Parity recordings and the membership check
+### Step 12. Parity recordings and the membership check
 
-#### Step 11 -- analysis and intent for parity
+#### Step 12 -- analysis and intent for parity
 
 Issues to address:
 
@@ -2016,7 +2152,7 @@ Fix intent:
   setting the four tag keys, the rendered commits equal `git rev-list` of the
   range after the commit groups, with the default and with each accepted
   ordering key.
-- Frozen llm-shared inputs (pending Q03): the full commit ID
+- Frozen llm-shared inputs (decision Q03): the full commit ID
   `cb525363238b242ee1e5f189b1b762d4fb309f06`, plus every tag ref the
   recorder's clone holds, each with its object ID and peeled commit, written
   to `index.json`. A later tag alias or moved tag changes the input of both
@@ -2041,7 +2177,7 @@ Step framing:
 - Execution checklist reference: [Shared execution command checklist for all
   v0.14.0 changelog-management steps](#shared-execution-command-checklist-for-all-v0140-changelog-management-steps).
 
-#### Step 11 -- implementation for parity
+#### Step 12 -- implementation for parity
 
 **Files involved**:
 
@@ -2097,7 +2233,7 @@ Step framing:
   finds no absolute path.
 - The validation plan lists every observed difference with its reason.
 
-#### Step 11 -- addendums for parity
+#### Step 12 -- addendums for parity
 
 Line-budget checkpoint:
 
@@ -2111,18 +2247,18 @@ Split guidance:
 
 Full workflow timing run readiness:
 
-- The recorder once by hand, then `ghog single` on the Step 11 test files,
+- The recorder once by hand, then `ghog single` on the Step 12 test files,
   then the command printed by `pw scope day`.
 
-Time-gated status for Step 11:
+Time-gated status for Step 12:
 
 - No perf gate is affected; the recordings load once per module.
 
 ---
 
-### Step 12. Commands, aliases, integrated acceptance and documentation
+### Step 13. Commands, aliases, integrated acceptance and documentation
 
-#### Step 12 -- analysis and intent for commands and rollout
+#### Step 13 -- analysis and intent for commands and rollout
 
 Issues to address:
 
@@ -2160,7 +2296,7 @@ Step framing:
 - Execution checklist reference: [Shared execution command checklist for all
   v0.14.0 changelog-management steps](#shared-execution-command-checklist-for-all-v0140-changelog-management-steps).
 
-#### Step 12 -- implementation for commands and rollout
+#### Step 13 -- implementation for commands and rollout
 
 **Files involved**:
 
@@ -2209,6 +2345,17 @@ Step framing:
 - Acceptance: every row of the design's acceptance table, grouped by file as
   the ownership map below shows, through `cli.main` with the repository
   simulation, the fake starter and `tmp_path`.
+- Command-line cases for the two rows whose native proof is a recording
+  (decision Q08), in `test_changelog_generated_acceptance_tdd.py`:
+  `test_ordering_keys_keep_commits` runs `changelog` with a project
+  `cliff.toml` setting `topo_order`, then `sort_commits`, the fake starter
+  replaying Step 12's recorded membership outputs, and checks that the
+  written section lists the same commits with the same multiplicity;
+  `test_frozen_inputs_root_only` runs `changelog` on Step 12's frozen
+  llm-shared inputs with the recorded git-cliff outputs and compares the
+  written root with the recorded legacy output, apart from the differences
+  listed in the validation plan. No test starts Git, Perl or git-cliff; the
+  native recordings of Step 12 stay the native proof.
 
 **Classes and behavior**:
 
@@ -2233,7 +2380,7 @@ Step framing:
   digest shown to a reader.
 - markdownlint and cSpell pass on the new and changed Markdown files.
 
-#### Step 12 -- addendums for commands and rollout
+#### Step 13 -- addendums for commands and rollout
 
 Line-budget checkpoint:
 
@@ -2251,10 +2398,10 @@ Split guidance:
 
 Full workflow timing run readiness:
 
-- `ghog single` on the Step 12 test files, then the command printed by
+- `ghog single` on the Step 13 test files, then the command printed by
   `pw scope day`, then `scope day --full=cov`.
 
-Time-gated status for Step 12:
+Time-gated status for Step 13:
 
 - No perf gate is affected.
 
@@ -2269,21 +2416,23 @@ generated mode (AC1), headings and ranges (AC2), archives (AC3), curated mode
 | Design acceptance rows | Requirement | Unit proof | End-to-end proof |
 | --- | --- | --- | --- |
 | Repeated `uc`, hash-bearing heading replaced, untagged heading, cases 2 and 3 refusals, tag on HEAD unchanged | AC1, AC2 | Steps 4, 6, 10 | `test_changelog_generated_acceptance_tdd.py` |
-| Marker below and on HEAD, unvalidated engine release, project tag settings, `limit_commits`, `include_paths` | AC2 | Steps 1, 6 | generated acceptance; Step 11 membership recording |
+| Marker below and on HEAD, unvalidated engine release, project tag settings, `limit_commits`, `include_paths` | AC2 | Steps 1, 6 | generated acceptance; Step 12 membership recording |
 | Release history on chained, merged-parallel and untagged-commit histories (foundation row `tags.py`) | AC2 | Step 1 (`test_release_history_tdd.py`) | generated acceptance |
-| Project `cliff.toml` edited after validation and before git-cliff starts (renamed group, comment only) | AC2 | Step 6 `test_first_child_reads_captured_copy`; Step 10 `test_renamed_group_between_passes_stops`, `test_comment_edit_between_passes_keeps_confirmation` | generated acceptance |
-| Project ordering keys (`topo_order`, `sort_commits`): same commits, counted with multiplicity | AC2 | Step 11 `test_duplicated_entry_fails` | Step 11 membership replay |
+| Project `cliff.toml` edited after validation and before git-cliff starts (renamed group, comment only) | AC2 | Step 6 `test_first_child_reads_captured_copy`; Step 11 `test_renamed_group_between_passes_stops`, `test_comment_edit_between_passes_keeps_confirmation` | generated acceptance |
+| Project ordering keys (`topo_order`, `sort_commits`): same commits, counted with multiplicity | AC2 | Step 12 `test_duplicated_entry_fails` | generated acceptance `test_ordering_keys_keep_commits` (Step 13); Step 12 membership replay as native proof |
 | Duplicate released sections, bad heading, preamble line, span layouts, missing line ending | AC1, AC2, AC3 | Steps 3, 4 | generated and archive acceptance |
 | Revision rows (baseline, renamed group, move, editorial edits, no baseline, `--commit-list-lines`, `40:40`, pending repartition) | AC1 | Step 8 | generated acceptance |
-| Split interactive and non-interactive, `--accept` rows, contention, fresh checkout, two flows, failure then `--accept`, ranges changed, no digest | AC3 | Steps 7, 10 | `test_changelog_archive_acceptance_tdd.py` |
+| Split preview content and no digest in any preview | AC3 | Steps 7, 10 | `test_changelog_archive_acceptance_tdd.py` |
+| Split interactive and non-interactive, `--accept` rows, contention, fresh checkout, two flows, failure then `--accept`, ranges changed | AC3 | Steps 7, 11 | archive acceptance |
 | Ownership rows (unlisted, staged edit, CRLF, changed by commit, recreated by hand, recreated at an ignored untracked path), first render with an archive, gap, missing `recent-from`, missing link back, lightweight-only release | AC1, AC3 | Steps 1, 7, 8 | archive acceptance |
-| First render titles, notes, aliases (Q27, Q32), cleaned annotations | AC1 | Step 8 | generated acceptance |
+| First render titles, notes, aliases (design Q27, Q32), alias notice dates in local time (decision Q11), cleaned annotations | AC1 | Step 8 | generated acceptance |
 | Curated rows (fence, bad heading, `Unreleased`, snapshot notice, workspace-halo, links, lookup) | AC4 | Step 9 | `test_changelog_curated_acceptance_tdd.py` |
 | Rule rows (draft-name rule, `é+`, `\Z`, `=>` line, `\1`, both files, invalid group, existing TOML, curated `fixes`) | AC5 | Step 5 | `test_changelog_rules_acceptance_tdd.py` |
-| 32-rule consumer conversion (requirement Q18) | AC5, AC7 | Step 5 `test_changelog_consumer_constructs_tdd.py` | Step 5 private conversion run (non-identifying outcome only; pending while unavailable) |
-| Provisioning failure, curated without git-cliff, release reader, tagged-HEAD and repartition rules file creation | AC6 | Steps 6, 10 | generated and rules acceptance |
-| Injected write and restore failures, leftover evidence of either domain, rules file then render failure, empty plan under lock, mixed endings, open fences | AC7 | Steps 2, 3, 10 | `test_changelog_recovery_acceptance_tdd.py` |
-| llm-shared frozen inputs, root only | AC7 | Step 11 | Step 11 parity replay |
+| 32-rule consumer conversion (requirement Q18) | AC5, AC7 | Step 5 `test_changelog_consumer_constructs_tdd.py` | Step 5 private conversion run, a separate proof the public command-line suite cannot reproduce (non-identifying outcome only; pending while unavailable) |
+| Provisioning failure, curated without git-cliff, rules file creation planned on a tagged HEAD and during a repartition | AC6 | Steps 6, 10 | generated and rules acceptance |
+| Release rules reader | AC6 | Step 11 | rules acceptance |
+| Injected write and restore failures, leftover evidence of either domain, rules file then render failure, empty plan under lock, mixed endings, open fences | AC7 | Steps 2, 3, 11 | `test_changelog_recovery_acceptance_tdd.py` |
+| llm-shared frozen inputs, root only | AC7 | Step 12 | generated acceptance `test_frozen_inputs_root_only` (Step 13); Step 12 parity replay as native proof |
 
 ---
 
@@ -2291,10 +2440,11 @@ generated mode (AC1), headings and ranges (AC2), archives (AC3), curated mode
 
 The steps are sequential: Steps 1 and 2 extend the foundation; Steps 3 to 9
 build pure changelog functions on it, each tested alone; Step 10 assembles
-them into the transition; Step 11 records parity on the assembled planner;
-Step 12 exposes the commands. Every step passes its own gate without a
-placeholder module for a later step, and no step is reachable from a command
-before Step 12.
+them into the plan and its preview, with no lock and no write; Step 11 locks,
+confirms and writes that plan and gives item 5 its entry points; Step 12
+records parity on the assembled planner; Step 13 exposes the commands. Every
+step passes its own gate without a placeholder module for a later step, and
+no step is reachable from a command before Step 13 (decision Q10).
 
 Implementation risks found by the second pass:
 
@@ -2305,15 +2455,15 @@ Implementation risks found by the second pass:
   `version_transition`; every name they use stays importable there, and the
   Step 2 completion check proves no version test file changed.
 - **Q31 widens `versions set`**: after Step 2, a leftover changelog evidence
-  directory stops `versions set`; nothing writes such evidence before Step 10,
+  directory stops `versions set`; nothing writes such evidence before Step 11,
   so the change is observable only through tests until then.
 - **Configuration takes effect early**: registering the changelog schema in
   Step 1 makes an invalid `[changelog]` fail every engine command; no
   consumer declares one yet, and llm-shared declares none until item 8.
 - **Byte patterns and Perl**: the corpus is recorded with Git for Windows'
   Perl; its version is part of the recording, and a construct where the two
-  differ is refused before Step 10's automatic `init` can write a converted
-  file.
+  differ is refused before the automatic `init` planned in Step 10 can have
+  Step 11 write a converted file.
 - **Bytes and text boundaries**: spans and rules stay bytes end to end;
   decoding happens only to check grammars and to build messages, so CRLF and
   non-ASCII content are never normalized by accident.
@@ -2335,7 +2485,7 @@ Implementation risks found by the second pass:
 - **History needs the commit graph**: the tag listings cannot tell a chain
   from merged parallel releases, nor count untagged commits; the history
   answers `select_range` from one `rev-list --parents` listing instead of
-  reimplementing its rule (pending Q13, a design amendment). Its Python work
+  reimplementing its rule (decision Q13, applied to the design). Its Python work
   grows with the number of releases times the graph size, not linearly; see
   the complexity section.
 - **Recorded files on CRLF checkouts**: the parity recordings are marked
@@ -2348,788 +2498,32 @@ switch them; `bin/changelog.doskey` is loaded by no `senv` file in this item.
 No private path or sensitive term is needed by any planned file, fixture or
 recording.
 
-## Open questions for the v0.14.0 changelog-management implementation plan
-
-### Q01: Module layout of the shared managed-file transition
-
-Question description: Step 2 moves the evidence format and the write, verify
-and restore mechanism out of the version domain so the changelog can create
-and delete files (design Q23). The plan creates `managed_evidence.py` and
-`managed_transition.py` and keeps `version_evidence.py` and
-`version_transition.py` as a thin version layer re-exporting every public
-name the version tests import. Another layout would change fewer files or
-fewer imports.
-
-#### BBQ for Q01
-
-Two cooks now share one grill that used to belong to the burger cook. The
-grill can stay in the burger station with a sign saying the sausage cook may
-use it, move to a shared spot with the burger station keeping a small
-pointer to it, or both stations can get one merged station.
-
-In this picture: the grill is the evidence and restoration mechanism, the
-burger station is `version_evidence.py` and `version_transition.py`, the
-sausage cook is the changelog transition, and the pointer is the re-export
-layer that keeps item 2's imports working.
-
-#### Options for Q01
-
-- Option A: two new shared modules, `managed_evidence.py` and
-  `managed_transition.py`, with the version modules kept as a thin layer that
-  re-exports the moved names.
-  - pro: each module has one job and a neutral name; every version test runs
-    unchanged; each file stays near 350 lines.
-  - con: two more modules and a re-export layer to read.
-- Option B: generalize `version_evidence.py` and `version_transition.py` in
-  place and let the changelog import from them.
-  - pro: no new module; fewer files changed in Step 2.
-  - con: the changelog depends on modules named after another domain;
-    `version_transition.py` would grow toward the 550 band.
-- Option C: one shared module `managed_transition.py` holding evidence and
-  transition together.
-  - pro: one place to read for the whole mechanism.
-  - con: about 700 lines, over the 650 ceiling, so it would need a split
-    anyway.
-
-#### Recommended option for Q01 (with arguments for this choice)
-
-Option A: it gives the shared mechanism neutral names, keeps every file far
-below the ceiling, and the re-export layer is what lets Step 2 prove that no
-version test file changed.
-
-#### Answer to Q01: option A (with reason why it must be accepted as the answer)
-
-Option A: it is the only layout that both keeps item 2's tests untouched and
-stays below the line budget without a later split.
-
-User decision: confirmed — option A, chosen by the user on 2026-12-03: Step 2
-creates `managed_evidence.py` and `managed_transition.py` for the shared
-evidence and the write, verify and restore mechanism, and keeps
-`version_evidence.py` and `version_transition.py` as a thin version layer that
-re-exports every public name item 2's tests import, with version-domain
-wrappers for `allocate` and `find_evidence`, so no version test file changes.
-No user comment. The round 3 reviewer also recommended A.
-
-### Q02: Evidence manifest entries for created and deleted files
-
-Question description: a changelog transition records, for each path, whether
-it is created, replaced or deleted. Item 2's version manifest has file
-entries with `path`, `sha256`, `exists` and `copy`, and the design requires
-the version evidence format to stay unchanged. The plan adds an `action`
-member only when it is `create` or `delete`.
-
-#### BBQ for Q02
-
-A delivery slip lists parcels to swap. Now some parcels are new and some are
-to be taken away. The slip can get a note only on those lines, every line can
-get a new column with a new slip version, or the new jobs can use a different
-slip.
-
-In this picture: the slip is the evidence `manifest.json`, a line is a file
-entry, the note is the optional `action` member, the new slip version is a
-manifest `version` 2, and the different slip is a separate changelog manifest
-class.
-
-#### Options for Q02
-
-- Option A: an optional `action` member written only for `create` and
-  `delete`; absent means `replace`.
-  - pro: a version manifest stays byte for byte what item 2 writes; one
-    decoder for both domains.
-  - con: a reader must know that absence means `replace`.
-- Option B: manifest `version` 2 with `action` on every entry, for both
-  domains.
-  - pro: every entry is explicit.
-  - con: changes the version evidence format that the design keeps
-    unchanged; item 2's evidence tests would change.
-- Option C: a separate manifest class for the changelog domain.
-  - pro: no change at all to the version format.
-  - con: two decoders and two leftover-evidence readers, while Q31 needs one
-    check over both prefixes.
-
-#### Recommended option for Q02 (with arguments for this choice)
-
-Option A: it keeps the version format exactly as the design requires and
-still lets one leftover-evidence check read both domains.
-
-#### Answer to Q02: option A (with reason why it must be accepted as the answer)
-
-Option A: a byte comparison test proves the version manifest unchanged, and
-the shared decoder serves the both-prefix check of design Q31.
-
-User decision: confirmed — option A, chosen by the user on 2026-12-03: an
-optional `action` member, `"action": "create"` or `"action": "delete"`, is
-written only for created and deleted files; an entry without it is a replaced
-file, so a version manifest stays byte for byte what item 2 writes, and one
-decoder reads both domains for the design Q31 check. Comment: before
-choosing, the user asked what "action member" means; the notion is now
-explained in "Confirmed technical facts for v0.14.0 plan viability" and in the
-design's "Recovery evidence, ordered writes and restoration". The round 3
-reviewer also recommended A.
-
-### Q03: Frozen llm-shared commit for the parity recording
-
-Question description: the design leaves to the plan the choice of
-"llm-shared's inputs at a fixed commit whose `version.txt` holds a snapshot"
-for the root-only parity comparison. Candidates on this branch:
-`cb525363` (`0.14.0-SNAPSHOT`, a hash-bearing unreleased heading, 238
-commits after `v0.13.0`) and `5a5d9737` (`0.13.0-SNAPSHOT`, 142 commits after
-`v0.12.0`).
-
-#### BBQ for Q03
-
-To check that a new oven bakes like the old one, both bake the same frozen
-dough. The dough can come from the latest big batch, from an older smaller
-batch, or be mixed fresh today.
-
-In this picture: the oven is the engine, the old oven is
-`update-changelog.sh`, the dough is the llm-shared inputs at one commit
-(`CHANGELOG.md`, the header, `version.txt`, `.changelog.fixes` and tags), the
-latest big batch is `cb525363`, the older batch is `5a5d9737`, and the fresh
-mix is a new snapshot commit made for the recording.
-
-#### Options for Q03
-
-- Option A: `cb525363`, the `prepare for v0.14.0 release` commit.
-  - pro: the latest real snapshot state, with the hash-bearing heading the
-    engine replaces, notes headings such as `### Key changes`, and the
-    largest range (238 commits) for group order and labels.
-  - con: one commit before the `v0.14.0` tag, so its range ends just before
-    a release; a larger recording.
-- Option B: `5a5d9737`, the `prepare for v0.13.0 release` commit.
-  - pro: a smaller range and recording.
-  - con: an older state with fewer commit types exercised.
-- Option C: a new snapshot commit made on a throwaway branch from the
-  current HEAD.
-  - pro: the newest content.
-  - con: not a commit anyone can check out from history; the recording would
-    depend on a private branch.
-
-#### Recommended option for Q03 (with arguments for this choice)
-
-Option A: it is a real, reachable commit with every feature the comparison
-must show (hash-bearing heading, notes, a large mixed range), and anyone can
-rerun the recorder on it.
-
-#### Answer to Q03: option A (with reason why it must be accepted as the answer)
-
-Option A: the comparison is only worth its cost on the richest real input,
-and `cb525363` is the richest snapshot state in history.
-
-User decision: confirmed — option A, chosen by the user on 2026-12-03: Step 11
-freezes llm-shared's inputs at `cb525363238b242ee1e5f189b1b762d4fb309f06`
-(`chore(release): prepare for v0.14.0 release`, `0.14.0-SNAPSHOT`, 238
-commits after `v0.13.0` covering nine commit types, one commit before the
-`v0.14.0` tag), with every tag ref of the recorder's clone written to
-`index.json` with its object ID and peeled commit. No user comment. The round
-3 reviewer also recommended A.
-
-### Q04: Location of the two by-hand recorders
-
-Question description: the Perl differential corpus (Step 5) and the parity
-recorder (Step 11) run Perl, bash, Git and git-cliff by hand, outside pytest.
-The plan places them in `tests/unit/tools/release_workflow/` as
-`changelog_perl_corpus.py` and `changelog_parity_recorder.py`, with their
-recordings in the test leaves, as item 3's plan decision Q07 did for its
-native check recorder.
-
-#### BBQ for Q04
-
-A lab keeps a reference scale that is used once a year to calibrate the
-shop scales. It can sit in the lab, on the shop floor, or in the storeroom of
-old tools.
-
-In this picture: the reference scale is the recorder, the lab is the test
-tree, the shop floor is the shipped engine package
-`tools/release_workflow/changelog/`, and the storeroom is
-`tools/dev_workflow/`.
-
-#### Options for Q04
-
-- Option A: test-side helper modules run by hand, recordings in the test
-  leaves that replay them.
-  - pro: no process-starting code in the shipped engine; follows item 3's
-    Q07; the replay tests sit beside their data.
-  - con: a module in the test tree that pytest never runs.
-- Option B: engine modules under `tools/release_workflow/changelog/`.
-  - pro: next to the code they record.
-  - con: ships process-starting code to every consumer and needs coverage
-    that only fakes could give.
-- Option C: scripts in `tools/dev_workflow/`.
-  - pro: beside the legacy pipeline they call.
-  - con: item 8 removes that pipeline; the recorders would move again.
-
-#### Recommended option for Q04 (with arguments for this choice)
-
-Option A: it keeps the shipped engine free of Perl and bash calls and repeats
-a placement the umbrella already accepted.
-
-#### Answer to Q04: option A (with reason why it must be accepted as the answer)
-
-Option A: the recorders serve llm-shared's own development only, so they
-belong with the tests that read their recordings.
-
-User decision: confirmed — option A, chosen by the user on 2026-12-03:
-`changelog_perl_corpus.py` (Step 5) and `changelog_parity_recorder.py`
-(Step 11) are test-side modules in `tests/unit/tools/release_workflow/`, run
-by hand outside pytest, with their recordings in the test leaves that replay
-them, as item 3's `git_cliff_native_checks.py`; the shipped engine never
-starts Perl or bash. No user comment. The round 3 reviewer also recommended
-A.
-
-### Q05: Location of the closed git-cliff key set
-
-Question description: the design records the accepted `cliff.toml` tables and
-keys "beside item 3's manifest" and changes them only with a new pin. The
-plan adds `tools/release_workflow/git_cliff/config_keys.py`, a table keyed by
-pin version.
-
-#### BBQ for Q05
-
-A permit lists which tools a contractor may bring. It can be a separate
-sheet stapled next to the contract, a page inside the sealed inspection
-folder, or a line written into the contract itself.
-
-In this picture: the permit is the closed key set, the contract is
-`git_cliff/manifest.py` with its `AdmittedPin` records, the sealed folder is
-the reviewed bundle `git_cliff/bundles/2.14.2/` whose file digests
-`bundle.json` records, and the stapled sheet is `config_keys.py`.
-
-#### Options for Q05
-
-- Option A: `git_cliff/config_keys.py`, a Python table keyed by pin.
-  - pro: beside the manifest as the design says; imported without file IO;
-    a new pin adds one entry.
-  - con: one more small module.
-- Option B: a JSON file in `git_cliff/bundles/2.14.2/`.
-  - pro: kept with the pin's evidence.
-  - con: changes the reviewed bundle's file set, whose digests and review
-    binding item 3 recorded; needs a file read.
-- Option C: a field of `AdmittedPin` in `manifest.py`.
-  - pro: one record per pin.
-  - con: mixes configuration policy into the download identity record and
-    grows a module every provisioning call imports.
-
-#### Recommended option for Q05 (with arguments for this choice)
-
-Option A: it matches the design's placement without touching item 3's
-reviewed evidence or its manifest record.
-
-#### Answer to Q05: option A (with reason why it must be accepted as the answer)
-
-Option A: the key set changes with the pin, like the manifest, but is read
-only by the changelog, so a separate table beside it is the clean fit.
-
-User decision: confirmed — option A, chosen by the user on 2026-12-03: the
-closed key set is `tools/release_workflow/git_cliff/config_keys.py`, a Python
-table `ACCEPTED_KEYS` keyed by pin version, beside item 3's `manifest.py`;
-item 3's reviewed bundle and its `AdmittedPin` record stay unchanged, and a
-new pin adds one entry. No user comment. The round 3 reviewer also
-recommended A.
-
-### Q06: Size of Step 10
-
-Question description: Step 10 holds `planning.py`, `preview_record.py`,
-`transition.py` and item 5's entry points, with about 1350 lines of new tests,
-the largest step of the plan and the one with the most side effects (preview
-record, brief lock, prompt, locked replan, ordered writes).
-
-#### BBQ for Q06
-
-A builder must install the plumbing and also turn on the water. Doing both in
-one visit is quicker to book, but a leak is harder to trace; two visits let
-the inspector check the pipes dry before the water runs.
-
-In this picture: the plumbing is the pure planning (inputs, plan, digest,
-preview text, preview record), turning on the water is the locked flow and
-the writes through the shared transition, and the inspector is the step's
-implementation check and code review.
-
-#### Options for Q06
-
-- Option A: keep one Step 10.
-  - pro: twelve steps; one review for the whole integration.
-  - con: the largest diff of the item in one review.
-- Option B: split it: Step 10 for planning, digest, preview text and the
-  preview record; Step 11 for the locked flow, the transition and item 5's
-  entry points; parity and commands become Steps 12 and 13.
-  - pro: the side-effect step is reviewed on its own, over planning already
-    checked; each review is about half the size.
-  - con: thirteen steps and one more review round.
-- Option C: move item 5's entry points into Step 12 with the commands.
-  - pro: Step 10 shrinks without adding a step.
-  - con: the lifecycle entry points have no command and would sit beside
-    unrelated CLI work.
-
-#### Recommended option for Q06 (with arguments for this choice)
-
-Option B: the locked flow is where design Q24, Q25, Q30 and Q31 meet; checking
-it separately, on a planner already reviewed, makes a defect there easy to
-place.
-
-#### Answer to Q06: option B (with reason why it must be accepted as the answer)
-
-Option B: one more review round costs less than a mixed review where a
-locking defect hides among planning details.
-
-User decision: confirmed — option B, chosen by the user on 2026-12-03: Step 10
-is split in two. Step 10 delivers planning, the internal plan digest, the
-preview text and the preview record (`planning.py`, `preview_record.py`) with
-no lock and no write; Step 11 delivers the brief lock reconciliation, the
-prompt, the locked replan with render reuse, the ordered writes through the
-shared transition and item 5's entry points (`transition.py`); parity and
-commands become Steps 12 and 13, for thirteen steps. At consolidation, step
-numbers, acceptance owners and validation rows are kept aligned. No user
-comment. The round 3 reviewer also recommended B.
-
-Consolidation instruction from review round 4 (2026-12-05): carry the
-thirteen-step numbering into step goals, validation headings and totals, test
-ownership, rollout prose and cross-references, including the parity recorder
-(Q03, Q04: Step 12), the recordings of Q08, the command exposure of Q10
-(Step 13) and the lifecycle entry points of Q12 (all four together in
-Step 11). Step 10 declares the planning request, `ChangelogRequest` or its
-required fields, beside the planner `plan_generated(inputs, request,
-renderer)`, so Step 10 passes with Step 11 absent; Step 11's `transition.py`
-consumes it. Preview-record encoding and decoding belong to Step 10, its
-lock-protected write and removal to Step 11, and Step 10's check runs a real
-request and real preview bytes without Step 11. Each mixed acceptance row of
-today's Step 10 goes to the step that proves it: plan, digest and preview
-serialization checks to Step 10; lock, prompt, preview-file persistence,
-replan and managed-write checks to Step 11.
-
-### Q07: Depth of the git-cliff fake in unit tests
-
-Question description: the renderer starts git-cliff through item 3's
-`GitCliffInvocation` under `Policy.ENGINE`. The plan's
-`changelog_cliff_fake.py` replaces the starter with a fake that records
-arguments and returns output. Item 3 also offers `git_cliff_children_fake.py`,
-which plays child outcomes under the real invocation object.
-
-#### BBQ for Q07
-
-To test a new espresso recipe, you can use a toy machine that pours whatever
-you ask, the real machine fed by a fake water line, or the toy for most tries
-and the real machine with the fake water line for one cup.
-
-In this picture: the toy machine is the protocol-level fake starter, the real
-machine is `GitCliffInvocation`, the fake water line is item 3's children
-fake, and the cup is one render test.
-
-#### Options for Q07
-
-- Option A: the protocol-level fake starter only.
-  - pro: simple and fast tests.
-  - con: never checks that the renderer reads the real invocation's captured
-    outcome, timeout and environment policy correctly.
-- Option B: the real invocation over item 3's children fake in every render
-  test.
-  - pro: every test runs the real path.
-  - con: heavier fixtures in every planning and acceptance test.
-- Option C: the fake starter for unit and acceptance tests, plus one render
-  test through the real `GitCliffInvocation` with item 3's children fake.
-  - pro: one test pins the contract with item 3 (`ChildOutcome`, timeout,
-    `Policy.ENGINE`); the rest stays light.
-  - con: two fakes to keep in step.
-
-#### Recommended option for Q07 (with arguments for this choice)
-
-Option C: the real boundary is proven once, where it matters, and every other
-test keeps the fast fake.
-
-#### Answer to Q07: option C (with reason why it must be accepted as the answer)
-
-Option C: it covers the item 3 contract without paying for it in every test.
-
-User decision: confirmed — option C, chosen by the user on 2026-12-03: unit
-and acceptance tests use the fake starter of `changelog_cliff_fake.py`, and
-one render test goes through the real `GitCliffInvocation` over item 3's
-`git_cliff_children_fake.py`, pinning `ChildOutcome`, the timeout and
-`Policy.ENGINE`. Comment: before choosing, the user asked what "fake
-git-cliff" or "fake starter" means and why fakes are needed; the notion is now
-explained in "Shared test architecture for v0.14.0 changelog-management"
-(bullet "Fakes and the starter") and in the design's "Recorded legacy and
-git-cliff outputs". The round 3 reviewer also recommended C.
-
-### Q08: Level of the acceptance tests
-
-Question description: the final step needs acceptance tests larger than unit
-tests. The plan runs the design's acceptance matrix through `cli.main` with
-the repository simulation, the fake starter and temporary directories, and
-relies on the Step 11 recordings for native proof (real Git and git-cliff).
-
-#### BBQ for Q08
-
-A flight school tests pilots in a full simulator and keeps the logs of a few
-real flights. It could also put every student in a real plane, or only test
-each instrument on the bench.
-
-In this picture: the full simulator is `cli.main` with the repository
-simulation and the fake starter, the flight logs are the Step 11 parity and
-membership recordings, the real plane is real Git and git-cliff in
-`tests/acceptance/`, and the bench is calling the handlers directly.
-
-#### Options for Q08
-
-- Option A: `cli.main` end to end, process-free, with the recorded native
-  proof.
-  - pro: every acceptance row runs the real parser, preflight, handler and
-    renderer path within the one-second budget; the recordings prove the
-    native facts.
-  - con: real Git is seen only through the recordings.
-- Option B: add acceptance tests with real Git and git-cliff under
-  `tests/acceptance/release_workflow/`.
-  - pro: real processes every run.
-  - con: breaks the process-free policy, needs the cached binary or network,
-    and exceeds the lifecycle budget.
-- Option C: call the `changelog` and `fixes` handlers directly.
-  - pro: simpler setup.
-  - con: skips option parsing, token validation and the status rendering of
-    `cli.main`.
-
-#### Recommended option for Q08 (with arguments for this choice)
-
-Option A: it exercises everything a user reaches, keeps the suite's policy,
-and leaves native behavior to recordings the design already requires.
-
-#### Answer to Q08: option A (with reason why it must be accepted as the answer)
-
-Option A: it is the widest test the process-free policy allows, and items 2
-and 3 used the same level.
-
-User decision: confirmed — option A, chosen by the user on 2026-12-03: the
-final step runs every acceptance row through `cli.main`, process-free, with
-the repository simulation, the fake starter and temporary directories, and
-relies on the by-hand parity and membership recordings for native proof of
-Git and git-cliff, as item 2's `test_version_acceptance_tdd.py` does. No user
-comment. The round 3 reviewer also recommended A.
-
-Consolidation instruction from review round 4 (2026-12-05): complete the
-end-to-end column of the acceptance ownership map. The project ordering-key
-row (`topo_order`, `sort_commits`) and the llm-shared frozen-inputs row name
-only a membership or parity replay as end-to-end proof; each also gets a
-Step 13 generated acceptance case through `cli.main` that replays the frozen
-inputs or the recorded child outputs and checks the observable result, while
-the Step 12 native membership and parity recordings stay as native proof. The
-private 32-rule conversion run stays a separate proof, distinguished from what
-the public command-line suite can reproduce. No test starts Git, Perl or
-git-cliff.
-
-### Q09: Shape of the shared test builders
-
-Question description: the plan creates one `changelog_support.py` in Step 3
-and extends it in Steps 4, 7 and 10 to about 410 lines (file sets, settings,
-histories with tagger dates and aliases, planning inputs). Item 3's plan
-decision Q12 chose helper modules by concern instead of one module split
-late.
-
-#### BBQ for Q09
-
-A workshop keeps its jigs in one big drawer that is sorted when it gets full,
-or in two drawers labeled from the start, or a few jigs at each bench.
-
-In this picture: the jigs are the test builders, the big drawer is one
-`changelog_support.py`, the two drawers are `changelog_support.py` (files and
-settings) and `changelog_history_support.py` (tags, tagger dates, aliases),
-and the benches are each leaf's `conftest.py`.
-
-#### Options for Q09
-
-- Option A: one `changelog_support.py`, split only if it passes 550.
-  - pro: one import for every test.
-  - con: a late split rewrites imports in reviewed tests.
-- Option B: two modules by concern from Step 3 and Step 4.
-  - pro: each stays small; no late split; follows item 3's Q12.
-  - con: two imports in tests that need both.
-- Option C: builders in each leaf's `conftest.py`.
-  - pro: local to each test.
-  - con: the same builders duplicated across a dozen leaves.
-
-#### Recommended option for Q09 (with arguments for this choice)
-
-Option B: the two concerns are clear from the start, and splitting early
-avoids touching reviewed tests later.
-
-#### Answer to Q09: option B (with reason why it must be accepted as the answer)
-
-Option B: it applies the umbrella's own precedent to a helper that would
-otherwise approach the risk band.
-
-User decision: confirmed — option B, chosen by the user on 2026-12-03: two
-builder modules by concern, `changelog_support.py` (file sets, settings and
-planning inputs, created in Step 3) and `changelog_history_support.py` (tags,
-tagger dates and aliases, created in Step 4), each extended by the later
-steps that need it, so no late split rewrites reviewed tests, as item 3's
-plan decision Q12 chose. No user comment. The round 3 reviewer also
-recommended B.
-
-Consolidation instruction from review round 4 (2026-12-05): remove Step 7's
-instruction to move the history and tag builders to
-`changelog_history_support.py` only once `changelog_support.py` passes 550
-lines, since Step 4 creates that module; update the new-file inventory, the
-line budgets and the per-step file lists to match.
-
-### Q10: When the changelog command first becomes reachable
-
-Question description: the plan ships both handlers in the last step, after
-every module exists. Curated validation is complete at Step 9, so a curated
-`changelog` could ship earlier while generated mode waits.
-
-#### BBQ for Q10
-
-A new station can open its doors when every line runs, or open one
-platform early while the other is still built behind a barrier.
-
-In this picture: the station is the `changelog` command, the platforms are
-curated and generated mode, the barrier is a handler that refuses generated
-mode until Step 12, and opening the doors is adding the handler to
-`SHIPPED_HANDLERS`.
-
-#### Options for Q10
-
-- Option A: both handlers in Step 12.
-  - pro: no partially shipped command and no placeholder refusal; each
-    earlier step is tested through its functions.
-  - con: the first end-to-end run waits until the last step.
-- Option B: the curated path of `changelog` in Step 9, generated mode in
-  Step 12.
-  - pro: an earlier end-to-end test on a workspace-halo shape.
-  - con: a handler that refuses generated mode for three steps, the kind of
-    placeholder the plan avoids.
-
-#### Recommended option for Q10 (with arguments for this choice)
-
-Option A: the umbrella reaches `main` only as a whole, so an early curated
-command buys no user value and adds a temporary refusal path.
-
-#### Answer to Q10: option A (with reason why it must be accepted as the answer)
-
-Option A: each step already proves its module through unit tests, and Step 12
-proves the command end to end once.
-
-User decision: confirmed — option A, chosen by the user on 2026-12-04: the
-`changelog` and `fixes` handlers join `SHIPPED_HANDLERS` together in the last
-step (Step 13 once Q06 B is applied), with no placeholder refusal; until then
-the engine answers that `changelog` is unavailable, and each earlier step is
-tested through its functions. User comment: the user first asked what a
-"handler" is, then what the "commands" run by those handlers are; both
-notions are now introduced in the effort's documents, and neither changed the
-decision. The round 3 reviewer also recommended A.
-
-### Q11: Format of the tagger date read from Git
-
-Question description: Step 1 adds the tagger date to `TagRecord`. The first
-render needs the instant (to find the oldest alias) and the tagger's own
-offset (to write the calendar date, design Q27).
-
-#### BBQ for Q11
-
-A letter's postmark can be read as a time stamp with its time zone, as a
-formatted date string, or by asking the post office separately for each
-letter.
-
-In this picture: the postmark is the tagger date, the time stamp with its
-zone is `%(taggerdate:raw)` (epoch seconds and `+HHMM`), the formatted string
-is `%(taggerdate:iso-strict)`, and the separate request is one more Git call.
-
-#### Options for Q11
-
-- Option A: `%(taggerdate:raw)` added to the existing tag listing.
-  - pro: exact instant and offset, no parsing ambiguity; no extra Git call.
-  - con: the field must be converted to a `datetime` with its offset.
-- Option B: `%(taggerdate:iso-strict)` in the same listing.
-  - pro: readable in a debugger.
-  - con: parsing a formatted string; same information.
-- Option C: a separate Git call for the dates.
-  - pro: leaves the tag format untouched.
-  - con: breaks the fixed number of Git calls of the release history.
-
-#### Recommended option for Q11 (with arguments for this choice)
-
-Option A: it carries exactly the two values the first render needs in the
-listing the history already makes.
-
-#### Answer to Q11: option A (with reason why it must be accepted as the answer)
-
-Option A: no extra call and no date-string parsing.
-
-User decision: confirmed — option A with one qualification, chosen by the user
-on 2026-12-04: Step 1 reads `%(taggerdate:raw)` in the existing tag listing,
-and that value stays internal, never printed, written or typed by a person.
-Qualification: when the alias notice of design Q27 and Q32 shows tag dates,
-it writes each one as a readable local time with its offset, such as
-`2026-10-06 09:38:57 +02:00`, in the time zone of the computer running the
-command. The heading date stays the calendar date in the tagger's recorded
-offset, as design Q27 decided. User comment: the user asked whether this
-timestamp is one a user can see or need, because a visible one must be in the
-user's time zone and readable; the answer was that only the heading date and
-possibly the alias notice reach a person. The round 3 reviewer recommended A;
-the qualification is new and the follow-up review must check it against the
-design's alias notice and Step 8's notice tests.
-
-Consolidation instruction from review round 4 (2026-12-05): carry the
-qualification into the design's "First render of missing history" (aliases
-bullet), the Step 8 first-render test and its validation expectations, keeping
-the condition "when the notice shows a tag date": the rule adds no date to a
-notice that shows none. The notice labels the alias that supplied each value,
-since a local notice time can fall on another day than the heading. The test
-fixes the local zone it passes to the notice, so the suite never depends on
-the machine running it, and uses two distinct tag objects with an instant near
-midnight: a displayed date is a readable local time with the offset in effect
-at that instant, and the heading keeps the source tag's calendar day. A
-lightweight ref gets no invented timestamp, and two refs to one tag object
-still give no notice.
-
-### Q12: Home of item 5's changelog entry points
-
-Question description: item 5 calls planning with a captured release date,
-apply under its held lock, curated release validation and the rules
-transition reader. The plan puts them in `changelog/transition.py`, beside
-the standalone flow, as item 2 put its lifecycle entry in
-`version_transition.py`.
-
-#### BBQ for Q12
-
-A restaurant's kitchen serves the dining room and a caterer. The caterer can
-order at the same counter, or through a separate window built for it.
-
-In this picture: the kitchen is the changelog transition, the dining room is
-the `changelog` command, the caterer is item 5's release lifecycle, the
-counter is `changelog/transition.py`, and the separate window is a new
-`changelog/lifecycle.py`.
-
-#### Options for Q12
-
-- Option A: in `changelog/transition.py`.
-  - pro: same layout as item 2; the standalone and lifecycle paths share
-    private helpers without a public seam.
-  - con: the module holds two audiences.
-- Option B: a separate `changelog/lifecycle.py`.
-  - pro: one module names item 5's whole surface.
-  - con: shared helpers must become public; differs from item 2.
-
-#### Recommended option for Q12 (with arguments for this choice)
-
-Option A: it repeats item 2's accepted shape, and the shared helpers stay
-private.
-
-#### Answer to Q12: option A (with reason why it must be accepted as the answer)
-
-Option A: item 5 then finds both domains' lifecycle entries in the same kind
-of place.
-
-User decision: confirmed — option A, chosen by the user on 2026-12-04: item
-5's four entry points (planning with a captured release date, apply under a
-held lock with a restore handle, curated release validation and the rules
-transition reader) live in `changelog/transition.py`, beside the standalone
-flow, as item 2's `version_transition.py` serves both `versions set` and item
-5; the shared lock, replan and write steps stay private. They land in Step 11
-once Q06 B is applied. No user comment. The round 3 reviewer also recommended
-A.
-
-### Q13: Bulk history observation for the release history (design amendment)
-
-Question description: the design section "Release history from the shared
-selector" says the history applies item 2's ancestry rule unchanged, gives
-for each release exactly the range `versions range <tag>` prints, and costs a
-fixed number of Git calls: the tag listing with tagger dates, the
-reachable-tag listing, one independence check and the HEAD commit. Those four
-outputs cannot decide every predecessor and count. Example: a chain where
-`v1.0.0`, then `v1.1.0`, then `v1.2.0` follow each other, and a history
-where `v1.0.0` and `v1.1.0` sit on two parallel branches that `v1.2.0`
-merges. In both, the same three tags are reachable and `v1.2.0` is the only
-independent tip, yet `select_range(target="v1.2.0")` takes `v1.1.0` as the
-baseline of the chain and refuses the merge ("several independent eligible
-releases"). The same holds for the current HEAD: an untagged HEAD merging
-the parallel tips `v1.0.0` and `v1.1.0` has no unique baseline, although
-each tip's own range is valid. Untagged commits between releases also
-change each range's count without adding a tag. Every
-answer changes one sentence of the consolidated design: either its list of
-Git calls or its claim of a fixed number of calls. The plan's Step 1 is
-written with the recommended answer, marked pending Q13.
-
-#### BBQ for Q13
-
-A barbecue cook must label every brisket on the rack with the brisket smoked just
-before it, and how many sausages went on in between. The order book says
-which briskets exist, but not which went on before which. The cook can
-photograph the whole rack once and read every label from the photo, walk to
-the rack once per brisket, or draw their own chart from the photo with a new
-reading method.
-
-In this picture: a brisket is an eligible release tag; the brisket before it
-is the predecessor; the sausages are untagged commits counted in a range; the
-order book is the tag listing; the single photo is one
-`git rev-list --parents HEAD` listing (every commit HEAD reaches, each with
-its parents); walking once per brisket is one `select_range` call per release
-against real Git; and the new reading method is a second implementation of
-the ancestry rule.
-
-#### Options for Q13
-
-- Option A: one commit-graph listing, answered through `select_range`
-  itself. `git.commit_graph` reads `git rev-list --parents HEAD` once; an
-  in-memory adapter answers the four observations `select_range` makes (tags
-  reachable from a target, independent tips, tags between two revisions,
-  commit count) from that graph and the tag listing; the history calls
-  `select_range` over the adapter first for HEAD, which reports the
-  selector's own diagnostic, then once per eligible release. Cost: three Git
-  calls (tag listing, graph, HEAD) whatever the tag count; the graph has one
-  line per commit and one ID per parent edge, 1,415 commits, 1,444 edges and
-  about 117 KB for llm-shared today. With R eligible releases, V commits, E
-  edges and T tag records, the Python work is O((R + 1) x (V + E + T)): at
-  most three graph traversals and two record scans per selection. The
-  design's call list becomes "the tag listing with tagger dates, one
-  commit-graph listing and the HEAD commit".
-  - pro: one implementation of the ancestry rule, so the history agrees with
-    `select_range` by construction; a fixed and small number of Git calls;
-    the simulation exposes the same raw listing real Git gives.
-  - con: amends the design's call list; the run reads the whole graph even
-    when only the newest release matters; Python walks the graph up to three
-    times per selection, R + 1 selections in all, so the history is not
-    linear in the graph; the plan's complexity section states it as the one
-    exception.
-- Option B: call `select_range` against real Git once per eligible release.
-  - pro: no new observation and no adapter; the design's wording "applying
-    its ancestry rule unchanged" holds literally.
-  - con: up to four Git calls per release, so llm-shared's 14 tags cost up to 56
-    calls; breaks the design's claim of a fixed number of calls, which the
-    design also uses as its cost target.
-- Option C: one commit-graph listing with a dedicated history algorithm
-  (walk the graph from HEAD, assign predecessors and counts directly).
-  - pro: one pass over the graph, the cheapest in Python.
-  - con: a second implementation of item 2's seven-step rule that can drift
-    from `select_range`; amends the design's call list as A does.
-
-#### Recommended option for Q13 (with arguments for this choice)
-
-Option A: it is the only option that keeps both design promises that
-matter, the same ranges as `versions range` and a fixed number of Git calls,
-and it does so by reusing `select_range` rather than copying its rule. The
-merged-parent and untagged-commit fixtures then prove the agreement.
-
-#### Answer to Q13: option A (with reason why it must be accepted as the answer)
-
-Option A: the history's correctness rests on `select_range` itself, and the
-design amendment is limited to naming one listing in place of the reachable
-tag listing and the independence check.
-
-User decision: confirmed — option A, chosen by the user on 2026-12-04: one
-`git rev-list --parents HEAD` listing read by `git.commit_graph`, an in-memory
-adapter answering `select_range`'s four observations, and the history calling
-`select_range` itself, HEAD first, then once per eligible release: three Git
-calls whatever the tag count. At consolidation, the design's sentence in
-"Release history from the shared selector" becomes "the tag listing with
-tagger dates, one commit-graph listing and the HEAD commit". Measured on this
-checkout on 2026-12-04: one graph listing of 1,415 commits took 0.32 s, while
-the four Git calls of one range selection took 1.36 s, so per-release calls
-would cost roughly 15 to 20 s on every `uc` in llm-shared. No user comment.
-The round 1 and round 3 reviewers also recommended A.
-
-Consolidation instruction from review round 4 (2026-12-05): the design
-sentence covers both the release history and the version reservation, so its
-replacement separates them: the history reads the tag listing with tagger
-dates, one commit-graph listing and the HEAD commit, and calls `select_range`
-over the adapter for HEAD and for each eligible boundary; the reservation
-still sees matching unreachable tags from the full tag listing. The
-2026-12-04 measurement illustrates the choice on one checkout; it is no
-portable time limit.
+---
+
+## Implementation decisions for v0.14.0 changelog-management
+
+The user decided each question after an explanation, Q01 to Q09 on
+2026-12-03 and Q10 to Q13 on 2026-12-04, always choosing the recommended
+option; Q11 carries the user's qualification on dates a person sees, and Q13
+amends the design's list of Git calls. Independent review round 4 asked for
+consolidation instructions on Q06, Q08, Q09, Q11 and Q13, integrated here, and
+round 5 found the thirteen decisions consistent with each other and with the
+requirement, the design and the umbrella, with no missing question. The
+question blocks are kept in the commit
+`docs(changelog-management): record pre-consolidation questions`.
+
+| Question | Decision | Integrated in | Rejected alternatives |
+| --- | --- | --- | --- |
+| Q01 | A: Step 2 creates `managed_evidence.py` and `managed_transition.py` for the shared evidence and the write, verify and restore mechanism; `version_evidence.py` and `version_transition.py` stay a thin version layer that re-exports every public name item 2's tests import, so no version test file changes | Step 2; confirmed facts; risk pass | B: generalizing the version modules in place (the changelog would depend on modules named after another domain, and `version_transition.py` would grow toward the 550 band); C: one shared module (about 700 lines, over the 650 ceiling) |
+| Q02 | A: an optional `action` member, `"action": "create"` or `"action": "delete"`, written only for created and deleted files; an entry without it is a replaced file, so a version manifest stays byte for byte what item 2 writes and one decoder reads both domains | Step 2; confirmed facts ("Evidence manifest bytes"); risk pass | B: manifest version 2 with `action` on every entry (changes the version evidence format and item 2's tests); C: a separate changelog manifest class (two decoders, while design Q31 needs one check over both prefixes) |
+| Q03 | A: the parity inputs are frozen at `cb525363238b242ee1e5f189b1b762d4fb309f06`, the `prepare for v0.14.0 release` commit (`0.14.0-SNAPSHOT`, 238 commits after `v0.13.0`), with every tag ref of the recorder's clone written to `index.json` with its object ID and peeled commit | Step 12 | B: `5a5d9737`, the `prepare for v0.13.0 release` commit (an older state with fewer commit types); C: a new snapshot commit on a throwaway branch (not in any shared history) |
+| Q04 | A: `changelog_perl_corpus.py` and `changelog_parity_recorder.py` are test-side modules in `tests/unit/tools/release_workflow/`, run by hand outside pytest, with their recordings in the test leaves that replay them | Steps 5 and 12; shared test architecture; command templates | B: engine modules (ships process-starting code with fake-only coverage); C: scripts in `tools/dev_workflow/` (item 8 removes that pipeline) |
+| Q05 | A: the closed key set is `git_cliff/config_keys.py`, a Python table `ACCEPTED_KEYS` keyed by pin, beside item 3's `manifest.py`; the reviewed bundle and `AdmittedPin` stay unchanged | Step 6 | B: a JSON file in the 2.14.2 bundle (changes the reviewed bundle's file set); C: a field of `AdmittedPin` (mixes configuration policy into the download identity record) |
+| Q06 | B: thirteen steps. Step 10 plans with no lock and no write (`ChangelogRequest`, the plan, its digest, the preview text, the encoding of the preview record) and passes with Step 11 absent; Step 11 reconciles evidence, prompts, keeps the record under the lock, replans, writes, and holds item 5's four entry points; parity and commands become Steps 12 and 13; each mixed acceptance row is split by what it proves | Plan goal; test-tree snapshot; Steps 10 to 13; acceptance ownership map; risk pass; validation plan | A: one Step 10 (the largest diff of the item in one review); C: item 5's entry points moved to the command step (lifecycle code beside unrelated command-line work) |
+| Q07 | C: every unit and acceptance test uses the fake starter of `changelog_cliff_fake.py`; one render test goes through the real `GitCliffInvocation` over item 3's `git_cliff_children_fake.py`, pinning `ChildOutcome`, the timeout and `Policy.ENGINE` | Shared test architecture; Step 6 | A: the fake starter only (never checks the real invocation's outcome, timeout and policy); B: the real invocation in every render test (heavier fixtures everywhere) |
+| Q08 | A: Step 13 runs every acceptance row through `cli.main`, process-free, with the repository simulation, the fake starter and temporary directories; the ordering-key and frozen-inputs rows each get a command-line case replaying recorded outputs, the Step 12 recordings stay the native proof, and the private 32-rule conversion stays a separate proof | Step 13; acceptance ownership map | B: acceptance tests with real Git and git-cliff (breaks the process-free policy and the time budget); C: calling the handlers directly (skips parsing, token validation and status rendering) |
+| Q09 | B: two builder modules by concern, `changelog_support.py` (file sets, settings and planning inputs, from Step 3) and `changelog_history_support.py` (tags, tagger dates and aliases, from Step 4), each extended by the later steps that need it | Shared test architecture; confirmed facts; Steps 3, 4, 7, 8 and 10 | A: one module split past 550 lines (a late split rewrites imports in reviewed tests); C: builders in each leaf's `conftest.py` (duplicated across a dozen leaves) |
+| Q10 | A: the `changelog` and `fixes` handlers join `SHIPPED_HANDLERS` together in Step 13 with no placeholder; until then the engine answers that `changelog` is unavailable, and each earlier step is tested through its functions | Step 13; confirmed facts ("Handler table"); risk pass | B: the curated path of `changelog` in Step 9 and generated mode later (a handler refusing generated mode for several steps) |
+| Q11 | A, qualified by the user: Step 1 reads `%(taggerdate:raw)` in the existing tag listing and that value stays internal; when the alias notice shows a tag date, it is a readable local time with its offset in the zone of the computer running the command, each value labelled with its alias, while the heading keeps the tag's calendar day in its recorded offset | Step 1; Step 8; acceptance ownership map; design "First render of missing history"; validation plan Step 8 | B: `%(taggerdate:iso-strict)` (parses a formatted string for the same information); C: a separate Git call for the dates (breaks the fixed number of Git calls) |
+| Q12 | A: item 5's four entry points live in `changelog/transition.py` beside the standalone flow, as item 2's `version_transition.py` serves both callers; the lock, replan and write steps stay private | Step 11 | B: a separate `changelog/lifecycle.py` (shared helpers made public; differs from item 2) |
+| Q13 | A: one `git rev-list --parents HEAD` listing read by `git.commit_graph`, an in-memory adapter answering `select_range`'s four observations, and `select_range` called over it for HEAD, then for each eligible release: three Git calls whatever the tag count; the design's call list now separates the history from the version reservation | Step 1; complexity section; risk pass; design "Release history from the shared selector" | B: `select_range` against real Git once per release (up to four calls per release); C: a dedicated history algorithm (a second implementation of the ancestry rule that can drift) |
