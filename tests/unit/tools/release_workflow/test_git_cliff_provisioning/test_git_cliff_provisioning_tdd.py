@@ -16,6 +16,10 @@ cannot be written releases the new entry's guard (code review round 1) and is
 the reporting stage, its error kept as cause (round 2). Step 6: a target whose
 reuse function allows none, as an evidence candidate without its trust
 record, skips both reuse checks and replaces a valid entry.
+
+Step 1 of v0.14.0 changelog-management: the changelog renderer's caller kind,
+`changelog`, is written in the lock record it holds, and a second caller that
+waits behind it to the end of its own wait names it in the lock wait failure.
 """
 
 from __future__ import annotations
@@ -55,6 +59,7 @@ from tools.release_workflow.windows_child import (
     run_contained,
 )
 from tools.release_workflow.windows_process import (
+    ProcessState,
     current_identity,
     process_state,
     transition_mutex,
@@ -285,6 +290,21 @@ def test_production_seams_bind_the_windows_layer_without_calling_it(capsys: pyte
 def _no_reuse() -> str | None:
     """Allow no reuse at any check, as an evidence candidate without its trust record."""
     return None
+
+
+def test_a_changelog_caller_is_written_in_its_lock_record_and_named_to_a_waiter(world: ProvisionWorld) -> None:
+    """The record left while its worker still runs carries `changelog`; the waiter's lock wait failure names it."""
+    world.children.script("worker", Child(death="running", write=b"partial", after=ProcessState.ALIVE))
+    with world.dies():
+        world.provision(caller="changelog")
+    record = world.lock_record()
+    assert record is not None
+    assert record.caller == "changelog"
+    world.clock.oversleep = 29.75
+    with pytest.raises(ProvisioningError) as raised:
+        world.provision()
+    assert raised.value.stage is Stage.LOCK_WAIT
+    assert f"held by process {record.owner.pid} since {record.started} (changelog)" in str(raised.value.__cause__)
 
 
 def test_a_target_that_allows_no_reuse_is_installed_again_over_a_valid_entry(world: ProvisionWorld) -> None:
