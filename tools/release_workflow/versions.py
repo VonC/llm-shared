@@ -23,6 +23,10 @@ configuration or range refusal; an artifact, evidence or transition error
 keeps its own); one without it, such as a lock error, is an execution failure
 (1). The read commands take no lock and write nothing: they list the artifact
 home once and warn about every leftover version-transition evidence directory.
+Step 2 of v0.14.0 changelog-management extends that warning to changelog
+evidence (design decision Q31): `versions set` now stops on it or removes its
+completed standalone residue, so each warning names the domain of the
+evidence it reports, with the same remedies.
 
 `cli.SHIPPED_HANDLERS` builds the two handlers from `show_version`,
 `VersionsCommand` and `validate_versions`, because this module must not import
@@ -115,11 +119,11 @@ def _detect(inputs: VersionInputs) -> tuple[Inventory, FileView]:
 
 
 def leftover_warnings(inputs: VersionInputs) -> tuple[str, ...]:
-    """Warn about each version-transition evidence directory of the artifact home, listed once."""
-    from tools.release_workflow import version_evidence  # noqa: PLC0415
+    """Warn about each version- or changelog-transition evidence directory of the artifact home, listed once."""
+    from tools.release_workflow import managed_evidence  # noqa: PLC0415
 
-    return tuple(f"warning: leftover {entry.kind} version-transition evidence {entry.path}; {_REMEDIES[entry.kind]}"
-                 for entry in version_evidence.find_evidence(inputs.artifacts))
+    return tuple(f"warning: leftover {entry.kind} {entry.domain.name}-transition evidence {entry.path}; {_REMEDIES[entry.kind]}"
+                 for entry in managed_evidence.find_all_evidence(inputs.artifacts))
 
 
 def show_version(context: InvocationContext) -> OperationResult:
