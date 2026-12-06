@@ -834,3 +834,1111 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-2 -->
+
+## Round 1 by requestor - Step 2
+
+- Recorded: 2026-12-06T18:59:20+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 2
+- Outcome: request
+
+### Review identity for step 2 changelog-management (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 2
+Review round: 1
+
+### Code review evidence for step 2 changelog-management (round 1)
+
+request_index_tree: 5797c4c96aed9249d3f768a7d33ab99bd8de1162
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): share evidence across two prefixes
+group 1 path: tools/release_workflow/managed_evidence.py
+group 1 path: tools/release_workflow/version_evidence.py
+group 2: feat(release): share the managed-file transition
+group 2 path: tools/release_workflow/managed_transition.py
+group 2 path: tools/release_workflow/version_transition.py
+group 2 path: tools/release_workflow/versions.py
+group 2 path: tools/release_workflow/__init__.py
+group 3: test(release): cover the shared transition
+group 3 path: tests/unit/tools/release_workflow/managed_transition_support.py
+group 3 path: tests/unit/tools/release_workflow/test_managed_transition/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_evidence_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_restore_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_version_transition/test_version_cross_domain_tdd.py
+group 4: docs(changelog-management): record step 2 validation
+group 4 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/managed_transition_support.py
+staged path: tests/unit/tools/release_workflow/test_managed_transition/__init__.py
+staged path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_evidence_tdd.py
+staged path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_restore_tdd.py
+staged path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_tdd.py
+staged path: tests/unit/tools/release_workflow/test_version_transition/test_version_cross_domain_tdd.py
+staged path: tools/release_workflow/__init__.py
+staged path: tools/release_workflow/managed_evidence.py
+staged path: tools/release_workflow/managed_transition.py
+staged path: tools/release_workflow/version_evidence.py
+staged path: tools/release_workflow/version_transition.py
+staged path: tools/release_workflow/versions.py
+```
+
+### Validation scope for step 2 changelog-management (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 2 changelog-management (round 1)
+
+Step 2 is fully implemented: every deliverable the plan lists for it is in
+the staged work, and the validation plan's Step 2 section says so with its
+evidence.
+
+- Tests: `ghog day --full=speed --whole-suite`, the command
+  `pw scope day --full=speed` resolves for this effort, reports 8472 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`). Before it, `ghog single` on
+  `test_managed_transition`, every `test_version_*` leaf and the Maven and npm
+  source leaves passed 632 tests, and the red run stopped at collection on the
+  missing `managed_evidence` module.
+- Static checks: `ghog check` (ruff, pyright strict, ty, radon, vulture, the
+  big-file gate, the Markdown check and end-of-file) passes in that walk;
+  `markdown-check` and cSpell report nothing on the changed validation plan.
+- Coverage: 100 percent line coverage of `tools`, with no pragma added. The
+  `test_managed_transition/` folder alone reaches every line of
+  `managed_evidence.py` and `managed_transition.py`; the version modules keep
+  their own suites, and the new cross-domain file reaches the version source
+  check that fails after a successful read-back.
+- Architecture: the shared modules import no domain code: `managed_evidence`
+  imports `managed_files` only, `managed_transition` adds the production
+  defaults of its ports and `FileView` from the standard-library-only shared
+  model `sources.model`. Order, messages, target text and verification come
+  from the caller.
+- Performance: one pass each for evidence, writes, read-back and restoration,
+  dictionary lookups for actions and copies, one listing of the artifact home
+  tested against two prefixes; no new sort, an unreadable directory's names
+  are kept in listing order.
+- Feature integrity: every existing `test_version_*` file is unchanged and
+  passes; two manifests the version encoder wrote before the extraction are
+  fixed bytes that the new decoder reads and the version layer writes back
+  unchanged; version messages keep their words.
+- Line counts: every file stays under 550 lines (`managed_evidence.py` 450,
+  `managed_transition.py` 457); the estimates exceeded are recorded as
+  variance.
+
+### Implementation report for step 2 changelog-management (round 1)
+
+Step 2 extracts item 2's evidence and restoration into two shared modules,
+extends them from replacement to creation and deletion, and keeps the version
+domain on top of them with its names, bytes and messages unchanged.
+
+- `tools/release_workflow/managed_evidence.py` (new): `EvidenceDomain(name,
+  prefix)` with `VERSION_DOMAIN` and `CHANGELOG_DOMAIN`, the only place the
+  two prefixes are spelled. `FileAction` (`create`, `replace`, `delete`);
+  `EvidenceFile.action` defaults to `replace` and its JSON entry carries
+  `action` after the four item 2 members only for a create or a delete.
+  Decoding keeps item 2's refusals and refuses an unknown action, an explicit
+  `replace`, a create recorded as existing or with a copy, and a delete without
+  an existing original and its copy. `evidence_files(root, captures, actions)`
+  takes any capture with a path and its bytes (`Captured` protocol, `Capture`
+  record). `allocate(..., domain, attempts)`. `find_all_evidence(declaration,
+  *, domains)` lists the home once for both prefixes; each `EvidenceEntry`
+  names its `domain`, and an unreadable one keeps `held`, the names its
+  directory holds in listing order, or `None` when it cannot be listed.
+- `tools/release_workflow/managed_transition.py` (new): `PlannedWrite(path,
+  action, captured, new)` refuses bytes contradicting its action.
+  `TransitionCall(prepared, domain, owner, target, ports)`, `ManagedDomain(
+  evidence, restored, applied)`. `apply_writes(call, writes, *, verify,
+  captures=None)`: evidence first; each path compared with its captured bytes
+  or absence just before it is created, replaced or deleted through the
+  managed-write boundary; one fresh read-back view requiring planned bytes or
+  absence, handed to the domain's `verify`; then `complete`. Standalone
+  evidence is deleted; lifecycle evidence is kept with a `RestoreHandle`.
+  Restoration runs in reverse, removing created files and writing back
+  replaced and deleted ones, verifies in a fresh view, and returns status 1 or
+  3, naming each unrestored path with its retained copy or as a file the
+  transition created. `check_leftover(declaration, owner, ports)` (design
+  decision Q31) removes completed standalone residue of either domain with a
+  notice and stops with status 2 on any other evidence its owner does not
+  hold, naming the directory, owner, state and write set, the paths still
+  unrestored for `restoration-incomplete`, or the files an unreadable
+  directory holds. The ports, outcomes, error, lifecycle ownership and lock
+  protocols moved here from `version_transition.py`.
+- `tools/release_workflow/version_evidence.py`: keeps `EVIDENCE_PREFIX` and
+  `ATTEMPT_LIMIT`, re-exports every shared name, and wraps `allocate(prepared,
+  now, pid, *, attempts)` and `find_evidence(declaration)` (version entries
+  only).
+- `tools/release_workflow/version_transition.py`: keeps the plan, the order
+  (path order, `version.txt` last), `TransitionResult`, the lifecycle checks
+  and the lock handling; calls `check_leftover`, then `apply_writes` with the
+  version domain, its messages, its source check over the read-back view, and
+  `captures` set to every participating file captured, so the manifest lists
+  the same files as before.
+- `tools/release_workflow/versions.py`: read commands warn about evidence of
+  both prefixes, naming its domain.
+- `tools/release_workflow/__init__.py`: docstring names the shared modules.
+- Tests: `managed_transition_support.py` (recording ports, design-order write
+  set, changelog manifest builder); `test_managed_transition/` with
+  `test_managed_evidence_tdd.py`, `test_managed_transition_tdd.py` and
+  `test_managed_transition_restore_tdd.py`;
+  `test_version_transition/test_version_cross_domain_tdd.py`.
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 2
+  recorded as implemented, with line counts and checks.
+
+Recorded choices beside the plan's text: `apply_writes` takes one
+`TransitionCall` instead of the plan's flat parameter list (the project allows
+five arguments per function), with `captures` for the version domain's
+manifest; `ManagedDomain` carries each domain's restored and applied messages;
+the shared read-back view is the one the domain check receives, so the version
+tests keep one file view per phase; and the read-back failure starts with
+`verification failed`, so item 2's tampered-write test passes unchanged while
+the version source check keeps its own test in the new cross-domain file. The
+test support module is an addition to the plan's file list.
+
+Writer notes: `.reviews/a.changelog-management.step2.journal.md` and
+`.reviews/a.changelog-management.step2.handoff.md`.
+
+### Change summary for step 2 changelog-management (round 1)
+
+Staged paths (13), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `feat(release): share evidence across two prefixes`:
+   `tools/release_workflow/managed_evidence.py`,
+   `tools/release_workflow/version_evidence.py`
+2. `feat(release): share the managed-file transition`:
+   `tools/release_workflow/managed_transition.py`,
+   `tools/release_workflow/version_transition.py`,
+   `tools/release_workflow/versions.py`, `tools/release_workflow/__init__.py`
+3. `test(release): cover the shared transition`:
+   `tests/unit/tools/release_workflow/managed_transition_support.py`,
+   `tests/unit/tools/release_workflow/test_managed_transition/__init__.py`,
+   `tests/unit/tools/release_workflow/test_managed_transition/test_managed_evidence_tdd.py`,
+   `tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_tdd.py`,
+   `tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_restore_tdd.py`,
+   `tests/unit/tools/release_workflow/test_version_transition/test_version_cross_domain_tdd.py`
+4. `docs(changelog-management): record step 2 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 1 leaves the former `version_transition.py` working over the re-exported
+names, so each commit imports cleanly. `commit-plan-check.bat --format json`
+reports the plan ready (exit 0).
+
+### Writer response for step 2 changelog-management (round 1)
+
+Writer response:
+
+First round of this exchange: no earlier feedback to accept or dispute.
+
+### Reviewer focus for step 2 changelog-management (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-2-round-1 -->
+
+## Round 1 by human - Step 2 - escalation
+
+- Recorded: 2026-12-06T21:59:39+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 2
+- Outcome: escalation
+
+exchange was abandoned while waiting for reviewer
+
+<!-- review-entry-id: escalation-round-1 -->
+
+## Round 1 by human - Step 2 - human-reclaim
+
+- Recorded: 2026-12-06T23:05:34+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 2
+- Outcome: human-reclaim
+
+Human decision (2026-12-06, after the round 1 wait stopped): the escalation is
+a stopped handoff, not a failure. The round 1 request was published at
+18:59 and the reviewer never picked it up; the three-hour wait ended without
+an answer. The request, the staged work and the transcript are unchanged.
+Round 1 goes back to the reviewer as published, and the requestor waits again.
+
+<!-- review-entry-id: human-reclaim-round-1 -->
+
+## Round 1 by reviewer - Step 2
+
+- Recorded: 2026-12-06T23:11:33+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 2
+- Outcome: answer
+
+### Assessed index identity for step 2 changelog-management (exchange 1) (round 1)
+
+Baseline index tree: 5797c4c96aed9249d3f768a7d33ab99bd8de1162
+
+Assessed index tree: 8a073aaee1a731d30781267e16abed83f83604f9
+
+### Implementation check for step 2 changelog-management (exchange 1) (round 1)
+
+Result:
+
+No. Step 2 has NOT been fully implemented.
+
+The shared transition records both domains, runs verification before completion, and restores in reverse. The staged code leaves two recovery gaps and two version API regressions.
+
+Validation plan effects:
+
+Updated and staged only the Step 2 verdict, missing work, test assessment and compatibility notes.
+
+### Pre-repair mandatory checks and coverage for step 2 changelog-management (exchange 1) (round 1)
+
+The requestor reports 8,472 passing tests and 100% line coverage over `tools`. Static review of the affected tests established the gaps below. The reviewer did not repeat the walk.
+
+### Resolved validation set and sources for step 2 changelog-management (exchange 1) (round 1)
+
+`ghog day --full=speed --whole-suite` from the project default and the whole-suite scope bound to this round.
+
+### Resolver drift and direction for step 2 changelog-management (exchange 1) (round 1)
+
+The current scope command returns the same command as the request. There are no added or removed commands.
+
+### Repository state around validation for step 2 changelog-management (exchange 1) (round 1)
+
+The request and baseline index trees matched. The comparison lists only the Step 2 validation document and its index change. The umbrella digest matched before and after.
+
+### Repair inventory for step 2 changelog-management (exchange 1) (round 1)
+
+Repairs made:
+
+- Review metadata only. Updated the Step 2 assessment and missing work.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+### Commit plan assessment for step 2 changelog-management (exchange 1) (round 1)
+
+The independent checker returned `state=valid`, `ready=true`, exit 0 and zero diagnostics on receipt. Its four groups covered all 13 staged paths in this order.
+
+1. `feat(release): share evidence across two prefixes` covers `tools/release_workflow/managed_evidence.py`, `tools/release_workflow/version_evidence.py`.
+2. `feat(release): share the managed-file transition` covers `tools/release_workflow/managed_transition.py`, `tools/release_workflow/version_transition.py`, `tools/release_workflow/versions.py`, `tools/release_workflow/__init__.py`.
+3. `test(release): cover the shared transition` covers `tests/unit/tools/release_workflow/managed_transition_support.py`, `tests/unit/tools/release_workflow/test_managed_transition/__init__.py`, `tests/unit/tools/release_workflow/test_managed_transition/test_managed_evidence_tdd.py`, `tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_tdd.py`, `tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_restore_tdd.py`, `tests/unit/tools/release_workflow/test_version_transition/test_version_cross_domain_tdd.py`.
+4. `docs(changelog-management): record step 2 validation` covers `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`.
+
+The documentation message should be refreshed when the fixes are staged, since its body describes a passing assessment.
+
+### Findings and boundaries for step 2 changelog-management (exchange 1) (round 1)
+
+Unresolved findings:
+
+- `managed_transition._write` publishes CREATE through `replace_bytes`. Between the absence check and publication, another process can create the destination. `os.replace` overwrites those bytes and rollback can then remove the file. Use create-if-absent publication and cover a collision at publication time. The existing test changes the destination before the absence check.
+- `apply_writes` accepts `captures` as a replacement for the write-derived originals. A missing capture allows a replacement or deletion without a retained copy. If restoration fails, `_unrestored` indexes the missing copy and raises `KeyError` instead of returning status 3. Validate complete, unique coverage of writes and matching original bytes before allocating evidence, retaining the version inventory order and unchanged entries.
+- The version lifecycle handle now returns `ManagedResult` from `restore()`. A caller reading the formerly documented `TransitionResult.changes` gets an `AttributeError`. Preserve the version result at the version boundary and assert its type and empty change set on restoration.
+- `version_evidence.EvidenceEntry` now requires `domain` before `manifest` and drops `empty`. Existing construction with `(path, manifest)` fails, and readers of `find_evidence` lose `.empty`. Preserve both interfaces in the version layer and cover direct construction and scanned empty residue.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 2 changelog-management (exchange 1) (round 1)
+
+Correct the four items in the Step 2 missing-work list, add focused regression coverage, refresh the validation record and commit messages, then publish the revised step for review.
+
+### Decision rationale for step 2 changelog-management (exchange 1) (round 1)
+
+Identity and staged attribution pass. The received commit plan passes its mechanical check. Implementation completeness, behavioral test coverage and the unresolved-findings check block the recommendation.
+
+### Final reviewer decision for step 2 changelog-management (exchange 1) (round 1)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-2-round-1 -->
+
+## Round 2 by requestor - Step 2
+
+- Recorded: 2026-12-06T23:39:13+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 2
+- Outcome: request
+
+### Review identity for step 2 changelog-management (round 2)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 2
+Review round: 2
+
+### Code review evidence for step 2 changelog-management (round 2)
+
+request_index_tree: 2f9215bc19aab255b572ed06098a9f722e41f9cf
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): share evidence across two prefixes
+group 1 path: tools/release_workflow/managed_evidence.py
+group 1 path: tools/release_workflow/version_evidence.py
+group 2: feat(release): share the managed-file transition
+group 2 path: tools/release_workflow/managed_files.py
+group 2 path: tools/release_workflow/managed_transition.py
+group 2 path: tools/release_workflow/version_transition.py
+group 2 path: tools/release_workflow/versions.py
+group 2 path: tools/release_workflow/__init__.py
+group 3: test(release): cover the shared transition
+group 3 path: tests/unit/tools/release_workflow/managed_transition_support.py
+group 3 path: tests/unit/tools/release_workflow/test_managed_transition/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_evidence_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_restore_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_version_transition/test_version_cross_domain_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_managed_files/test_managed_files_tdd.py
+group 4: docs(changelog-management): record step 2 validation
+group 4 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/managed_transition_support.py
+staged path: tests/unit/tools/release_workflow/test_managed_files/test_managed_files_tdd.py
+staged path: tests/unit/tools/release_workflow/test_managed_transition/__init__.py
+staged path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_evidence_tdd.py
+staged path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_restore_tdd.py
+staged path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_tdd.py
+staged path: tests/unit/tools/release_workflow/test_version_transition/test_version_cross_domain_tdd.py
+staged path: tools/release_workflow/__init__.py
+staged path: tools/release_workflow/managed_evidence.py
+staged path: tools/release_workflow/managed_files.py
+staged path: tools/release_workflow/managed_transition.py
+staged path: tools/release_workflow/version_evidence.py
+staged path: tools/release_workflow/version_transition.py
+staged path: tools/release_workflow/versions.py
+```
+
+### Validation scope for step 2 changelog-management (round 2)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 2 changelog-management (round 2)
+
+Step 2 is fully implemented: every deliverable the plan lists for it is in
+the staged work, the four round 1 findings are repaired with regression
+tests, and the validation plan's Step 2 section says so with its evidence.
+
+- Tests: `ghog day --full=speed --whole-suite`, the command
+  `pw scope day --full=speed` resolves for this effort, reports 8481 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`, ended 2026-12-06T23:33:47+01:00). Before it,
+  `ghog single` on `test_managed_transition`, `test_managed_files` and the
+  `test_version_transition`, `test_version_evidence` and
+  `test_version_commands` leaves passed 253 tests.
+- Static checks: `ghog check` (ruff, pyright strict, ty, radon, vulture, the
+  big-file gate, the Markdown check and end-of-file) passes in that walk;
+  `markdown-check` and cSpell report nothing on the changed validation plan.
+- Coverage: 100 percent line coverage of `tools`, with no pragma added. The
+  new lines (`create_bytes`, `_recorded`, `_collision`, `_publish`, the
+  version `RestoreHandle` and `EvidenceEntry`) are reached by the round 1
+  regression tests.
+- Architecture: the create-only publication lives in `managed_files`, item
+  1's write boundary, beside `replace_bytes`, and reaches the transition
+  through the `create` port. The shared modules still import no domain code.
+- Performance: the capture check is one dictionary of originals and one set
+  of written paths; no new sort, every pass stays O(n).
+- Feature integrity: every existing `test_version_*` file is unchanged and
+  passes; the version restore handle again returns a `TransitionResult`, and
+  `find_evidence` again returns `EvidenceEntry(path, manifest, empty)`.
+- Line counts: every file stays under 550 lines (`managed_transition.py`
+  499, `managed_evidence.py` 450).
+
+### Implementation report for step 2 changelog-management (round 2)
+
+Step 2 extracts item 2's evidence and restoration into two shared modules,
+extends them from replacement to creation and deletion, and keeps the version
+domain on top of them with its names, bytes and messages unchanged.
+
+- `tools/release_workflow/managed_evidence.py` (new): `EvidenceDomain(name,
+  prefix)` with `VERSION_DOMAIN` and `CHANGELOG_DOMAIN`, the only place the
+  two prefixes are spelled. `FileAction` (`create`, `replace`, `delete`);
+  `EvidenceFile.action` defaults to `replace` and its JSON entry carries
+  `action` after the four item 2 members only for a create or a delete.
+  Decoding keeps item 2's refusals and refuses an unknown action, an explicit
+  `replace`, a create recorded as existing or with a copy, and a delete without
+  an existing original and its copy. `evidence_files(root, captures, actions)`
+  takes any capture with a path and its bytes (`Captured` protocol, `Capture`
+  record). `allocate(..., domain, attempts)`. `find_all_evidence(declaration,
+  *, domains)` lists the home once for both prefixes; each `EvidenceEntry`
+  names its `domain`, and an unreadable one keeps `held`, the names its
+  directory holds in listing order, or `None` when it cannot be listed.
+- `tools/release_workflow/managed_transition.py` (new): `PlannedWrite(path,
+  action, captured, new)` refuses bytes contradicting its action.
+  `TransitionCall(prepared, domain, owner, target, ports)`, `ManagedDomain(
+  evidence, restored, applied)`. `apply_writes(call, writes, *, verify,
+  captures=None)`: evidence first; each path compared with its captured bytes
+  or absence just before it is created, replaced or deleted through the
+  managed-write boundary; one fresh read-back view requiring planned bytes or
+  absence, handed to the domain's `verify`; then `complete`. Standalone
+  evidence is deleted; lifecycle evidence is kept with a `RestoreHandle`.
+  Restoration runs in reverse, removing created files and writing back
+  replaced and deleted ones, verifies in a fresh view, and returns status 1 or
+  3, naming each unrestored path with its retained copy or as a file the
+  transition created. `check_leftover(declaration, owner, ports)` (design
+  decision Q31) removes completed standalone residue of either domain with a
+  notice and stops with status 2 on any other evidence its owner does not
+  hold, naming the directory, owner, state and write set, the paths still
+  unrestored for `restoration-incomplete`, or the files an unreadable
+  directory holds. The ports, outcomes, error, lifecycle ownership and lock
+  protocols moved here from `version_transition.py`.
+- `tools/release_workflow/version_evidence.py`: keeps `EVIDENCE_PREFIX` and
+  `ATTEMPT_LIMIT`, re-exports every shared name, and wraps `allocate(prepared,
+  now, pid, *, attempts)` and `find_evidence(declaration)` (version entries
+  only).
+- `tools/release_workflow/version_transition.py`: keeps the plan, the order
+  (path order, `version.txt` last), `TransitionResult`, the lifecycle checks
+  and the lock handling; calls `check_leftover`, then `apply_writes` with the
+  version domain, its messages, its source check over the read-back view, and
+  `captures` set to every participating file captured, so the manifest lists
+  the same files as before.
+- `tools/release_workflow/versions.py`: read commands warn about evidence of
+  both prefixes, naming its domain.
+- `tools/release_workflow/__init__.py`: docstring names the shared modules.
+- Tests: `managed_transition_support.py` (recording ports, design-order write
+  set, changelog manifest builder); `test_managed_transition/` with
+  `test_managed_evidence_tdd.py`, `test_managed_transition_tdd.py` and
+  `test_managed_transition_restore_tdd.py`;
+  `test_version_transition/test_version_cross_domain_tdd.py`.
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 2
+  recorded as implemented, with line counts and checks.
+
+Round 1 repairs:
+
+- `tools/release_workflow/managed_files.py`: `create_bytes(target, content)`
+  publishes a new file only while its path is absent (non-replacing
+  `os.rename`, as the operation lock does) and raises
+  `DestinationExistsError`, leaving the existing file and no temporary.
+- `tools/release_workflow/managed_transition.py`: `TransitionPorts.create`
+  (default `create_bytes`); `_publish` sends a creation through it, and a
+  collision at publication gives the `appeared since it was captured as
+  absent` message without adding the path to the written list. `_recorded`
+  runs before any evidence: one capture per write with the bytes or absence
+  it was planned from, and no repeated path, else `ValueError`.
+- `tools/release_workflow/version_transition.py`: `RestoreHandle` wraps the
+  shared handle; `restore()` returns a `TransitionResult` with no change.
+- `tools/release_workflow/version_evidence.py`: `EvidenceEntry(path,
+  manifest, empty=False)` in item 2's shape over the shared entry;
+  `find_evidence` returns it.
+- Tests: a file appearing at publication, the capture check, the default
+  `create` port, the version handle result and the version entry shape, plus
+  `test_managed_files/test_managed_files_tdd.py` for `create_bytes`.
+
+Recorded choices beside the plan's text: `apply_writes` takes one
+`TransitionCall` instead of the plan's flat parameter list (the project allows
+five arguments per function), with `captures` for the version domain's
+manifest; `ManagedDomain` carries each domain's restored and applied messages;
+the shared read-back view is the one the domain check receives, so the version
+tests keep one file view per phase; and the read-back failure starts with
+`verification failed`, so item 2's tampered-write test passes unchanged while
+the version source check keeps its own test in the new cross-domain file. The
+test support module and the `managed_files.py` addition are beside the plan's
+file list.
+
+Writer notes: `.reviews/a.changelog-management.step2.journal.md` and
+`.reviews/a.changelog-management.step2.handoff.md`.
+
+### Change summary for step 2 changelog-management (round 2)
+
+Staged paths (15), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `feat(release): share evidence across two prefixes`:
+   `tools/release_workflow/managed_evidence.py`,
+   `tools/release_workflow/version_evidence.py`
+2. `feat(release): share the managed-file transition`:
+   `tools/release_workflow/managed_files.py`,
+   `tools/release_workflow/managed_transition.py`,
+   `tools/release_workflow/version_transition.py`,
+   `tools/release_workflow/versions.py`, `tools/release_workflow/__init__.py`
+3. `test(release): cover the shared transition`:
+   `tests/unit/tools/release_workflow/managed_transition_support.py`,
+   `tests/unit/tools/release_workflow/test_managed_transition/__init__.py`,
+   `tests/unit/tools/release_workflow/test_managed_transition/test_managed_evidence_tdd.py`,
+   `tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_tdd.py`,
+   `tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_restore_tdd.py`,
+   `tests/unit/tools/release_workflow/test_version_transition/test_version_cross_domain_tdd.py`,
+   `tests/unit/tools/release_workflow/test_managed_files/test_managed_files_tdd.py`
+4. `docs(changelog-management): record step 2 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 1 leaves the former `version_transition.py` working over the re-exported
+names and item 2's `EvidenceEntry`, so each commit imports cleanly; the
+create-only publication is in group 2 with the transition that uses it. Since
+round 1, the documentation message names the round 1 repairs. `commit-plan-check.bat --format json`
+reports the plan ready (exit 0).
+
+### Human guidance and writer response for step 2 changelog-management (round 2)
+
+Human guidance:
+
+Human decision (2026-12-06, after the round 1 wait stopped): the escalation is
+a stopped handoff, not a failure. The round 1 request was published at
+18:59 and the reviewer never picked it up; the three-hour wait ended without
+an answer. The request, the staged work and the transcript are unchanged.
+Round 1 goes back to the reviewer as published, and the requestor waits again.
+
+Writer response:
+
+All four round 1 findings are accepted and repaired, each with a regression
+test. Nothing is disputed.
+
+1. Creation could overwrite a file appearing after the absence check.
+   `managed_files.create_bytes` now publishes a new file only while its path
+   is absent, through the same non-replacing `os.rename` the operation lock
+   uses, and raises `DestinationExistsError` otherwise, leaving the existing
+   file and no temporary. `TransitionPorts.create` defaults to it and
+   `_publish` sends every creation through it. A collision at publication is
+   reported as `<path> appeared since it was captured as absent; it keeps the
+   other writer's content`; the path is not added to the written list, so the
+   restoration never removes it. Tests:
+   `test_a_file_appearing_at_publication_keeps_its_content` (the other writer
+   runs after the comparison, just before the publication; its bytes survive,
+   the earlier root write is restored, no temporary remains) and
+   `test_creation_publishes_only_while_the_destination_is_absent` in
+   `test_managed_files_tdd.py`.
+2. Captures could omit or contradict a write's original. `apply_writes` now
+   calls `_recorded` before allocating evidence: each write needs exactly one
+   capture holding the bytes or absence it was planned from, and no path may
+   repeat in the writes or in the captures; otherwise `ValueError` is raised
+   with no evidence and no project write. The given captures keep their
+   order, so the version manifest still lists every participating file,
+   unchanged ones included. `_unrestored` can therefore always find the copy.
+   Test: `test_each_write_needs_one_capture_of_its_original` (omitted,
+   conflicting bytes, a capture with bytes for a create, a repeated capture, a
+   repeated write).
+3. The version restore handle returned `ManagedResult`.
+   `version_transition.RestoreHandle` now wraps the shared handle: `restore()`
+   returns a `TransitionResult` with an empty `changes` and no handle,
+   `discard()` and `evidence` stay. Test:
+   `test_the_lifecycle_handle_still_returns_a_version_result` runs
+   `set_versions` with lifecycle ownership and checks both types, the empty
+   change set, the restored message, the restored bytes and `discard`.
+4. `version_evidence.EvidenceEntry` lost its `(path, manifest, empty=False)`
+   shape. The version layer has its own `EvidenceEntry` again, with `owner`,
+   `kind` and `delete` computed by the shared entry and a `domain` property;
+   `find_evidence` returns it and sets `empty` for an empty directory. Test:
+   `test_version_entries_keep_their_former_shape` (scan of an empty, an
+   unreadable and a complete directory; direct construction with two
+   arguments; `delete`).
+
+The validation plan's Step 2 section is back to `Yes` with these repairs, and
+the `a.commit` messages are refreshed (the documentation group now names the
+round 1 repairs).
+
+### Reviewer focus for step 2 changelog-management (round 2)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-2-round-2 -->
+
+## Round 2 by reviewer - Step 2
+
+- Recorded: 2026-12-06T23:44:26+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 2
+- Outcome: answer
+
+### Assessed index identity for step 2 changelog-management (exchange 1) (round 2)
+
+Baseline index tree: 2f9215bc19aab255b572ed06098a9f722e41f9cf
+
+Assessed index tree: e47bf717e0073037cc2d26bb0b2c3b63a7277b3f
+
+### Implementation check for step 2 changelog-management (exchange 1) (round 2)
+
+Result:
+
+No. On Windows, capture validation and retained-copy lookup use different path comparisons. An accepted write can lose its status 3 recovery result. The atomic create and version compatibility regressions from round 1 are covered.
+
+Validation plan effects:
+
+The Step 2 assessment now records No and lists the remaining recovery case. The umbrella digest matched.
+
+### Pre-repair mandatory checks and coverage for step 2 changelog-management (exchange 1) (round 2)
+
+Static review of the staged implementation and regression tests. The requestor reports 8,481 passing tests and 100% line coverage over tools. The reviewer did not repeat that walk.
+
+### Resolved validation set and sources for step 2 changelog-management (exchange 1) (round 2)
+
+`ghog day --full=speed --whole-suite`
+
+### Resolver drift and direction for step 2 changelog-management (exchange 1) (round 2)
+
+None.
+
+### Repository state around validation for step 2 changelog-management (exchange 1) (round 2)
+
+The request and retained baseline matched. The comparison identified only the attributable Step 2 validation document and its staged index change. There were no other tracked or untracked effects. The umbrella digest matched.
+
+### Repair inventory for step 2 changelog-management (exchange 1) (round 2)
+
+Repairs made:
+
+- Review metadata only. Updated the Step 2 assessment and missing work.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+### Commit plan assessment for step 2 changelog-management (exchange 1) (round 2)
+
+The independent commit-plan check returned valid and ready, with four groups covering all 15 staged paths and zero diagnostics. The groups cover evidence, transition implementation, tests, and step validation.
+
+### Findings and boundaries for step 2 changelog-management (exchange 1) (round 2)
+
+Unresolved findings:
+
+- `tools/release_workflow/managed_transition.py:419` looks up the retained copy using the spelling of the write. `_recorded` at line 335 accepts Windows `Path` equality, while `evidence_files` stores the spelling of the capture. A capture named `CHANGELOG.md` therefore passes validation for a write named `changelog.md`, but the two relative strings differ. If restoration of that existing file fails, `_unrestored` raises `KeyError` before status 3 and the `restoration-incomplete` marker. On a lifecycle restore, this can leave the manifest marked `complete`.
+
+Boundary-crossing work: None.
+
+### Human guidance response for step 2 changelog-management (exchange 1) (round 2)
+
+Human guidance:
+
+Human decision (2026-12-06, after the round 1 wait stopped): the escalation is a stopped handoff, not a failure. The round 1 request was published at 18:59 and the reviewer never picked it up; the three-hour wait ended without an answer. The request, the staged work and the transcript are unchanged. Round 1 goes back to the reviewer as published, and the requestor waits again.
+
+Guidance response:
+
+The stopped round 1 handoff was resumed and answered. This assessment applies to the subsequent live round 2 request, occurrence 1, and its verified staged tree.
+
+### Writer instructions for step 2 changelog-management (exchange 1) (round 2)
+
+Use consistent path identity through capture validation and retained-copy lookup. Exercise differently capitalized capture and write names on Windows, force restoration of that file to fail, and assert status 3, the retained-copy diagnostic and the durable incomplete marker. Revalidate and resubmit Step 2.
+
+### Decision rationale for step 2 changelog-management (exchange 1) (round 2)
+
+The 15-path staged plan passes the commit-plan check and the original four examples have regression coverage. The remaining recovery defect prevents the required incomplete-restoration outcome.
+
+### Final reviewer decision for step 2 changelog-management (exchange 1) (round 2)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-2-round-2 -->
+
+## Round 3 by requestor - Step 2
+
+- Recorded: 2026-12-07T00:04:40+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 2
+- Outcome: request
+
+### Review identity for step 2 changelog-management (round 3)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 2
+Review round: 3
+
+### Code review evidence for step 2 changelog-management (round 3)
+
+request_index_tree: 98a6dd8fb43769ae2a620960f3cd8faaebad4f09
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): share evidence across two prefixes
+group 1 path: tools/release_workflow/managed_evidence.py
+group 1 path: tools/release_workflow/version_evidence.py
+group 2: feat(release): share the managed-file transition
+group 2 path: tools/release_workflow/managed_files.py
+group 2 path: tools/release_workflow/managed_transition.py
+group 2 path: tools/release_workflow/version_transition.py
+group 2 path: tools/release_workflow/versions.py
+group 2 path: tools/release_workflow/__init__.py
+group 3: test(release): cover the shared transition
+group 3 path: tests/unit/tools/release_workflow/managed_transition_support.py
+group 3 path: tests/unit/tools/release_workflow/test_managed_transition/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_evidence_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_restore_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_version_transition/test_version_cross_domain_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_managed_files/test_managed_files_tdd.py
+group 4: docs(changelog-management): record step 2 validation
+group 4 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/managed_transition_support.py
+staged path: tests/unit/tools/release_workflow/test_managed_files/test_managed_files_tdd.py
+staged path: tests/unit/tools/release_workflow/test_managed_transition/__init__.py
+staged path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_evidence_tdd.py
+staged path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_restore_tdd.py
+staged path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_tdd.py
+staged path: tests/unit/tools/release_workflow/test_version_transition/test_version_cross_domain_tdd.py
+staged path: tools/release_workflow/__init__.py
+staged path: tools/release_workflow/managed_evidence.py
+staged path: tools/release_workflow/managed_files.py
+staged path: tools/release_workflow/managed_transition.py
+staged path: tools/release_workflow/version_evidence.py
+staged path: tools/release_workflow/version_transition.py
+staged path: tools/release_workflow/versions.py
+```
+
+### Validation scope for step 2 changelog-management (round 3)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 2 changelog-management (round 3)
+
+Step 2 is fully implemented: every deliverable the plan lists for it is in
+the staged work, the four round 1 findings and the round 2 finding are
+repaired with regression tests, and the validation plan's Step 2 section says so with its evidence.
+
+- Tests: `ghog day --full=speed --whole-suite`, the command
+  `pw scope day --full=speed` resolves for this effort, reports 8483 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`, ended 2026-12-07T00:02:09+01:00). Before it,
+  `ghog single` on `test_managed_transition` and the
+  `test_version_transition` and `test_version_evidence` leaves passed 198
+  tests.
+- Static checks: `ghog check` (ruff, pyright strict, ty, radon, vulture, the
+  big-file gate, the Markdown check and end-of-file) passes in that walk;
+  `markdown-check` and cSpell report nothing on the changed validation plan.
+- Coverage: 100 percent line coverage of `tools`, with no pragma added. The
+  new lines (`create_bytes`, `_recorded`, `_collision`, `_publish`, the
+  version `RestoreHandle` and `EvidenceEntry`, the path-keyed copy lookup)
+  are reached by the round 1 and round 2 regression tests.
+- Architecture: the create-only publication lives in `managed_files`, item
+  1's write boundary, beside `replace_bytes`, and reaches the transition
+  through the `create` port. The shared modules still import no domain code.
+- Performance: the capture check is one dictionary of originals and one set
+  of written paths; no new sort, every pass stays O(n).
+- Feature integrity: every existing `test_version_*` file is unchanged and
+  passes; the version restore handle again returns a `TransitionResult`, and
+  `find_evidence` again returns `EvidenceEntry(path, manifest, empty)`.
+- Line counts: every file stays under 550 lines (`managed_transition.py`
+  502, `managed_evidence.py` 450).
+
+### Implementation report for step 2 changelog-management (round 3)
+
+Step 2 extracts item 2's evidence and restoration into two shared modules,
+extends them from replacement to creation and deletion, and keeps the version
+domain on top of them with its names, bytes and messages unchanged.
+
+- `tools/release_workflow/managed_evidence.py` (new): `EvidenceDomain(name,
+  prefix)` with `VERSION_DOMAIN` and `CHANGELOG_DOMAIN`, the only place the
+  two prefixes are spelled. `FileAction` (`create`, `replace`, `delete`);
+  `EvidenceFile.action` defaults to `replace` and its JSON entry carries
+  `action` after the four item 2 members only for a create or a delete.
+  Decoding keeps item 2's refusals and refuses an unknown action, an explicit
+  `replace`, a create recorded as existing or with a copy, and a delete without
+  an existing original and its copy. `evidence_files(root, captures, actions)`
+  takes any capture with a path and its bytes (`Captured` protocol, `Capture`
+  record). `allocate(..., domain, attempts)`. `find_all_evidence(declaration,
+  *, domains)` lists the home once for both prefixes; each `EvidenceEntry`
+  names its `domain`, and an unreadable one keeps `held`, the names its
+  directory holds in listing order, or `None` when it cannot be listed.
+- `tools/release_workflow/managed_transition.py` (new): `PlannedWrite(path,
+  action, captured, new)` refuses bytes contradicting its action.
+  `TransitionCall(prepared, domain, owner, target, ports)`, `ManagedDomain(
+  evidence, restored, applied)`. `apply_writes(call, writes, *, verify,
+  captures=None)`: evidence first; each path compared with its captured bytes
+  or absence just before it is created, replaced or deleted through the
+  managed-write boundary; one fresh read-back view requiring planned bytes or
+  absence, handed to the domain's `verify`; then `complete`. Standalone
+  evidence is deleted; lifecycle evidence is kept with a `RestoreHandle`.
+  Restoration runs in reverse, removing created files and writing back
+  replaced and deleted ones, verifies in a fresh view, and returns status 1 or
+  3, naming each unrestored path with its retained copy or as a file the
+  transition created. `check_leftover(declaration, owner, ports)` (design
+  decision Q31) removes completed standalone residue of either domain with a
+  notice and stops with status 2 on any other evidence its owner does not
+  hold, naming the directory, owner, state and write set, the paths still
+  unrestored for `restoration-incomplete`, or the files an unreadable
+  directory holds. The ports, outcomes, error, lifecycle ownership and lock
+  protocols moved here from `version_transition.py`.
+- `tools/release_workflow/version_evidence.py`: keeps `EVIDENCE_PREFIX` and
+  `ATTEMPT_LIMIT`, re-exports every shared name, and wraps `allocate(prepared,
+  now, pid, *, attempts)` and `find_evidence(declaration)` (version entries
+  only).
+- `tools/release_workflow/version_transition.py`: keeps the plan, the order
+  (path order, `version.txt` last), `TransitionResult`, the lifecycle checks
+  and the lock handling; calls `check_leftover`, then `apply_writes` with the
+  version domain, its messages, its source check over the read-back view, and
+  `captures` set to every participating file captured, so the manifest lists
+  the same files as before.
+- `tools/release_workflow/versions.py`: read commands warn about evidence of
+  both prefixes, naming its domain.
+- `tools/release_workflow/__init__.py`: docstring names the shared modules.
+- Tests: `managed_transition_support.py` (recording ports, design-order write
+  set, changelog manifest builder); `test_managed_transition/` with
+  `test_managed_evidence_tdd.py`, `test_managed_transition_tdd.py` and
+  `test_managed_transition_restore_tdd.py`;
+  `test_version_transition/test_version_cross_domain_tdd.py`.
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 2
+  recorded as implemented, with line counts and checks.
+
+Round 1 repairs:
+
+- `tools/release_workflow/managed_files.py`: `create_bytes(target, content)`
+  publishes a new file only while its path is absent (non-replacing
+  `os.rename`, as the operation lock does) and raises
+  `DestinationExistsError`, leaving the existing file and no temporary.
+- `tools/release_workflow/managed_transition.py`: `TransitionPorts.create`
+  (default `create_bytes`); `_publish` sends a creation through it, and a
+  collision at publication gives the `appeared since it was captured as
+  absent` message without adding the path to the written list. `_recorded`
+  runs before any evidence: one capture per write with the bytes or absence
+  it was planned from, and no repeated path, else `ValueError`.
+- `tools/release_workflow/version_transition.py`: `RestoreHandle` wraps the
+  shared handle; `restore()` returns a `TransitionResult` with no change.
+- `tools/release_workflow/version_evidence.py`: `EvidenceEntry(path,
+  manifest, empty=False)` in item 2's shape over the shared entry;
+  `find_evidence` returns it.
+- Tests: a file appearing at publication, the capture check, the default
+  `create` port, the version handle result and the version entry shape, plus
+  `test_managed_files/test_managed_files_tdd.py` for `create_bytes`.
+
+Round 2 repair:
+
+- `tools/release_workflow/managed_transition.py`: `_unrestored` keys the
+  retained copies by path (`root / <recorded path>`), the identity
+  `_recorded` uses, so a Windows capture and its write spelled with other
+  capitals still give status 3 with the copy named and the manifest marked
+  `restoration-incomplete`.
+- Test: `test_a_capture_spelled_with_other_capitals_still_names_its_retained_copy`
+  in `test_managed_transition_restore_tdd.py`, standalone and lifecycle.
+
+Recorded choices beside the plan's text: `apply_writes` takes one
+`TransitionCall` instead of the plan's flat parameter list (the project allows
+five arguments per function), with `captures` for the version domain's
+manifest; `ManagedDomain` carries each domain's restored and applied messages;
+the shared read-back view is the one the domain check receives, so the version
+tests keep one file view per phase; and the read-back failure starts with
+`verification failed`, so item 2's tampered-write test passes unchanged while
+the version source check keeps its own test in the new cross-domain file. The
+test support module and the `managed_files.py` addition are beside the plan's
+file list.
+
+Writer notes: `.reviews/a.changelog-management.step2.journal.md` and
+`.reviews/a.changelog-management.step2.handoff.md`.
+
+### Change summary for step 2 changelog-management (round 3)
+
+Staged paths (15), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `feat(release): share evidence across two prefixes`:
+   `tools/release_workflow/managed_evidence.py`,
+   `tools/release_workflow/version_evidence.py`
+2. `feat(release): share the managed-file transition`:
+   `tools/release_workflow/managed_files.py`,
+   `tools/release_workflow/managed_transition.py`,
+   `tools/release_workflow/version_transition.py`,
+   `tools/release_workflow/versions.py`, `tools/release_workflow/__init__.py`
+3. `test(release): cover the shared transition`:
+   `tests/unit/tools/release_workflow/managed_transition_support.py`,
+   `tests/unit/tools/release_workflow/test_managed_transition/__init__.py`,
+   `tests/unit/tools/release_workflow/test_managed_transition/test_managed_evidence_tdd.py`,
+   `tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_tdd.py`,
+   `tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_restore_tdd.py`,
+   `tests/unit/tools/release_workflow/test_version_transition/test_version_cross_domain_tdd.py`,
+   `tests/unit/tools/release_workflow/test_managed_files/test_managed_files_tdd.py`
+4. `docs(changelog-management): record step 2 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 1 leaves the former `version_transition.py` working over the re-exported
+names and item 2's `EvidenceEntry`, so each commit imports cleanly; the
+create-only publication is in group 2 with the transition that uses it. Since
+round 1, the documentation message names the round 1 and round 2 repairs,
+and the transition message names the path-keyed copy lookup. `commit-plan-check.bat --format json`
+reports the plan ready (exit 0).
+
+### Human guidance and writer response for step 2 changelog-management (round 3)
+
+Human guidance:
+
+Human decision (2026-12-06, after the round 1 wait stopped): the escalation is
+a stopped handoff, not a failure. The round 1 request was published at
+18:59 and the reviewer never picked it up; the three-hour wait ended without
+an answer. The request, the staged work and the transcript are unchanged.
+Round 1 goes back to the reviewer as published, and the requestor waits again.
+
+Writer response:
+
+The round 2 finding is accepted and repaired with a regression test. Nothing
+is disputed.
+
+- Capture validation and the retained-copy lookup used different path
+  identities. `_recorded` matches a write with its capture by `Path`
+  equality, which on Windows ignores capitals, while `_unrestored` looked the
+  copy up by the write's relative text. `_unrestored` now keys the copies by
+  path, `root / <recorded path>`, the same identity `_recorded` uses, so a
+  capture spelled `CHANGELOG.md` covering a write spelled `changelog.md`
+  still names its copy. Test:
+  `test_a_capture_spelled_with_other_capitals_still_names_its_retained_copy`
+  in `test_managed_transition_restore_tdd.py`, for a standalone run (domain
+  check forced to fail, then the put-back of that file forced to fail) and
+  for a lifecycle restore handle (put-back forced to fail). Both assert
+  status 3, the diagnostic `<write path> was not restored; its original is
+  retained at <evidence>/original.1`, the copy's bytes, and a manifest on
+  disk marked `restoration-incomplete` that records the capture's spelling.
+
+The validation plan's Step 2 section is back to `Yes` with this repair, and
+the `a.commit` messages name it.
+
+Two full walks before the green one stopped on CPU-budget overruns of tests
+this step does not touch (`test_release_history_tdd.py`, Step 1, 0.156s
+against 0.100s, and
+`test_audit_declarations_tdd.py::test_an_inherited_class_permission_is_invalid`,
+0.109s against 0.100s, which ghog reports as passing in focus and failing
+only under the full suite's load). Each passed its focused rerun, and the
+third walk passed with no outlier.
+
+### Reviewer focus for step 2 changelog-management (round 3)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-2-round-3 -->
+
+## Round 3 by reviewer - Step 2
+
+- Recorded: 2026-12-07T00:06:40+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 2
+- Outcome: answer
+
+### Assessed index identity for step 2 changelog-management (exchange 1) (round 3)
+
+Baseline index tree: 98a6dd8fb43769ae2a620960f3cd8faaebad4f09
+
+Assessed index tree: 98a6dd8fb43769ae2a620960f3cd8faaebad4f09
+
+### Implementation check for step 2 changelog-management (exchange 1) (round 3)
+
+Result:
+
+Yes. Step 2 implements the shared evidence and ordered write, verification, and restoration behavior. The version layer preserves its public contracts. The round 3 change uses Windows Path equality for both capture validation and retained-copy lookup. The standalone and lifecycle regression cases check status 3, the exact retained-copy diagnostic, original bytes and the on-disk incomplete marker.
+
+Validation plan effects:
+
+The staged Step 2 validation already records Yes, the repair and its evidence. The umbrella digest matched.
+
+### Pre-repair mandatory checks and coverage for step 2 changelog-management (exchange 1) (round 3)
+
+The reviewer inspected the staged patch and both new recovery cases. The requestor reports 8,483 passing tests and 100% line coverage over tools in the final whole-suite speed run, plus 198 passing focused tests. Two earlier suite timings exceeded their budgets and passed in focus and in the final walk. The reviewer did not repeat the test runs.
+
+### Resolved validation set and sources for step 2 changelog-management (exchange 1) (round 3)
+
+`ghog day --full=speed --whole-suite`
+
+### Resolver drift and direction for step 2 changelog-management (exchange 1) (round 3)
+
+None.
+
+### Repository state around validation for step 2 changelog-management (exchange 1) (round 3)
+
+The request, baseline and assessed tree matched at `98a6dd8fb43769ae2a620960f3cd8faaebad4f09`. The validation-state comparison was acceptable with empty tracked, untracked and ignored change lists. The umbrella digest matched.
+
+### Repair inventory for step 2 changelog-management (exchange 1) (round 3)
+
+Repairs made: None.
+
+Paths staged: None.
+
+### Commit plan assessment for step 2 changelog-management (exchange 1) (round 3)
+
+The independent commit-plan check returned valid and ready, with zero diagnostics. The four groups account for all 15 staged paths and order evidence, transition implementation, tests, and step validation by dependency.
+
+### Findings and boundaries for step 2 changelog-management (exchange 1) (round 3)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Human guidance response for step 2 changelog-management (exchange 1) (round 3)
+
+Human guidance:
+
+Human decision (2026-12-06, after the round 1 wait stopped): the escalation is a stopped handoff, not a failure. The round 1 request was published at 18:59 and the reviewer never picked it up; the three-hour wait ended without an answer. The request, the staged work and the transcript are unchanged. Round 1 goes back to the reviewer as published, and the requestor waits again.
+
+Guidance response:
+
+Round 1 was resumed and answered. This review assessed the verified round 3 request, occurrence 1, including the response to round 2.
+
+### Writer instructions for step 2 changelog-management (exchange 1) (round 3)
+
+No further implementation work is required for Step 2.
+
+### Decision rationale for step 2 changelog-management (exchange 1) (round 3)
+
+The exact request identity and index matched, the implementation satisfies Step 2, the reported validation is green, and the staged grouping is accurate. The tests cover the four round 1 findings and the Windows recovery finding from round 2. Commit-ready is advisory.
+
+### Final reviewer decision for step 2 changelog-management (exchange 1) (round 3)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-2-round-3 -->
+
+## Round 3 by human - Step 2 - human-confirmation
+
+- Recorded: 2026-12-07T00:40:44+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 2
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-3 -->
