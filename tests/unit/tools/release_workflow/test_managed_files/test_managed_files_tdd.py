@@ -8,8 +8,10 @@ import pytest
 
 from tools.release_workflow import managed_files
 from tools.release_workflow.managed_files import (
+    DestinationExistsError,
     ManagedWriteError,
     authorize_write,
+    create_bytes,
     prepare_directory,
     replace_bytes,
 )
@@ -148,6 +150,18 @@ def test_cleanup_preserves_a_replaced_temporary(tmp_path: Path) -> None:
     original.write_bytes(b"replacement")
     managed_files._cleanup_owned(target, (before.st_dev, before.st_ino))
     assert original.read_bytes() == b"replacement"
+
+
+def test_creation_publishes_only_while_the_destination_is_absent(tmp_path: Path) -> None:
+    """A new file is published whole; an existing one keeps its bytes and no temporary remains."""
+    project = identity(tmp_path)
+    destination = authorize_write(project, "new.md")
+    create_bytes(destination, b"created\n")
+    assert (tmp_path / "new.md").read_bytes() == b"created\n"
+    with pytest.raises(DestinationExistsError, match=r"new\.md already exists"):
+        create_bytes(destination, b"second\n")
+    assert (tmp_path / "new.md").read_bytes() == b"created\n"
+    assert [path.name for path in tmp_path.iterdir()] == ["new.md"]
 
 
 # eof
