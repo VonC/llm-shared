@@ -4,10 +4,10 @@ No, it is not implemented.
 
 This document tracks the thirteen steps of the
 [implementation plan](plan.v0.14.0.changelog-management.md) for item 4 of the
-sibling release tooling umbrella. Step 1, the foundation extensions, is
-implemented; the shared managed-file transition, the rest of the changelog
-package, the parity recordings, the `changelog` and `fixes` commands (the
-first word typed after the engine's launcher, as `changelog` in
+sibling release tooling umbrella. Step 1, the foundation extensions, and
+Step 2, the shared managed-file transition, are implemented; the rest of the
+changelog package, the parity recordings, the `changelog` and `fixes`
+commands (the first word typed after the engine's launcher, as `changelog` in
 `release_alias.bat changelog`, which `uc` types) and their documentation all
 remain to be written.
 
@@ -345,9 +345,19 @@ passes.
 
 ### Analysis of Step 2 implementation state
 
-Not started. Step 2 is not implemented because the evidence and restoration
-mechanism still lives only in the version domain, can only replace files,
-and `versions set` looks only for version evidence.
+Yes. Step 2 has been fully implemented.
+
+The shared transition handles ordered writes and both evidence prefixes. Code
+review round 1 found four gaps, now repaired with regression tests: a creation
+publishes only while its path is still absent, every write needs exactly one
+capture of its original before any evidence is written, and the version
+layer keeps item 2's restore handle result and evidence entry shape.
+
+Code review round 2 found that on Windows a capture and its write can spell
+the same path with other capitals, which the capture check accepts but the
+retained-copy lookup did not. The lookup now matches paths the same way, so
+an unrestorable file still gives status 3, its retained copy and the
+`restoration-incomplete` marker.
 
 ### Goal for Step 2
 
@@ -370,27 +380,254 @@ every standalone writer check leftover evidence of both prefixes.
 
 ### What was implemented for Step 2
 
-_(empty — no check has taken place yet.)_.
+- **Shared evidence** (`managed_evidence.py`): `EvidenceDomain(name, prefix)`
+  with `VERSION_DOMAIN` and `CHANGELOG_DOMAIN`, the only place the two
+  prefixes `a.version-transition.` and `a.changelog-transition.` are spelled.
+  `FileAction` names `create`, `replace` and `delete`; `EvidenceFile.action`
+  defaults to `replace`, and its entry gets the `action` member, after the
+  four members item 2 writes, only for a create or a delete. Decoding keeps
+  item 2's refusals and also refuses an unknown action, an explicit
+  `replace`, a create recorded as existing or with a copy, and a delete
+  without an existing original and its copy. `evidence_files(root, captures,
+  actions)` takes any capture with a path and its bytes (`Captured`
+  protocol, `Capture` record). `allocate` takes the `domain`.
+  `find_all_evidence(declaration, *, domains)` lists the artifact home once
+  for both prefixes by default; each `EvidenceEntry` names its `domain`, and
+  an unreadable one keeps `held`, the names its directory holds in listing
+  order, or `None` when it cannot be listed. An empty directory stays
+  completed residue.
+- **Shared transition** (`managed_transition.py`): `PlannedWrite(path,
+  action, captured, new)` refuses bytes that contradict its action. A call is
+  a `TransitionCall(prepared, domain, owner, target, ports)`, with
+  `ManagedDomain(evidence, restored, applied)` carrying the domain's prefix
+  and its two result messages. `apply_writes(call, writes, *, verify,
+  captures=None)` writes the evidence first (copies, absences, a `writing`
+  manifest), then compares each path with its captured bytes or absence
+  just before creating, replacing or deleting it through item 1's
+  managed-write boundary, so another writer's file, even one created
+  meanwhile, stops the run and keeps its content. It reads every path back
+  in one fresh view, requiring the planned bytes or the absence, runs the
+  domain's `verify` over that same view, then marks `complete`; standalone
+  evidence is deleted, lifecycle evidence is kept with a `RestoreHandle`.
+  Before that boundary, a failure restores in reverse order, removing
+  created files and writing back replaced and deleted ones, and verifies
+  them: status 1 with the domain's restored message, or status 3 naming each
+  unrestored path with its retained copy, or as a file this transition
+  created, with the manifest marked `restoration-incomplete`. After the
+  boundary, a cleanup failure gives status 1 opened by the domain's applied
+  message. `TransitionPorts`, `TransitionOutcome` (now with `applied`),
+  `TransitionError`, `LifecycleOwnership`, `TransitionLock`, `LockFactory`
+  and `DEFAULT_PORTS` moved here, beside `ManagedResult` and `add_problem`.
+- **Leftover check** (design decision Q31): `check_leftover(declaration,
+  owner, ports)` removes completed standalone residue of either domain with
+  the notice `removed completed standalone residue <directory>`, accepts the
+  lifecycle evidence of its own owner, and otherwise stops with status 2:
+  `<directory>: <kind> <domain>-transition evidence (owner <owner>, state
+  <state>) stops this transition; write set: <path> (<action>), ...`,
+  followed for `restoration-incomplete` by each path not back to its
+  original with its retained copy, or for an unreadable manifest by `its
+  write set cannot be listed` and the files its directory holds.
+- **Version layer**: `version_evidence.py` keeps `EVIDENCE_PREFIX` and
+  `ATTEMPT_LIMIT`, re-exports every shared name item 2's callers and tests
+  import, and wraps `allocate(prepared, now, pid, *, attempts)` and
+  `find_evidence(declaration)` with their former parameters, the latter
+  listing version entries only. `version_transition.py` keeps the plan, the
+  edit order (path order, `version.txt` last), `TransitionResult`, the
+  lifecycle checks and the lock handling; it calls `check_leftover`, then
+  `apply_writes` with the version domain, its messages, its source check
+  over the read-back view and `captures` set to every participating file it
+  captured, so the manifest lists the same files as before.
+- **Read commands** (`versions.py`): `leftover_warnings` lists both prefixes
+  and names the domain of each evidence directory, with the same remedies.
+- **Test support**: `managed_transition_support.py`, beside the plan's file
+  list, holds the recording ports, the design-order write set and the
+  changelog manifest builder the three new suites share.
+- **Code review round 1 repairs**:
+  - `managed_files.create_bytes` publishes a new file only while its path is
+    absent, through the same non-replacing rename the operation lock uses,
+    and raises `DestinationExistsError` otherwise. `TransitionPorts.create`
+    defaults to it, and a creation goes through it, so a file another writer
+    makes between the comparison and the publication keeps its bytes. It is
+    reported as `appeared since it was captured as absent` and is never
+    removed by the restoration.
+  - `apply_writes` first requires exactly one capture per write, holding the
+    bytes or absence the write was planned from, and no repeated path,
+    raising `ValueError` before any evidence. A restoration can therefore
+    always name the retained original. The captures keep their order and the
+    files the version domain records without writing them.
+  - `version_transition.RestoreHandle` wraps the shared handle: `restore()`
+    returns a `TransitionResult` with an empty `changes`, and `evidence` and
+    `discard()` stay.
+  - `version_evidence.EvidenceEntry(path, manifest, empty=False)` is item 2's
+    entry again, with its `owner`, `kind` and `delete` computed by the shared
+    entry. `find_evidence` returns it and marks an empty directory `empty`.
+- **Code review round 2 repair**: `_unrestored` keys the retained copies by
+  path, `root / <recorded path>`, the identity `_recorded` uses to match a
+  write with its capture, instead of the recorded text. A Windows capture
+  `CHANGELOG.md` covering the write `changelog.md` therefore still names its
+  copy when that file cannot be put back.
+- **Line counts** (before, after, advisory estimate):
+  `managed_evidence.py` 0, 450, 390; `managed_transition.py` 0, 502, 340;
+  `managed_files.py` 137, 158, not planned;
+  `version_evidence.py` 357, 123, 70; `version_transition.py` 390, 232, 220;
+  `versions.py` 223, 227, +5; `__init__.py` 19, 23; new test files 372
+  (`test_managed_transition_tdd.py`), 236 (`_restore_tdd.py`), 302
+  (`test_managed_evidence_tdd.py`) and 207 (`test_version_cross_domain_tdd.py`)
+  against 260, 240, 200 and 200; `managed_transition_support.py` 229,
+  `test_managed_files_tdd.py` 153 to 167. Every file stays under 550, so no
+  `managed_evidence_scan.py` split; the estimates exceeded are variance, not
+  missing work.
+- **Validation evidence**: the red run stopped at collection on the missing
+  `managed_evidence` module; `ghog single` on `test_managed_transition`,
+  every `test_version_*` leaf and the Maven and npm source leaves passes
+  (632 tests); the walk `ghog day --whole-suite` printed by `pw scope day`
+  reports `exit=0`. The fixed manifest bytes in
+  `test_managed_evidence_tdd.py` were printed by the version encoder before
+  the extraction. The `rg` checks find both prefixes only in
+  `managed_evidence.py` and both wrappers with their former parameters, and
+  the only `test_version_*` change is the new cross-domain file. After the
+  round 1 repairs, `ghog single` on `test_managed_transition`,
+  `test_managed_files` and the `test_version_transition`,
+  `test_version_evidence` and `test_version_commands` leaves passes (253
+  tests). After the round 2 repair, the walk `ghog day --full=speed
+  --whole-suite` reports 8483 tests passing, coverage 100, no duration
+  outlier and no exclusion (`exit=0`).
 
 ### New types or classes introduced for Step 2
 
-_(empty — no check has taken place yet.)_.
+- `managed_evidence.EvidenceDomain`, `VERSION_DOMAIN`, `CHANGELOG_DOMAIN`,
+  `DOMAINS`: the two evidence prefixes and their names in diagnostics.
+- `managed_evidence.FileAction`: create, replace or delete.
+- `managed_evidence.Captured` and `Capture`: a captured path with its bytes
+  or absence, as a protocol and as a plain record.
+- `managed_evidence.find_all_evidence`: the listing of both prefixes.
+- `managed_transition.PlannedWrite`: one path of a write set.
+- `managed_transition.ManagedDomain`: a domain's evidence prefix and result
+  messages.
+- `managed_transition.TransitionCall`: the prepared home, domain, owner,
+  target and ports of one call.
+- `managed_transition.ManagedResult` and `add_problem`: the shared outcome
+  with its diagnostics and restore handle, and the rule that keeps applied
+  writes applied when a later step fails.
+- `managed_transition.apply_writes` and `check_leftover`: the shared write
+  and the standalone writers' evidence check.
+- `managed_files.create_bytes` and `DestinationExistsError`: the create-only
+  publication and its refusal of an existing destination.
+- `version_transition.RestoreHandle` and `version_evidence.EvidenceEntry`:
+  the version layer's own handle and entry, kept in item 2's shape over the
+  shared ones.
+- Test suites: `test_managed_transition/` with
+  `test_managed_transition_tdd.py`, `test_managed_transition_restore_tdd.py`
+  and `test_managed_evidence_tdd.py`, and
+  `test_version_transition/test_version_cross_domain_tdd.py`.
 
 ### Architecture check for Step 2
 
-_(empty — no check has taken place yet.)_.
+- **Shared layer without a domain**: `managed_evidence.py` imports only
+  `managed_files`; `managed_transition.py` imports `managed_evidence`,
+  `managed_files`, and the production defaults of its ports
+  (`operation_lock`, `windows_process`, and `FileView` from
+  `sources.model`, the standard-library-only shared model that `tags.py` and
+  `changelog/settings.py` already import, as item 2's plan decision Q16
+  placed it). Neither imports detection, an adapter or changelog code.
+- **Domain ownership**: the order of writes, the messages, the target text
+  and the verification come from the caller; the version layer keeps them,
+  and the changelog transition of Step 11 supplies its own.
+- **Side effects behind ports**: every write, removal, view, clock and
+  process id goes through `TransitionPorts`, as in item 2.
+- **Recorded call shape**: the plan lists `apply_writes(project, prepared,
+  writes, *, domain, owner, target, ports, verify)`; the project's limit of
+  five arguments per function gives `apply_writes(call, writes, *, verify,
+  captures=None)` with the same values in `TransitionCall`, the project taken
+  from the prepared home. `captures` is the version domain's way to record
+  every participating file it captured; a changelog call leaves it out.
+- **Write boundary**: the create-only publication lives in `managed_files`,
+  item 1's managed-write boundary, beside `replace_bytes`, and reaches the
+  transition through its `create` port.
+- **Size**: `managed_evidence.py` 450 and `managed_transition.py` 499 lines,
+  under the 550 split line.
+
+No, there is nothing that needs fixing: no DDD-Hexagonal violation or adapter
+smell is visible in Step 2.
 
 ### Performance check for Step 2
 
-_(empty — no check has taken place yet.)_.
+- **Shared write**: one capture check (a dictionary of originals and a set
+  of written paths), one dictionary of actions, one evidence pass, one write
+  pass, one read-back pass and, on failure, one restoration pass and one
+  dictionary of copies: O(n) in the write set and the captures.
+- **Evidence listing**: one listing of the artifact home, sorted by name as
+  item 2 already did, each name tested against two prefixes; an unreadable
+  directory's names are kept in listing order, with no added sort.
+- **Leftover check**: one pass over the entries; a `restoration-incomplete`
+  entry reads each recorded path once to name the ones not back.
+- **Version path**: still one file view per phase, four on success; the
+  source check runs over the read-back view, so the read-back adds no file
+  load.
+- No new computation is O(n^2) or O(n log n).
+
+No, there is no performance issue that needs to be addressed for Step 2.
 
 ### Unit test coverage check for Step 2
 
-_(empty — no check has taken place yet.)_.
+The gate measures line coverage of `tools` (`[tool.coverage.run] source`),
+omitting `__init__.py` files, with `fail_under = 100`; every Step 2 module
+is inside that scope.
+
+- **`managed_evidence.py`** (`test_managed_transition/`): the fixed version
+  manifests both ways, the action member, every action refusal and item 2's
+  refusals, captures with and without actions, written copies and
+  `copy_path`, a copy outside the directory, a failed write whose cleanup
+  fails, allocation by domain, a taken name, the attempt limit and a missing
+  home, and the listing of both prefixes with residue, interrupted,
+  unreadable, unlistable and lifecycle entries.
+- **`managed_transition.py`** (`test_managed_transition/`): the design order
+  with every action, the default ports, recorded captures, another writer's
+  file for each action, both read-back failures, a failing verification,
+  the read-back view handed to the check, lifecycle restore and discard,
+  every `PlannedWrite` refusal, a failure at each write, the created and
+  deleted files put back, unrestorable and unreadable paths with and without
+  the marker, cleanup and completion failures, an evidence write failure,
+  and every `check_leftover` outcome.
+- **`version_evidence.py`** and **`version_transition.py`**: the unchanged
+  `test_version_evidence/` and `test_version_transition/` suites, plus the
+  cross-domain file, which also reaches the source check that fails after a
+  successful read-back.
+- **`versions.py`**: `test_version_commands/` unchanged, and the
+  cross-domain read command case for changelog evidence.
+- **Round 1 regressions**: a file created just before the create-only
+  publication keeps its bytes while the earlier write is restored; omitted,
+  conflicting and repeated captures and a repeated write are refused before
+  any evidence; `create_bytes` publishes once and refuses an existing file
+  without leaving a temporary (`test_managed_files/`); a lifecycle
+  `set_versions` handle restores to a `TransitionResult` with no change; and
+  `EvidenceEntry(path, manifest)` builds directly while the version listing
+  marks an empty directory `empty`.
+- **Round 2 regression**: a capture `CHANGELOG.md` covering the write
+  `changelog.md`, with the restoration of that file forced to fail, gives
+  status 3, the diagnostic naming `original.1` and a manifest marked
+  `restoration-incomplete`, for a standalone run and for a lifecycle restore
+  handle.
 
 ### Feature integrity for Step 2
 
-_(empty — no check has taken place yet.)_.
+- **Existing feature behavior**: version evidence names, states, statuses,
+  and manifest bytes are preserved; every `test_version_*`
+  suite passes unchanged, the source leaves of Maven and npm included.
+- **Reporting or diagnostics**: the version messages keep their words
+  (`interrupted version-transition evidence`, `removed completed standalone
+  residue`, `the new versions are applied`, the restored message); a stop on
+  leftover evidence now also lists its write set. The read-back now checks
+  each written file's planned bytes before the source check, so a file
+  rewritten after its write fails with `verification failed: <path> does not
+  hold its planned bytes`, still restored with status 1.
+- **Compatibility or rollout note**: `versions set` now also stops on
+  unfinished, unreadable or foreign changelog evidence and removes completed
+  standalone changelog residue (design decision Q31); the read commands warn
+  about it. No changelog evidence exists before Step 11 writes one.
+- **Version interfaces**: the lifecycle restore handle still returns a
+  `TransitionResult`, and `find_evidence` still returns
+  `EvidenceEntry(path, manifest, empty)` entries.
 
 ---
 
