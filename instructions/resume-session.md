@@ -89,7 +89,9 @@ Read the prompt's first line. When it has the form
 [pause naming rule](pause-session.md#name-the-agent-that-writes-the-prompt),
 that id names the agent that paused the session. Otherwise the author is
 `unknown`, as for prompts saved before that rule. Compare it with your own id
-from the same table.
+from the same table. OpenAI Codex compares the author with its agent id
+`chatgpt`. A `chatgpt` pause needs no author override. Routing and the
+validator use the host name `codex`.
 
 | Agent that paused the prompt | Resume behavior |
 | --- | --- |
@@ -124,16 +126,26 @@ as `authorized by marked resume <launch_id>` and continue without the notice.
 
 ## Resume from a marked bulk launch
 
-A human-launched bulk resume types `resume-session --resume-paused <marker>`
-into the routed pane. The marker binds this pane, its role and the exact saved
-assignment; it is consent for that selection only, never a capability.
+A human-launched bulk resume types the host's native skill command into the
+routed pane. The marker binds this pane, its role and the exact saved assignment.
+It grants consent for that selection only and carries no ownership capability.
 Unmarked commands keep every consent rule above.
 
 1. Before reading the prompt for task context, run the read-only validator
-   from the checkout root with the complete command exactly as typed:
+   from the checkout root. Use the line for the receiving host and replace
+   `<marker>` with the exact argument received in this turn. The leading
+   slash in Claude and the literal dollar sign and namespace in Codex are
+   part of the command checked against the dispatch record. Record the
+   absolute receiving checkout root before entering the artifact home.
+   Substitute that same path for `<receiving-checkout>` on every validation,
+   including the journal plan and apply after writing the receipt.
 
    ```powershell
-   & "<LLM_SHARED_DIR>\bin\resume_paused_validate.bat" --command '<complete typed command>' --host <claude or codex>
+   # Claude
+   & "<LLM_SHARED_DIR>\bin\resume_paused_validate.bat" --command '/resume-session --resume-paused <marker>' --host claude --project-root '<receiving-checkout>'
+
+   # Codex
+   & "<LLM_SHARED_DIR>\bin\resume_paused_validate.bat" --command '$llm-shared:resume-session --resume-paused <marker>' --host codex --project-root '<receiving-checkout>'
    ```
 
    Exit 0 with `valid` true lets the marked resume continue. Keep a Codex
@@ -151,7 +163,9 @@ Unmarked commands keep every consent rule above.
    A refusal stops before that write; a receipt already written stays as
    truthful evidence of consumption and is never undone.
 5. Write the schema 3 receipt with the marker's launch id, the receiving pane
-   and the assignment binding, which is the marker's last field.
+   and the assignment binding, which is the marker's last field. Use the
+   [pausing agent id table](pause-session.md#name-the-agent-that-writes-the-prompt)
+   for `Resumed by`: OpenAI Codex writes `chatgpt` and Claude Code writes `claude`.
 6. Continue a review role only through the
    [marked review role](review-resume.md#continue-a-marked-review-role) with
    the same marker; that claim records the marked binding.
