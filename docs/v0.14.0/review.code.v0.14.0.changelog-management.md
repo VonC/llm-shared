@@ -1942,3 +1942,1142 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-3 -->
+
+## Round 1 by requestor - Step 3
+
+- Recorded: 2026-12-07T09:35:52+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 3
+- Outcome: request
+
+### Review identity for step 3 changelog-management (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 3
+Review round: 1
+
+### Code review evidence for step 3 changelog-management (round 1)
+
+request_index_tree: 17625811a5c3fe1ad7b25a91005aefae29afd1ed
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): read changelog lines and fences
+group 1 path: tools/release_workflow/changelog/text.py
+group 2: feat(release): parse generated and curated headings
+group 2 path: tools/release_workflow/changelog/headings.py
+group 3: feat(release): model changelog files as byte spans
+group 3 path: tools/release_workflow/changelog/document.py
+group 3 path: tools/release_workflow/changelog/__init__.py
+group 4: test(release): cover the changelog document model
+group 4 path: tests/unit/tools/release_workflow/changelog_support.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_text/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_pbt.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_headings/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_pbt.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_document/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_preamble_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_pbt.py
+group 5: docs(changelog-management): record step 3 validation
+group 5 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_document/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_preamble_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_headings/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_text/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/document.py
+staged path: tools/release_workflow/changelog/headings.py
+staged path: tools/release_workflow/changelog/text.py
+```
+
+### Validation scope for step 3 changelog-management (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 3 changelog-management (round 1)
+
+Step 3 is fully implemented: every deliverable the plan lists for it is in
+the staged work, except the settings builders and planning factory of
+`changelog_support.py`, which Steps 7 and 10 add when they first use them; the
+validation plan's Step 3 section says so with its evidence.
+
+- Tests: `ghog day --full=speed --whole-suite`, the command
+  `pw scope day --full=speed` resolves for this effort, reports 8655 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`, ended 2026-12-07T09:33:50+01:00). Before it,
+  `ghog single` on the three new leaves and `test_changelog_settings` passed,
+  and the red run stopped at collection on the missing `changelog.text`
+  module (7 files).
+- Static checks: `ghog check` (ruff, pyright strict, ty, radon, vulture, the
+  big-file gate, the Markdown check and end-of-file) passes in that walk,
+  after the first walk's 9 ruff findings in the new tests were fixed
+  (keyword-only boolean parameters, a named status constant, import layout);
+  `markdown-check` and cSpell report nothing on the changed validation plan.
+- Coverage: 100 percent line coverage of `tools`, with no pragma added; the
+  three new test folders reach every line of `text.py`, `headings.py` and
+  `document.py`.
+- Architecture: the three modules take bytes and return bytes, values or
+  failures, with no file access, process or port. `text.py` and `headings.py`
+  import only the standard library; `document.py` adds `headings`, `text`,
+  `settings.ArchiveRange`, `sources.model.VersionToken` and `difflib`.
+- Performance: parsing is one split, one ending pass and one fence pass, the
+  heading grammar only on level-two lines and one slice per section; the
+  preambles are linear in their lines, the only sort orders the archives; the
+  arrangement is one pass and one join.
+- Feature integrity: no existing module changes besides the package
+  docstring; nothing calls the new modules before Step 4. Every level-two
+  heading of llm-shared's `CHANGELOG.md` (13) fits a released generated form.
+- Line counts: every file stays under 550 lines (`document.py` 374); the
+  estimates exceeded (`text.py` 186 against 170) are recorded as variance.
+
+### Implementation report for step 3 changelog-management (round 1)
+
+Step 3 adds the changelog document model: three pure modules of the
+`changelog` package that read, check and arrange changelog files as bytes, with
+no file access, no process and no port.
+
+- `tools/release_workflow/changelog/text.py` (new): `split_lines` cuts after
+  each line feed, so each line keeps its terminator and the lines join back to
+  the same bytes (a lone carriage return stays inside its line).
+  `line_ending(path, lines, expected=None)` returns the file's one ending,
+  `LineEnding.LF` or `LineEnding.CRLF`, and fails at the first line that ends
+  otherwise; given the root's ending, an archive that differs fails naming the
+  set's ending. A file without a terminated line takes the expected ending, or
+  LF. `FenceTracker(path, lines).inside(index)` follows CommonMark fences
+  (three or more backticks or tildes, at most three spaces of indent, closed
+  by the same character at least as long with only spaces or tabs after); a
+  backtick fence whose info string holds a backtick is an inline code span;
+  fence lines count as inside; a block open at the end fails naming its line
+  and the closing fence. `ChangelogError(message, *, exit_code=2)`,
+  `located(path, number, detail)`, `line_text` (strict UTF-8, failing with
+  the byte position) and `shown` (escaped text for messages).
+- `tools/release_workflow/changelog/headings.py` (new): `is_level_two` (at
+  most three spaces, `##`, then a space, a tab or the end of the line).
+  `parse_generated(line)` returns a `GeneratedHeading(kind, key, prefixed,
+  snapshot, title, hash, date)` for `## [vX.Y.Z] - YYYY-MM-DD - <title>`,
+  `## [vX.Y.Z] - <title>`, `## [vX.Y.Z-SNAPSHOT unreleased] <title>` and
+  `## [vX.Y.Z unreleased] <title>`, each also without `v`, the unreleased ones
+  optionally ending with a hyphen between spaces and a 40-character lowercase
+  hash; the title may be empty, its leading space then optional. Any other
+  heading raises
+  `HeadingError` listing the forms. `parse_curated(line)` returns a
+  `CuratedHeading(key)` for `## X.Y.Z`, `## vX.Y.Z`, `## [X.Y.Z]`,
+  `## [vX.Y.Z]` (spaces or tabs after `##`, free text after whitespace), a
+  `None` key when `looks_versioned` finds no `N.N.N` sequence, and refuses a
+  versioned-looking heading outside the four forms. Version numbers have no
+  leading zero. `SectionKind` has `released`, `unreleased`, `curated` and
+  `no version`.
+- `tools/release_workflow/changelog/document.py` (new):
+  `parse_generated_file(path, content, ending=None)` and
+  `parse_curated_file(path, content)` return a `ParsedFile(path, ending,
+  preamble, sections)`; each `Section(path, line, kind, key, span)` holds the
+  exact bytes from its heading to the next heading or the end, trailing blank
+  lines included, so the preamble and spans join back to the content. Fenced
+  headings are skipped; a refused or undecodable heading fails naming its file
+  and line. A curated file takes its first line's ending and may mix endings.
+  `root_preamble(header, archives, ending)` writes the header lines without
+  their trailing blank lines and one empty line, then, when an archive is
+  linked, `Older releases:`, an empty line, one link per archive, newest range
+  first, and an empty line;
+  `archive_preamble(archive, ending)` writes the title line, an empty line,
+  the `Newer releases:` link and an empty line. `check_root_preamble(parsed,
+  header)` reads that grammar and returns the linked ranges in file order, or
+  fails at the first line that differs with the found and expected text, the
+  ownership explanation and the expected header. `check_archive_preamble(
+  parsed, archive)` fails listing the lines to insert, remove or replace
+  (aligned by `difflib.SequenceMatcher`) and the two lines ready to type.
+  `arrange(preamble, sections, ending)` takes an ordered sequence of existing
+  `Section` spans and `Generated(content)` pieces: existing spans are copied
+  verbatim, and one without a final line ending that another piece must follow
+  fails naming its last line; generated pieces lose their trailing blank lines
+  and are followed by one empty line when another piece follows, their last
+  line terminated at the end of the file. `same_as_generated(span, content)`
+  compares both without trailing blank lines.
+- `tools/release_workflow/changelog/__init__.py`: docstring names the three
+  modules; still no import at load time.
+- Tests: `changelog_support.py` (LF or CRLF encoding, llm-shared-shaped
+  sections, root and archive builders); `test_changelog_text/`,
+  `test_changelog_headings/` and `test_changelog_document/`, each with
+  example tests and Hypothesis properties.
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 3
+  recorded as implemented, with line counts, evidence and checks.
+
+Recorded choices beside the plan's text: `arrange` takes one ordered sequence
+of `Section` and `Generated` pieces and the set's ending instead of the plan's
+`arrange(preamble, sections, generated)`, because a first render and a
+revision place generated material anywhere in a file and the separator needs
+the ending; `GeneratedHeading` adds `date`; `SectionKind` has four members,
+`curated` covering a curated heading that names a version (released or not is
+decided from the history in Step 4); `parse_generated_file` takes the root's
+ending for an archive; `check_root_preamble` returns the links it read, for
+the archive checks of later steps. The settings builders and the planning
+factory the plan places in `changelog_support.py` come with Steps 7 and 10,
+which first use them.
+
+Writer notes: `.reviews/a.changelog-management.step3.journal.md` and
+`.reviews/a.changelog-management.step3.handoff.md`.
+
+### Change summary for step 3 changelog-management (round 1)
+
+Staged paths (16), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `feat(release): read changelog lines and fences`:
+   `tools/release_workflow/changelog/text.py`
+2. `feat(release): parse generated and curated headings`:
+   `tools/release_workflow/changelog/headings.py`
+3. `feat(release): model changelog files as byte spans`:
+   `tools/release_workflow/changelog/document.py`,
+   `tools/release_workflow/changelog/__init__.py`
+4. `test(release): cover the changelog document model`:
+   `tests/unit/tools/release_workflow/changelog_support.py`,
+   `tests/unit/tools/release_workflow/test_changelog_text/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_pbt.py`,
+   `tests/unit/tools/release_workflow/test_changelog_headings/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_pbt.py`,
+   `tests/unit/tools/release_workflow/test_changelog_document/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_preamble_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_pbt.py`
+5. `docs(changelog-management): record step 3 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Each feature commit imports only the modules of earlier groups, so every
+commit imports cleanly. `commit-plan-check.bat --format json` reports the plan
+ready (exit 0).
+
+### Writer response for step 3 changelog-management (round 1)
+
+Writer response:
+
+First round of this exchange: no earlier feedback to accept or dispute.
+
+### Reviewer focus for step 3 changelog-management (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-3-round-1 -->
+
+## Round 1 by reviewer - Step 3
+
+- Recorded: 2026-12-07T09:41:49+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 3
+- Outcome: answer
+
+### Assessed index identity for step 3 changelog-management (exchange 1) (round 1)
+
+Baseline index tree: 17625811a5c3fe1ad7b25a91005aefae29afd1ed
+
+Assessed index tree: db329660f902d8459f3501e6e8b36ab63075ccab
+
+### Implementation check for step 3 changelog-management (exchange 1) (round 1)
+
+Result:
+
+No. Step 3 has NOT been fully implemented.
+
+The byte spans, fence handling and separation of parsing from I/O match the plan. Four gaps remain in the document and heading grammars.
+
+Validation plan effects:
+
+Updated the step 3 assessment, missing work, performance and unit coverage sections. The attributable metadata patch is staged. Markdownlint completed with zero findings.
+
+### Pre-repair mandatory checks and coverage for step 3 changelog-management (exchange 1) (round 1)
+
+The requestor recorded 8,655 passing tests, 100% measured line coverage of `tools` and a successful whole-suite speed walk. Reviewer assessment used the staged code and its tests. The archive ordering test explicitly accepts the reverse of the specified order.
+
+### Resolved validation set and sources for step 3 changelog-management (exchange 1) (round 1)
+
+`ghog day --full=speed --whole-suite` (project). The bound scope is the whole suite.
+
+### Resolver drift and direction for step 3 changelog-management (exchange 1) (round 1)
+
+The current resolver returned the same command and source as the request.
+
+### Repository state around validation for step 3 changelog-management (exchange 1) (round 1)
+
+The received index matched the request tree. The umbrella digest matched before and after the review. The only difference across the validation paths was the attributable step 3 validation-plan edit.
+
+### Repair inventory for step 3 changelog-management (exchange 1) (round 1)
+
+Repairs made:
+
+- Review metadata only. Updated the step 3 validation verdict and missing-work list.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+### Commit plan assessment for step 3 changelog-management (exchange 1) (round 1)
+
+Independent checker exited 0 with state `valid`, ready true and zero diagnostics. The 16 staged paths were grouped in dependency order.
+
+- `feat(release): read changelog lines and fences` covers `tools/release_workflow/changelog/text.py`.
+- `feat(release): parse generated and curated headings` covers `tools/release_workflow/changelog/headings.py`.
+- `feat(release): model changelog files as byte spans` covers `tools/release_workflow/changelog/document.py`, `tools/release_workflow/changelog/__init__.py`.
+- `test(release): cover the changelog document model` covers `tests/unit/tools/release_workflow/changelog_support.py`, `tests/unit/tools/release_workflow/test_changelog_text/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_pbt.py`, `tests/unit/tools/release_workflow/test_changelog_headings/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_pbt.py`, `tests/unit/tools/release_workflow/test_changelog_document/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_preamble_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_pbt.py`.
+- `docs(changelog-management): record step 3 validation` covers `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`.
+
+Refresh the validation group's body after rework so it reflects the verified verdict.
+
+### Findings and boundaries for step 3 changelog-management (exchange 1) (round 1)
+
+Unresolved findings:
+
+- Make `check_root_preamble` reject an archive link that breaks newest-first order, name the offending line and preserve the file. Replace the test that accepts oldest-first links with a rejection test and retain the valid two-range round trip.
+- In `parse_generated`, recognize A through F as hexadecimal digits in the 40-character suffix of an unreleased heading. Test a mixed-case suffix and check both the title and hash fields.
+- Handle version components that exceed the interpreter's decimal conversion limit in both heading grammars and archive links. Exercise each document entry point and assert a `ChangelogError` with status 2, the file and the line.
+- Keep `looks_versioned` linear in the length of a curated heading. Its unanchored digit pattern retries from every digit of a run when the triple is absent. Cover a long non-version number and a version appearing later in the same heading.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 3 changelog-management (exchange 1) (round 1)
+
+Address the four items recorded under missing work for step 3, add the regression cases, and rerun the resolved project validation before publishing a replacement request.
+
+### Decision rationale for step 3 changelog-management (exchange 1) (round 1)
+
+Identity and staged attribution passed. The commit plan passed its mechanical check. The implementation and behavioral tests leave four unresolved findings, so the disposition is changes-requested.
+
+### Final reviewer decision for step 3 changelog-management (exchange 1) (round 1)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-3-round-1 -->
+
+## Round 2 by requestor - Step 3
+
+- Recorded: 2026-12-07T10:08:04+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 3
+- Outcome: request
+
+### Review identity for step 3 changelog-management (round 2)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 3
+Review round: 2
+
+### Code review evidence for step 3 changelog-management (round 2)
+
+request_index_tree: 8cc603cdeb52bf6858852279abbef93da4b57acb
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): read changelog lines and fences
+group 1 path: tools/release_workflow/changelog/text.py
+group 2: feat(release): parse generated and curated headings
+group 2 path: tools/release_workflow/changelog/headings.py
+group 3: feat(release): model changelog files as byte spans
+group 3 path: tools/release_workflow/changelog/document.py
+group 3 path: tools/release_workflow/changelog/__init__.py
+group 4: test(release): cover the changelog document model
+group 4 path: tests/unit/tools/release_workflow/changelog_support.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_text/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_pbt.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_headings/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_pbt.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_document/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_preamble_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_pbt.py
+group 5: docs(changelog-management): record step 3 validation
+group 5 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_document/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_preamble_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_headings/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_text/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/document.py
+staged path: tools/release_workflow/changelog/headings.py
+staged path: tools/release_workflow/changelog/text.py
+```
+
+### Validation scope for step 3 changelog-management (round 2)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 3 changelog-management (round 2)
+
+Step 3 is fully implemented: every deliverable the plan lists for it is in
+the staged work, except the settings builders and planning factory of
+`changelog_support.py`, which Steps 7 and 10 add when they first use them.
+The four round 1 findings are repaired with regression tests, and the
+validation plan's Step 3 section says "Yes" with the repairs recorded.
+
+- Tests: `ghog day --full=speed --whole-suite`, the command
+  `pw scope day --full=speed` resolves for this effort, reports 8676 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`, ended 2026-12-07T10:06:39+01:00). Before it,
+  `ghog single` on the three changelog leaves passed 193 tests. One earlier
+  walk stopped on `test_changelog_settings_pbt.py::test_any_overlap_is_refused`
+  (Step 1, unchanged) at 0.109 s of CPU against 0.100 s under full-suite
+  load, one 15.6 ms Windows clock tick over; groundhog's printed restart
+  passed it in focus, and the walk it then printed is the green one above,
+  with no exclusion added.
+- Static checks: `ghog check` (ruff, pyright strict, ty, radon, vulture, the
+  big-file gate, the Markdown check and end-of-file) passes; the first walk
+  after the repairs had two findings, fixed: the `version_number` message is
+  assigned before raising (ruff EM102, TRY003), and `digit_limit` returns
+  `Generator[str]` (pyright reports `contextmanager` over an `Iterator`
+  return as deprecated). `markdown-check` and cSpell report nothing on the
+  changed validation plan.
+- Coverage: 100 percent line coverage of `tools`, with no pragma added; the
+  new `version_number` refusal and `_link_at` order and number branches are
+  reached by the new tests.
+- Architecture: unchanged; `headings.py` adds the standard library's `sys`
+  to name the digit limit. The three modules stay pure, bytes in and bytes
+  or values out.
+- Performance: `looks_versioned` is now linear (no retry from inside a digit
+  run, no digit given back); the link order check compares each link with
+  the one above it only. The only sort is the declared archives' newest-first
+  order in `root_preamble`, which the plan allows.
+- Feature integrity: no existing module changes besides the package
+  docstring; nothing calls the new modules before Step 4. Every level-two
+  heading of llm-shared's `CHANGELOG.md` (13) still fits a released form.
+- Line counts: every file stays under 550 lines (`document.py` 392); the
+  estimates exceeded (`text.py` 186 against 170,
+  `test_changelog_preamble_tdd.py` 226 against 220) are recorded as variance.
+
+### Implementation report for step 3 changelog-management (round 2)
+
+Step 3 adds the changelog document model: three pure modules of the
+`changelog` package that read, check and arrange changelog files as bytes, with
+no file access, no process and no port.
+
+- `tools/release_workflow/changelog/text.py` (new): `split_lines` cuts after
+  each line feed, so each line keeps its terminator and the lines join back to
+  the same bytes (a lone carriage return stays inside its line).
+  `line_ending(path, lines, expected=None)` returns the file's one ending,
+  `LineEnding.LF` or `LineEnding.CRLF`, and fails at the first line that ends
+  otherwise; given the root's ending, an archive that differs fails naming the
+  set's ending. A file without a terminated line takes the expected ending, or
+  LF. `FenceTracker(path, lines).inside(index)` follows CommonMark fences
+  (three or more backticks or tildes, at most three spaces of indent, closed
+  by the same character at least as long with only spaces or tabs after); a
+  backtick fence whose info string holds a backtick is an inline code span;
+  fence lines count as inside; a block open at the end fails naming its line
+  and the closing fence. `ChangelogError(message, *, exit_code=2)`,
+  `located(path, number, detail)`, `line_text` (strict UTF-8, failing with
+  the byte position) and `shown` (escaped text for messages).
+- `tools/release_workflow/changelog/headings.py` (new): `is_level_two` (at
+  most three spaces, `##`, then a space, a tab or the end of the line).
+  `parse_generated(line)` returns a `GeneratedHeading(kind, key, prefixed,
+  snapshot, title, hash, date)` for `## [vX.Y.Z] - YYYY-MM-DD - <title>`,
+  `## [vX.Y.Z] - <title>`, `## [vX.Y.Z-SNAPSHOT unreleased] <title>` and
+  `## [vX.Y.Z unreleased] <title>`, each also without `v`, the unreleased ones
+  optionally ending with a hyphen between spaces and a 40-character
+  hexadecimal hash, letters in either case; the title may be empty, its
+  leading space then optional. Any other heading raises `HeadingError`
+  listing the forms. `parse_curated(line)` returns a `CuratedHeading(key)`
+  for `## X.Y.Z`, `## vX.Y.Z`, `## [X.Y.Z]`, `## [vX.Y.Z]` (spaces or tabs
+  after `##`, free text after whitespace), a `None` key when
+  `looks_versioned` finds no `N.N.N` sequence, and refuses a versioned-looking
+  heading outside the four forms. `looks_versioned` searches
+  `(?<![0-9])[0-9]++\.[0-9]++\.[0-9]`: it starts only where a digit run starts
+  and never gives digits back, so it is linear in the heading. Version
+  numbers have no leading zero; `version_number(digits)` reads each of them
+  and refuses one with more digits than `sys.get_int_max_str_digits()` with a
+  `HeadingError` instead of the interpreter's `ValueError`. `SectionKind` has
+  `released`, `unreleased`, `curated` and `no version`.
+- `tools/release_workflow/changelog/document.py` (new):
+  `parse_generated_file(path, content, ending=None)` and
+  `parse_curated_file(path, content)` return a `ParsedFile(path, ending,
+  preamble, sections)`; each `Section(path, line, kind, key, span)` holds the
+  exact bytes from its heading to the next heading or the end, trailing blank
+  lines included, so the preamble and spans join back to the content. Fenced
+  headings are skipped; a refused or undecodable heading fails naming its file
+  and line. A curated file takes its first line's ending and may mix endings.
+  `root_preamble(header, archives, ending)` writes the header lines without
+  their trailing blank lines and one empty line, then, when an archive is
+  linked, `Older releases:`, an empty line, one link per archive, newest range
+  first, and an empty line;
+  `archive_preamble(archive, ending)` writes the title line, an empty line,
+  the `Newer releases:` link and an empty line. `check_root_preamble(parsed,
+  header)` reads that grammar and returns the linked ranges in file order, or
+  fails at the first line that differs with the found and expected text, the
+  ownership explanation and the expected header. Each link must name a range
+  wholly older than the link above it (its last version below the other's
+  first), so an oldest-first, repeated or overlapping link fails at its line,
+  expecting `a link to a range older than vA.B.C to vD.E.F, the one above it,
+  since the links go newest range first`; a link whose version number is too
+  long to read fails at its line too. `check_archive_preamble(
+  parsed, archive)` fails listing the lines to insert, remove or replace
+  (aligned by `difflib.SequenceMatcher`) and the two lines ready to type.
+  `arrange(preamble, sections, ending)` takes an ordered sequence of existing
+  `Section` spans and `Generated(content)` pieces: existing spans are copied
+  verbatim, and one without a final line ending that another piece must follow
+  fails naming its last line; generated pieces lose their trailing blank lines
+  and are followed by one empty line when another piece follows, their last
+  line terminated at the end of the file. `same_as_generated(span, content)`
+  compares both without trailing blank lines.
+- `tools/release_workflow/changelog/__init__.py`: docstring names the three
+  modules; still no import at load time.
+- Tests: `changelog_support.py` (LF or CRLF encoding, llm-shared-shaped
+  sections, root and archive builders, and `digit_limit`, which pins the
+  integer digit limit to 640 and restores it); `test_changelog_text/`,
+  `test_changelog_headings/` and `test_changelog_document/`, each with
+  example tests and Hypothesis properties.
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 3
+  recorded as implemented, with the round 1 repairs, line counts, evidence
+  and checks.
+
+Round 1 repairs, one per finding:
+
+1. Newest-first links: `_link_at` checks each link against the one above
+   it. The test that accepted oldest-first links now reads `[_NEW, _OLD]`;
+   the refusal table adds oldest-first, repeated, overlapping
+   (`v0.9.0 to v0.10.0` under `v0.10.0 to v0.13.9`) and a third link out of
+   order, each naming its line; the two-range round trip through
+   `root_preamble` is kept.
+2. Hash letters: `[0-9a-fA-F]{40}`; a mixed-case and an upper-case example
+   check both `title` and `hash`, and the hash property draws upper-case
+   letters too. Before, a mixed-case suffix was read as part of the title.
+3. Too-long numbers: `version_number` replaces every `int` of the two
+   grammars and of the link versions. Under a 640-digit limit, a 641-digit
+   number is refused in four heading forms (`HeadingError`, status 2), through
+   `parse_generated_file` and `parse_curated_file` (file and line 3), and in a
+   link through `check_root_preamble` (file and line 9, the whole message
+   compared).
+4. Linear scan: the pattern above; `looks_versioned` and `parse_curated` run
+   on 20,000-digit runs, with and without a later `1.2.3`, inside the per-test
+   time budget. The round 1 pattern took 0.375 s of CPU on one such run.
+
+Recorded choices beside the plan's text: `arrange` takes one ordered sequence
+of `Section` and `Generated` pieces and the set's ending instead of the plan's
+`arrange(preamble, sections, generated)`, because a first render and a
+revision place generated material anywhere in a file and the separator needs
+the ending; `GeneratedHeading` adds `date`; `SectionKind` has four members,
+`curated` covering a curated heading that names a version (released or not is
+decided from the history in Step 4); `parse_generated_file` takes the root's
+ending for an archive; `check_root_preamble` returns the links it read, for
+the archive checks of later steps. The settings builders and the planning
+factory the plan places in `changelog_support.py` come with Steps 7 and 10,
+which first use them.
+
+Writer notes: `.reviews/a.changelog-management.step3.journal.md` and
+`.reviews/a.changelog-management.step3.handoff.md`.
+
+### Change summary for step 3 changelog-management (round 2)
+
+Staged paths (16), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `feat(release): read changelog lines and fences`:
+   `tools/release_workflow/changelog/text.py`
+2. `feat(release): parse generated and curated headings`:
+   `tools/release_workflow/changelog/headings.py`
+3. `feat(release): model changelog files as byte spans`:
+   `tools/release_workflow/changelog/document.py`,
+   `tools/release_workflow/changelog/__init__.py`
+4. `test(release): cover the changelog document model`:
+   `tests/unit/tools/release_workflow/changelog_support.py`,
+   `tests/unit/tools/release_workflow/test_changelog_text/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_pbt.py`,
+   `tests/unit/tools/release_workflow/test_changelog_headings/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_pbt.py`,
+   `tests/unit/tools/release_workflow/test_changelog_document/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_preamble_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_pbt.py`
+5. `docs(changelog-management): record step 3 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Each feature commit imports only the modules of earlier groups, so every
+commit imports cleanly. The membership and order are unchanged since round 1;
+the bodies of groups 2 to 5 now describe the repaired behavior (hash letters
+in either case, `version_number`, the linear scan, newest-first links,
+`digit_limit`, and the round 1 repairs in the validation record).
+`commit-plan-check.bat --format json` reports the plan ready (exit 0).
+
+### Writer response for step 3 changelog-management (round 2)
+
+Writer response:
+
+All four round 1 findings are accepted and repaired, after checking them
+against the design: its root preamble grammar puts the link block "newest
+range first", and its unreleased heading form ends with a "40-character
+hexadecimal hash", which does not restrict the letters to lower case.
+
+- Newest-first links: accepted. A link must name a range wholly older than
+  the one above it, so a repeated or overlapping link is refused as well as
+  an oldest-first one.
+- Upper-case hash letters: accepted. A mixed-case suffix used to be read as
+  part of the title with no hash.
+- Version numbers past the interpreter's digit limit: accepted, in both
+  grammars and in the link versions, each located by the document entry
+  points. The tests pin the limit to 640 and restore it, so they hold
+  whatever `PYTHONINTMAXSTRDIGITS` says.
+- Linear `looks_versioned`: accepted.
+
+The reviewer's staged validation-plan edit set the Step 3 verdict to "No"
+with a missing-work list. After the repairs the writer's implementation
+check sets it back to "Yes. Step 3 has been fully implemented.", records
+the four repairs under "Code review round 1 repairs" in place of the
+missing-work list, and updates the performance and coverage verdicts. This
+follows the repairs; it does not dispute the findings.
+
+Outside this step: the same unbounded `int` conversion of a version number
+remains in modules committed before Step 3 (`changelog/settings.py`,
+`sources/model.py`, `tags.py`). They are left unchanged here and reported to
+the human, since the review bound Step 3's modules.
+
+### Reviewer focus for step 3 changelog-management (round 2)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-3-round-2 -->
+
+## Round 2 by reviewer - Step 3
+
+- Recorded: 2026-12-07T10:13:07+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 3
+- Outcome: answer
+
+### Assessed index identity for step 3 changelog-management (exchange 1) (round 2)
+
+Baseline index tree: 8cc603cdeb52bf6858852279abbef93da4b57acb
+
+Assessed index tree: ebe66bc46d75fbdece918fdcb8fe3e8c560a3cfd
+
+### Implementation check for step 3 changelog-management (exchange 1) (round 2)
+
+Result:
+
+No. Step 3 has NOT been fully implemented.
+
+The round 2 changes fix newest-first ordering across archive links, mixed-case hexadecimal hashes, oversized version diagnostics and repeated scanning of curated headings. Each fix has regression coverage. The parser still accepts a reversed range within an individual link.
+
+Validation plan effects:
+
+Updated the step 3 verdict and missing-work section. Markdownlint completed with zero findings.
+
+### Pre-repair mandatory checks and coverage for step 3 changelog-management (exchange 1) (round 2)
+
+The requestor reports 8,676 passing tests and 100% measured line coverage of `tools` in the whole-suite speed walk, with zero exclusions or duration outliers. The staged tests cover ordering between links. They leave reversed endpoints within one link untested.
+
+### Resolved validation set and sources for step 3 changelog-management (exchange 1) (round 2)
+
+`ghog day --full=speed --whole-suite` (project). The bound test scope is the whole suite.
+
+### Resolver drift and direction for step 3 changelog-management (exchange 1) (round 2)
+
+The current resolver returned the submitted command and project source.
+
+### Repository state around validation for step 3 changelog-management (exchange 1) (round 2)
+
+The received index matched the request tree. The umbrella digest matched before and after assessment. The step 3 validation edit was the sole difference across the captured paths.
+
+### Repair inventory for step 3 changelog-management (exchange 1) (round 2)
+
+Repairs made:
+
+- Review metadata only. Recorded the step 3 verdict and the outstanding archive-range check.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+### Commit plan assessment for step 3 changelog-management (exchange 1) (round 2)
+
+The independent checker exited 0 with state `valid`, ready true, 16 staged paths and zero diagnostics. The five groups follow dependency order.
+
+- `feat(release): read changelog lines and fences` covers `tools/release_workflow/changelog/text.py`.
+- `feat(release): parse generated and curated headings` covers `tools/release_workflow/changelog/headings.py`.
+- `feat(release): model changelog files as byte spans` covers `tools/release_workflow/changelog/document.py`, `tools/release_workflow/changelog/__init__.py`.
+- `test(release): cover the changelog document model` covers `tests/unit/tools/release_workflow/changelog_support.py`, `tests/unit/tools/release_workflow/test_changelog_text/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_pbt.py`, `tests/unit/tools/release_workflow/test_changelog_headings/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_pbt.py`, `tests/unit/tools/release_workflow/test_changelog_document/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_preamble_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_pbt.py`.
+- `docs(changelog-management): record step 3 validation` covers `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`.
+
+Refresh the validation group's body after rework to reflect the verified verdict.
+
+### Findings and boundaries for step 3 changelog-management (exchange 1) (round 2)
+
+Unresolved findings:
+
+- Reject a link whose first version exceeds its last before comparing it with the preceding archive. A root containing only `v2.0.0 to v1.0.0`, with the same endpoints in the filename, currently passes `check_root_preamble`. As a later link, its low end version can also make it pass the adjacent-link check. Add tests for first and later positions that assert status 2 and the offending line, and keep a single-version range valid.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 3 changelog-management (exchange 1) (round 2)
+
+Check the endpoints in `_link_at` before comparing neighboring links. Cover rejection in both positions and acceptance of equal endpoints, update the step 3 validation evidence, and run the resolved whole-suite speed walk.
+
+### Decision rationale for step 3 changelog-management (exchange 1) (round 2)
+
+Identity, staged attribution and the mechanical commit plan passed. The submitted validation passed, but the uncovered reversed-range case leaves the completeness and findings checks open. Changes are requested.
+
+### Final reviewer decision for step 3 changelog-management (exchange 1) (round 2)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-3-round-2 -->
+
+## Round 3 by requestor - Step 3
+
+- Recorded: 2026-12-07T10:28:22+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 3
+- Outcome: request
+
+### Review identity for step 3 changelog-management (round 3)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 3
+Review round: 3
+
+### Code review evidence for step 3 changelog-management (round 3)
+
+request_index_tree: 39280cbda75c8bed79cc757f240b3f744e344c86
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): read changelog lines and fences
+group 1 path: tools/release_workflow/changelog/text.py
+group 2: feat(release): parse generated and curated headings
+group 2 path: tools/release_workflow/changelog/headings.py
+group 3: feat(release): model changelog files as byte spans
+group 3 path: tools/release_workflow/changelog/document.py
+group 3 path: tools/release_workflow/changelog/__init__.py
+group 4: test(release): cover the changelog document model
+group 4 path: tests/unit/tools/release_workflow/changelog_support.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_text/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_pbt.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_headings/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_pbt.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_document/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_preamble_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_pbt.py
+group 5: docs(changelog-management): record step 3 validation
+group 5 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_document/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_preamble_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_headings/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_text/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/document.py
+staged path: tools/release_workflow/changelog/headings.py
+staged path: tools/release_workflow/changelog/text.py
+```
+
+### Validation scope for step 3 changelog-management (round 3)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 3 changelog-management (round 3)
+
+Step 3 is fully implemented: every deliverable the plan lists for it is in
+the staged work, except the settings builders and planning factory of
+`changelog_support.py`, which Steps 7 and 10 add when they first use them.
+The round 1 findings and the round 2 finding are repaired with regression
+tests, and the validation plan's Step 3 section says "Yes" with both rounds'
+repairs recorded.
+
+- Tests: `ghog day --full=speed --whole-suite`, the command
+  `pw scope day --full=speed` resolves for this effort, reports 8680 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`, ended 2026-12-07T10:27:27+01:00). Before it,
+  `ghog single` on `test_changelog_document/` passed 74 tests. One earlier
+  walk stopped on two tests outside Step 3 over the 0.100 s lifecycle CPU
+  budget after a walk in which each had used up its band allowance:
+  `test_release_history_tdd.py::test_every_linear_selector_fixture_agrees_with_select_range[99-declared24]`
+  (Step 1, 0.125 s, 0.109 s in focus) and
+  `test_audit_declarations_tdd.py::test_malformed_test_permission_prevents_setup`
+  (0.141 s). Groundhog's printed restart passed both in focus on its second
+  run, and the walk it then printed is the green one above, with no exclusion
+  added. The Step 1 selector fixture runs at or just over the budget in every
+  walk; it is reported to the human, not changed here.
+- Static checks: `ghog check` (ruff, pyright strict, ty, radon, vulture, the
+  big-file gate, the Markdown check and end-of-file) passes in that walk;
+  `markdown-check` and cSpell report nothing on the changed validation plan.
+- Coverage: 100 percent line coverage of `tools`, with no pragma added; the
+  new backwards-link branch of `_link_at` is reached by its two refusal
+  cases.
+- Architecture: unchanged by round 2; the check reuses the settings' rule
+  that a range's first version is not higher than its last.
+- Performance: one key comparison per link; the link block stays linear in
+  its lines.
+- Feature integrity: no existing module changes besides the package
+  docstring; nothing calls the new modules before Step 4.
+- Line counts: every file stays under 550 lines (`document.py` 396); the
+  estimates exceeded (`text.py` 186 against 170,
+  `test_changelog_preamble_tdd.py` 241 against 220) are recorded as variance.
+
+### Implementation report for step 3 changelog-management (round 3)
+
+Step 3 adds the changelog document model: three pure modules of the
+`changelog` package that read, check and arrange changelog files as bytes, with
+no file access, no process and no port.
+
+- `tools/release_workflow/changelog/text.py` (new): `split_lines` cuts after
+  each line feed, so each line keeps its terminator and the lines join back to
+  the same bytes (a lone carriage return stays inside its line).
+  `line_ending(path, lines, expected=None)` returns the file's one ending,
+  `LineEnding.LF` or `LineEnding.CRLF`, and fails at the first line that ends
+  otherwise; given the root's ending, an archive that differs fails naming the
+  set's ending. A file without a terminated line takes the expected ending, or
+  LF. `FenceTracker(path, lines).inside(index)` follows CommonMark fences
+  (three or more backticks or tildes, at most three spaces of indent, closed
+  by the same character at least as long with only spaces or tabs after); a
+  backtick fence whose info string holds a backtick is an inline code span;
+  fence lines count as inside; a block open at the end fails naming its line
+  and the closing fence. `ChangelogError(message, *, exit_code=2)`,
+  `located(path, number, detail)`, `line_text` (strict UTF-8, failing with
+  the byte position) and `shown` (escaped text for messages).
+- `tools/release_workflow/changelog/headings.py` (new): `is_level_two` (at
+  most three spaces, `##`, then a space, a tab or the end of the line).
+  `parse_generated(line)` returns a `GeneratedHeading(kind, key, prefixed,
+  snapshot, title, hash, date)` for `## [vX.Y.Z] - YYYY-MM-DD - <title>`,
+  `## [vX.Y.Z] - <title>`, `## [vX.Y.Z-SNAPSHOT unreleased] <title>` and
+  `## [vX.Y.Z unreleased] <title>`, each also without `v`, the unreleased ones
+  optionally ending with a hyphen between spaces and a 40-character
+  hexadecimal hash, letters in either case; the title may be empty, its
+  leading space then optional. Any other heading raises `HeadingError`
+  listing the forms. `parse_curated(line)` returns a `CuratedHeading(key)`
+  for `## X.Y.Z`, `## vX.Y.Z`, `## [X.Y.Z]`, `## [vX.Y.Z]` (spaces or tabs
+  after `##`, free text after whitespace), a `None` key when
+  `looks_versioned` finds no `N.N.N` sequence, and refuses a versioned-looking
+  heading outside the four forms. `looks_versioned` searches
+  `(?<![0-9])[0-9]++\.[0-9]++\.[0-9]`: it starts only where a digit run starts
+  and never gives digits back, so it is linear in the heading. Version
+  numbers have no leading zero; `version_number(digits)` reads each of them
+  and refuses one with more digits than `sys.get_int_max_str_digits()` with a
+  `HeadingError` instead of the interpreter's `ValueError`. `SectionKind` has
+  `released`, `unreleased`, `curated` and `no version`.
+- `tools/release_workflow/changelog/document.py` (new):
+  `parse_generated_file(path, content, ending=None)` and
+  `parse_curated_file(path, content)` return a `ParsedFile(path, ending,
+  preamble, sections)`; each `Section(path, line, kind, key, span)` holds the
+  exact bytes from its heading to the next heading or the end, trailing blank
+  lines included, so the preamble and spans join back to the content. Fenced
+  headings are skipped; a refused or undecodable heading fails naming its file
+  and line. A curated file takes its first line's ending and may mix endings.
+  `root_preamble(header, archives, ending)` writes the header lines without
+  their trailing blank lines and one empty line, then, when an archive is
+  linked, `Older releases:`, an empty line, one link per archive, newest range
+  first, and an empty line;
+  `archive_preamble(archive, ending)` writes the title line, an empty line,
+  the `Newer releases:` link and an empty line. `check_root_preamble(parsed,
+  header)` reads that grammar and returns the linked ranges in file order, or
+  fails at the first line that differs with the found and expected text, the
+  ownership explanation and the expected header. Each link must name a
+  forward range (first version not higher than last, a one-version range
+  included), checked first, then a range wholly older than the link above it
+  (its last version below the other's first), so a backwards link fails at
+  its line expecting `a link to a range whose first version is not higher
+  than its last, as a declared archive range`, and an oldest-first, repeated
+  or overlapping link fails at its line,
+  expecting `a link to a range older than vA.B.C to vD.E.F, the one above it,
+  since the links go newest range first`; a link whose version number is too
+  long to read fails at its line too. `check_archive_preamble(
+  parsed, archive)` fails listing the lines to insert, remove or replace
+  (aligned by `difflib.SequenceMatcher`) and the two lines ready to type.
+  `arrange(preamble, sections, ending)` takes an ordered sequence of existing
+  `Section` spans and `Generated(content)` pieces: existing spans are copied
+  verbatim, and one without a final line ending that another piece must follow
+  fails naming its last line; generated pieces lose their trailing blank lines
+  and are followed by one empty line when another piece follows, their last
+  line terminated at the end of the file. `same_as_generated(span, content)`
+  compares both without trailing blank lines.
+- `tools/release_workflow/changelog/__init__.py`: docstring names the three
+  modules; still no import at load time.
+- Tests: `changelog_support.py` (LF or CRLF encoding, llm-shared-shaped
+  sections, root and archive builders, and `digit_limit`, which pins the
+  integer digit limit to 640 and restores it); `test_changelog_text/`,
+  `test_changelog_headings/` and `test_changelog_document/`, each with
+  example tests and Hypothesis properties.
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 3
+  recorded as implemented, with the round 1 and 2 repairs, line counts,
+  evidence and checks.
+
+Round 2 repair: reading an existing root skipped the settings check that a
+range's `from` is not higher than its `to`, so a link
+`- [v2.0.0 to v1.0.0](docs/CHANGELOG.v2.0.0-v1.0.0.md)` passed, and a later
+backwards link could pass the order check through its low end. `_link_at` now
+refuses a backwards link before comparing it with the link above it. The
+refusal table adds `v2.0.0 to v1.0.0` as the only link (line 9) and
+`v0.9.9 to v0.1.0` under `v0.10.0 to v0.13.9` (line 10), each with status 2;
+`test_a_one_version_range_is_a_valid_link` reads `v0.9.9 to v0.9.9` alone and
+below `v0.10.0 to v0.13.9`.
+
+Round 1 repairs, one per finding:
+
+1. Newest-first links: `_link_at` checks each link against the one above
+   it. The test that accepted oldest-first links now reads `[_NEW, _OLD]`;
+   the refusal table adds oldest-first, repeated, overlapping
+   (`v0.9.0 to v0.10.0` under `v0.10.0 to v0.13.9`) and a third link out of
+   order, each naming its line; the two-range round trip through
+   `root_preamble` is kept.
+2. Hash letters: `[0-9a-fA-F]{40}`; a mixed-case and an upper-case example
+   check both `title` and `hash`, and the hash property draws upper-case
+   letters too. Before, a mixed-case suffix was read as part of the title.
+3. Too-long numbers: `version_number` replaces every `int` of the two
+   grammars and of the link versions. Under a 640-digit limit, a 641-digit
+   number is refused in four heading forms (`HeadingError`, status 2), through
+   `parse_generated_file` and `parse_curated_file` (file and line 3), and in a
+   link through `check_root_preamble` (file and line 9, the whole message
+   compared).
+4. Linear scan: the pattern above; `looks_versioned` and `parse_curated` run
+   on 20,000-digit runs, with and without a later `1.2.3`, inside the per-test
+   time budget. The round 1 pattern took 0.375 s of CPU on one such run.
+
+Recorded choices beside the plan's text: `arrange` takes one ordered sequence
+of `Section` and `Generated` pieces and the set's ending instead of the plan's
+`arrange(preamble, sections, generated)`, because a first render and a
+revision place generated material anywhere in a file and the separator needs
+the ending; `GeneratedHeading` adds `date`; `SectionKind` has four members,
+`curated` covering a curated heading that names a version (released or not is
+decided from the history in Step 4); `parse_generated_file` takes the root's
+ending for an archive; `check_root_preamble` returns the links it read, for
+the archive checks of later steps. The settings builders and the planning
+factory the plan places in `changelog_support.py` come with Steps 7 and 10,
+which first use them.
+
+Writer notes: `.reviews/a.changelog-management.step3.journal.md` and
+`.reviews/a.changelog-management.step3.handoff.md`.
+
+### Change summary for step 3 changelog-management (round 3)
+
+Staged paths (16), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `feat(release): read changelog lines and fences`:
+   `tools/release_workflow/changelog/text.py`
+2. `feat(release): parse generated and curated headings`:
+   `tools/release_workflow/changelog/headings.py`
+3. `feat(release): model changelog files as byte spans`:
+   `tools/release_workflow/changelog/document.py`,
+   `tools/release_workflow/changelog/__init__.py`
+4. `test(release): cover the changelog document model`:
+   `tests/unit/tools/release_workflow/changelog_support.py`,
+   `tests/unit/tools/release_workflow/test_changelog_text/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_pbt.py`,
+   `tests/unit/tools/release_workflow/test_changelog_headings/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_pbt.py`,
+   `tests/unit/tools/release_workflow/test_changelog_document/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_preamble_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_pbt.py`
+5. `docs(changelog-management): record step 3 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Each feature commit imports only the modules of earlier groups, so every
+commit imports cleanly. The membership and order are unchanged since round 1;
+the bodies of groups 2 to 5 describe the repaired behavior (hash letters in
+either case, `version_number`, the linear scan, newest-first and forward
+links, `digit_limit`, and the round 1 and 2 repairs in the validation
+record). Round 2 changed `document.py` and `test_changelog_preamble_tdd.py`
+(groups 3 and 4) and the validation plan (group 5).
+`commit-plan-check.bat --format json` reports the plan ready (exit 0).
+
+### Writer response for step 3 changelog-management (round 3)
+
+Writer response:
+
+The round 2 finding is accepted and repaired. The settings refuse a declared
+archive range whose `from` is higher than its `to` (`changelog/settings.py`),
+and a link read from an existing root skipped that check; `_link_at` now
+applies it first, so a backwards link is refused whether it comes first or
+below a newer link, and a one-version range stays valid.
+
+The reviewer's staged validation-plan edit set the Step 3 verdict to "No"
+with the missing-work item. After the repair the writer's implementation
+check sets it back to "Yes. Step 3 has been fully implemented.", records the
+repair under "Code review round 2 repair" in place of the missing-work list,
+and updates the coverage list. This follows the repair; it does not dispute
+the finding.
+
+The round 1 responses stand, including the note on the unbounded `int`
+conversion left in modules committed before Step 3.
+
+### Reviewer focus for step 3 changelog-management (round 3)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-3-round-3 -->
+
+## Round 3 by reviewer - Step 3
+
+- Recorded: 2026-12-07T10:32:00+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 3
+- Outcome: answer
+
+### Assessed index identity for step 3 changelog-management (exchange 1) (round 3)
+
+Baseline index tree: 39280cbda75c8bed79cc757f240b3f744e344c86
+
+Assessed index tree: 39280cbda75c8bed79cc757f240b3f744e344c86
+
+### Implementation check for step 3 changelog-management (exchange 1) (round 3)
+
+Result:
+
+Yes. Step 3 has been fully implemented.
+
+`_link_at` checks the numeric endpoints of every root archive link before it compares neighboring links. The tests exercise reversed bounds at lines 9 and 10, check the file, line and status 2, and accept equal endpoints in both positions. The four round 1 fixes and their regression tests are present in the assessed tree.
+
+Validation plan effects:
+
+The writer updated the step 3 validation record with the repaired behavior and regression cases. Its Yes verdict matches the staged implementation.
+
+### Pre-repair mandatory checks and coverage for step 3 changelog-management (exchange 1) (round 3)
+
+The requestor reports 74 passing tests in the document test directory, followed by 8,680 passing tests and 100% measured line coverage of `tools` in the whole-suite speed walk. The walk exited 0 with no exclusions or duration outliers. The reviewer verified the assertions against the staged implementation.
+
+### Resolved validation set and sources for step 3 changelog-management (exchange 1) (round 3)
+
+`ghog day --full=speed --whole-suite` (project), with the whole-suite scope bound to this exchange.
+
+### Resolver drift and direction for step 3 changelog-management (exchange 1) (round 3)
+
+The current resolver returned the same command and source as the request.
+
+### Repository state around validation for step 3 changelog-management (exchange 1) (round 3)
+
+The request and assessed index trees match. The umbrella digest and all 16 captured paths matched before and after the review.
+
+### Repair inventory for step 3 changelog-management (exchange 1) (round 3)
+
+Repairs made: None.
+
+Paths staged: None.
+
+### Commit plan assessment for step 3 changelog-management (exchange 1) (round 3)
+
+The independent checker exited 0 with state `valid`, ready true, 16 staged paths and zero diagnostics. The groups follow dependency order, and the proposed messages describe the final behavior and validation.
+
+- `feat(release): read changelog lines and fences` covers `tools/release_workflow/changelog/text.py`.
+- `feat(release): parse generated and curated headings` covers `tools/release_workflow/changelog/headings.py`.
+- `feat(release): model changelog files as byte spans` covers `tools/release_workflow/changelog/document.py`, `tools/release_workflow/changelog/__init__.py`.
+- `test(release): cover the changelog document model` covers `tests/unit/tools/release_workflow/changelog_support.py`, `tests/unit/tools/release_workflow/test_changelog_text/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_pbt.py`, `tests/unit/tools/release_workflow/test_changelog_headings/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_headings/test_changelog_headings_pbt.py`, `tests/unit/tools/release_workflow/test_changelog_document/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_preamble_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_pbt.py`.
+- `docs(changelog-management): record step 3 validation` covers `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`.
+
+### Findings and boundaries for step 3 changelog-management (exchange 1) (round 3)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 3 changelog-management (exchange 1) (round 3)
+
+The staged step is ready for the human commit decision.
+
+### Decision rationale for step 3 changelog-management (exchange 1) (round 3)
+
+All six readiness checks pass. The exchange identifies the assessed tree and step, the implementation meets the step criteria, and the submitted validation and static coverage review support it. All staged paths belong to the step, all five findings are resolved, and the commit plan covers the staged changes. The reviewer made no repairs this round.
+
+### Final reviewer decision for step 3 changelog-management (exchange 1) (round 3)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-3-round-3 -->
+
+## Round 3 by human - Step 3 - human-confirmation
+
+- Recorded: 2026-12-07T17:36:52+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 3
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-3 -->
