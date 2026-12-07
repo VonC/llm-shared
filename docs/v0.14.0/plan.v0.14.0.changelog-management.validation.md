@@ -635,8 +635,19 @@ is inside that scope.
 
 ### Analysis of Step 3 implementation state
 
-Not started. Step 3 is not implemented because no module parses a changelog
-into lines, fences, headings, preambles and byte spans.
+Yes. Step 3 has been fully implemented.
+
+Three new modules of the `changelog` package read, check and arrange
+changelog files on bytes, with no file access: lines and fences in
+`text.py`, the two heading grammars in `headings.py`, and preambles,
+sections and their arrangement in `document.py`. The gaps code review found
+are repaired: in round 1, the root's archive links must go newest range
+first, the unreleased hash takes upper-case hexadecimal letters, a version
+number too long for Python to read fails naming its file and line, and the
+looks-versioned scan is linear; in round 2, a link whose range runs
+backwards fails at its line, as a declared range does in the settings. The
+walk printed by `pw scope day --full=speed` reports `exit=0` and
+`proof=speed`.
 
 ### Goal for Step 3
 
@@ -656,27 +667,232 @@ archive preambles and the arrangement of sections as byte spans.
 
 ### What was implemented for Step 3
 
-_(empty — no check has taken place yet.)_.
+- **Lines, endings and fences** (`changelog/text.py`): `split_lines` cuts
+  the bytes after each line feed, so each line keeps its terminator and the
+  lines join back to the same bytes; a lone carriage return stays inside its
+  line. `line_ending(path, lines, expected=None)` returns the file's one
+  ending, LF or CRLF, and fails at the first line that ends otherwise:
+  `CHANGELOG.md:3: ends with CRLF, but line 1 ends with LF; a changelog file
+  uses one line ending`, or, for an archive given its root's ending, `...
+  but the set uses LF, the line ending of its root CHANGELOG.md`. A file
+  without a terminated line takes the expected ending, or LF. `FenceTracker`
+  follows CommonMark fences (three or more backticks or tildes, indented by
+  at most three spaces, closed by the same character, at least as long,
+  followed only by spaces or tabs); a backtick fence whose info string holds
+  a backtick is an inline code span, as CommonMark says. The fence lines
+  count as inside their block. A block still open at the end fails naming
+  its opening line and the fence that would close it. `ChangelogError(message,
+  *, exit_code=2)` carries the status; `located`, `line_text` (strict UTF-8,
+  failing naming the line and byte) and `shown` (escaped, for messages) build
+  the messages.
+- **Headings** (`changelog/headings.py`): `is_level_two` accepts at most
+  three spaces, `##`, then a space, a tab or the end of the line.
+  `parse_generated` reads the released forms (dated or not) and the
+  unreleased forms (snapshot or not, optionally ending with a hyphen between
+  two spaces and a 40-character hexadecimal hash, its letters in either
+  case), each with or without `v`; the title may be empty, its leading space
+  then optional, as `## [v0.14.0-SNAPSHOT unreleased]` in the design's
+  acceptance table. Any other level-two heading, an indented one included,
+  raises `HeadingError` listing the forms. `parse_curated` reads the four
+  curated forms after spaces or tabs, with free text after whitespace;
+  `looks_versioned` finds an `N.N.N` digit sequence anywhere, so
+  `## Unreleased` names no version while `## [0.0.25 notes` and `## 0.0.25x`
+  fail naming the four forms. Its search starts only where a digit run
+  starts and never gives digits back (`(?<![0-9])[0-9]++\.[0-9]++\.[0-9]`),
+  so a 20,000-digit run is scanned once. Version numbers have no leading
+  zero; `version_number` refuses one with more digits than Python converts
+  to an integer (`sys.get_int_max_str_digits()`, 4300 by default) with a
+  `HeadingError`, instead of the interpreter's `ValueError`.
+- **Document** (`changelog/document.py`): `parse_generated_file(path,
+  content, ending=None)` and `parse_curated_file(path, content)` give a
+  `ParsedFile` whose preamble and section spans join back to the content;
+  each `Section` records its file, heading line, kind, version key and exact
+  span, trailing blank and space-only lines included. A heading refused by
+  its grammar, or not UTF-8, fails naming its file and line. A curated file
+  keeps its first ending and may mix them. `root_preamble(header, archives,
+  ending)` and `archive_preamble(archive, ending)` build the design's byte
+  grammar, links newest range first. `check_root_preamble(parsed, header)`
+  reads the header, one empty line and the optional link block, returning
+  the linked ranges in file order; each link must name a forward range (its
+  first version not higher than its last, a one-version range included),
+  checked first, as the settings check a declared range, and a range wholly
+  older than the link above it (its last version below the other's first),
+  so an oldest-first, repeated or overlapping link fails as `expects a link
+  to a range older than vA.B.C to vD.E.F, the one above it, since the links
+  go newest range first`. Any other line fails with `found <text> where the
+  generated root expects <text>`, the ownership explanation and the
+  expected header; a link version number too long to read fails naming the
+  link's line. `check_archive_preamble(parsed, archive)` requires
+  the exact preamble, otherwise names each line to insert, replace or remove
+  and shows both lines ready to type. `arrange(preamble, sections, ending)`
+  copies each existing `Section` span verbatim, refuses one without a final
+  line ending that another section must follow (naming its file and last
+  line), and lays each `Generated` piece out canonically: no trailing blank
+  line, one empty line before another section, its last line ending at the
+  end of the file. `same_as_generated(span, content)` compares both without
+  their trailing blank lines.
+- **Package**: `changelog/__init__.py` documents the three modules and still
+  imports nothing at load time.
+- **Test support**: `changelog_support.py` holds the file-set builders
+  (`encoded` with LF or CRLF, `root_text`, `archive_text`, `link_block`,
+  `archive_range`), llm-shared-shaped `released` and `unreleased` sections,
+  and `digit_limit`, which pins Python's integer digit limit to 640 and
+  restores it, so the too-long-number tests hold whatever the interpreter's
+  own setting. The settings builders and the planning factory of plan decision
+  Q09 come with Steps 7 and 10, which first need them.
+- **Recorded call shapes**: the plan lists `arrange(preamble, sections,
+  generated)`; the implementation takes one ordered sequence of `Section`
+  and `Generated` pieces and the set's ending, since a first render or a
+  revision places generated material anywhere in a file and its separator
+  needs the ending. `GeneratedHeading` adds `date` to the plan's fields;
+  `SectionKind` has four members, `released`, `unreleased`, `curated` (a
+  curated heading naming a version, released or not as the history says,
+  Step 4) and `no version`; `parse_generated_file` takes the root's ending
+  for an archive; `check_root_preamble` returns the links it read.
+- **Line counts** (before, after, advisory estimate): `text.py` 0, 186, 170;
+  `headings.py` 0, 154, 190; `document.py` 0, 396, 420; `__init__.py` 10,
+  13; `changelog_support.py` 0, 97, 200; test files 194
+  (`test_changelog_text_tdd.py`), 58 (text properties), 187
+  (`test_changelog_headings_tdd.py`), 55 (heading properties), 249
+  (`test_changelog_document_tdd.py`), 241 (`test_changelog_preamble_tdd.py`)
+  and 56 (arrangement properties) against 220, 70, 240, 60, 300, 220 and 80.
+  Every file stays under 550, so no `preamble.py` split; the estimates
+  exceeded are variance, not missing work.
+- **Code review round 1 repairs**: the four missing items the review
+  recorded are done. `_link_at` refuses a link not wholly older than the one
+  above it, and the test that accepted oldest-first links now reads them
+  newest first, beside rejections of an oldest-first, a repeated and an
+  overlapping link; the two-range round trip is kept. The hash pattern is
+  `[0-9a-fA-F]{40}`, with a mixed-case and an upper-case example checking
+  both title and hash, and upper-case letters in the hash property.
+  `version_number` replaces each `int` of both grammars and of the link
+  versions; tests refuse a 641-digit number under a 640-digit limit in each
+  grammar, through `parse_generated_file`, `parse_curated_file` and
+  `check_root_preamble`, with status 2, file and line. `looks_versioned`
+  now scans linearly; 20,000-digit runs, with and without a later version,
+  stay inside the per-test time budget (the earlier pattern took 0.375 s of
+  CPU on one such run).
+- **Code review round 2 repair**: reading an existing root bypasses the
+  settings check that a range's `from` is not higher than its `to`, so
+  `- [v2.0.0 to v1.0.0](docs/CHANGELOG.v2.0.0-v1.0.0.md)` passed. `_link_at`
+  now refuses a backwards link before comparing it with the link above it,
+  expecting `a link to a range whose first version is not higher than its
+  last, as a declared archive range`. Tests refuse it as the first link
+  (line 9) and as a later one whose low end would pass the order check
+  (`v0.9.9 to v0.1.0` under `v0.10.0 to v0.13.9`, line 10), both with
+  status 2, and read a one-version range alone and below a newer one.
+- **Validation evidence**: the first `ghog single` stopped at collection on
+  the missing `changelog.text` module (7 files). `ghog single` on the three
+  new leaves and `test_changelog_settings` passes, after the round 1
+  repairs on the three leaves (193 tests) and after the round 2 repair on
+  `test_changelog_document/` (74 tests). The walk `ghog day --full=speed
+  --whole-suite` printed by `pw scope day --full=speed` reports `exit=0`,
+  `proof=speed`. `rg -n 'decode\(' tools/release_workflow/changelog/document.py`
+  finds one match, the expected `'Older releases:'` text of a message; spans
+  are compared as bytes.
 
 ### New types or classes introduced for Step 3
 
-_(empty — no check has taken place yet.)_.
+- `text.LineEnding` (`LF`, `CRLF`, with `terminator`), `text.ChangelogError`
+  and `text.FenceTracker` with `inside(index)`.
+- `headings.SectionKind`, `headings.GeneratedHeading` (`kind`, `key`,
+  `prefixed`, `snapshot`, `title`, `hash`, `date`),
+  `headings.CuratedHeading` (`key` or `None`), `headings.HeadingError` and
+  the `VersionKey` alias, the numeric `X.Y.Z` triple.
+- `document.Section` (`path`, `line`, `kind`, `key`, `span`),
+  `document.ParsedFile` (`path`, `ending`, `preamble`, `sections`) and
+  `document.Generated` (`content`).
+- Test suites: `test_changelog_text/`, `test_changelog_headings/` and
+  `test_changelog_document/`, each with its example and property tests, and
+  the shared builder `changelog_support.py`.
 
 ### Architecture check for Step 3
 
-_(empty — no check has taken place yet.)_.
+- **Pure domain**: the three modules take bytes and return bytes, values or
+  failures. They read no file, start no process and need no port; the
+  planning and transition steps read the files and pass the bytes in.
+- **Imports**: `text.py` imports only `re` and `enum`; `headings.py` only
+  `re`, `sys` (to name the digit limit), `dataclasses` and `enum`;
+  `document.py` imports `headings`, `text`,
+  `settings.ArchiveRange` and `sources.model.VersionToken` (the
+  standard-library-only shared model `settings.py` already uses), and the
+  standard library's `difflib` to align the archive preamble lines. No
+  module imports an adapter, Git, git-cliff or the managed-file boundary.
+- **Responsibilities**: the heading grammar knows no file or line, the
+  document parser adds them; the arrangement owns the separator rules and
+  never edits an existing span.
+- **Size**: `document.py` 396 lines, under the 550 split line.
+
+No, there is nothing that needs fixing: no DDD-Hexagonal violation or smell
+is visible in Step 3.
 
 ### Performance check for Step 3
 
-_(empty — no check has taken place yet.)_.
+- **Parsing**: one split, one ending pass, one fence pass with one regular
+  expression per line, the heading grammar only on level-two lines, and one
+  slice per section: O(n) in the bytes of the file.
+- **Headings**: each grammar is one anchored match per level-two line. The
+  looks-versioned search starts only at the first digit of a run and its
+  possessive runs never give digits back, so it reads each digit a bounded
+  number of times: linear in the heading, where the round 1 pattern retried
+  from every digit of a run (quadratic).
+- **Preambles**: building and checking the root preamble are linear in its
+  lines; the newest-first link check compares each link with the one above
+  it only. Building sorts the declared archives newest first, O(a log a)
+  for a archives, the order of declared ranges the plan's complexity bound
+  allows. The archive check aligns the present preamble lines with the four
+  expected ones, so its cost is linear in the preamble.
+- **Arrangement**: one pass over the pieces and one join: O(n) in the bytes
+  written; `same_as_generated` is linear in the span.
+- No new computation is O(n^2); the only O(n log n) one is the archive sort
+  above.
+
+No, there is no performance issue that needs to be addressed for Step 3.
 
 ### Unit test coverage check for Step 3
 
-_(empty — no check has taken place yet.)_.
+The gate measures line coverage of `tools` (`[tool.coverage.run] source`),
+omitting `__init__.py` files, with `fail_under = 100`; every Step 3 module
+is inside that scope.
+
+- **`text.py`** (`test_changelog_text/`): splitting with LF, CRLF, a lone
+  carriage return and no final line feed, each line's ending and its
+  removal, both endings, a file without a terminated line with and without
+  an expected ending, the mixed and archive failures, strict decoding and
+  its failure, escaped messages, the error status, every fence rule and the
+  open-fence failure; the properties cover any byte string and generated
+  documents of fenced blocks.
+- **`headings.py`** (`test_changelog_headings/`): every generated form,
+  mixed-case and upper-case hashes, twelve refused headings, the level-two
+  rule, the four curated forms, six unversioned headings (two 20,000-digit
+  runs among them), ten versioned-looking refusals, four too-long version
+  numbers and the looks-versioned check on long runs; the properties write
+  every generated form from random parts, hash letters in either case.
+- **`document.py`** (`test_changelog_document/`): spans in both endings, a
+  file without section, fenced headings in both modes, refused and
+  undecodable headings, mixed and differing endings, the open fence in both
+  modes, too-long heading numbers in both modes, curated kinds and endings,
+  every arrangement rule and refusal, both preamble builders and header
+  normalization, each root refusal position (header, empty line,
+  `Older releases:`, links, closing empty line, first section, end of file),
+  links read newest first, one-version links, oldest-first, repeated,
+  overlapping and backwards links, a too-long link number, and the archive
+  edits; the property arranges random
+  existing and generated sections.
+
+No, no unit-tested class of Step 3 is below 100%.
 
 ### Feature integrity for Step 3
 
-_(empty — no check has taken place yet.)_.
+- **Existing feature behavior**: no existing module changes besides the
+  package docstring; nothing calls the new modules before Step 4, and no
+  command reaches them before Step 13.
+- **Reporting or diagnostics**: the new failures all name the file and
+  line, and the expected text when known; they carry status 2.
+- **Compatibility or rollout note**: none; every level-two heading of
+  llm-shared's current `CHANGELOG.md` fits a released form: eleven
+  `## [vX.Y.Z] - YYYY-MM-DD - <title>` and two `## [vX.Y.Z] - <title>`
+  (`v0.2.0` and `v0.1.0`).
 
 ---
 
