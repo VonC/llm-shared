@@ -1,9 +1,12 @@
 """Generated and curated changelogs of a release project.
 
 Item 4 of the v0.14.0 sibling release tooling umbrella. Step 1 ships the
-changelog domain of `.release.ini` (`settings`). The package imports nothing
-at load time, so configuration loading pays for it only when a changelog
-value or archive is declared.
+changelog domain of `.release.ini` (`settings`). Step 3 adds the document
+model over bytes: lines, line endings and fenced blocks (`text`), the
+generated and curated heading grammars (`headings`), and preambles,
+sections as byte spans and their arrangement (`document`). The package
+imports nothing at load time, so configuration loading pays for it only when
+a changelog value or archive is declared.
 """
 
 
