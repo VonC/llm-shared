@@ -11,6 +11,7 @@ from tests.acceptance.resume_paused.fakes import REQUESTOR_PANE, Scenario
 from tests.acceptance.resume_paused.test_resume_paused_acceptance.test_resume_paused_public_terminal_tdd import (
     BORDER,
     CLAUDE,
+    CODEX,
     configure,
     run,
 )
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
     ("\u276f \x1b[48;5;2mTry tests", ScreenVerdict.DRAFT),
     ("\u276f \x1b[2;38;2;0;22;0mTry tests", ScreenVerdict.IDLE_EMPTY),
     ("\u276f ", ScreenVerdict.DRAFT),
+    ("\u276f\xa0\x1b[7m \x1b[m    ", ScreenVerdict.DRAFT),
     ("\u276f  \x1b[2mTry tests", ScreenVerdict.DRAFT),
 ])
 def test_only_dim_suggestion_text_proves_an_empty_editor(row: str, verdict: ScreenVerdict) -> None:
@@ -39,6 +41,23 @@ def test_only_dim_suggestion_text_proves_an_empty_editor(row: str, verdict: Scre
 def test_incomplete_editor_geometry_is_unsupported(rows: tuple[str, ...]) -> None:
     """The editor must be present and bounded by matching borders."""
     assert editor_state(Host.CLAUDE, rows) is ScreenVerdict.UNSUPPORTED
+
+
+@pytest.mark.parametrize(("above", "row", "status", "verdict"), [
+    (BORDER, CODEX[0], "  GPT-6.2-Sol default · checkout", ScreenVerdict.IDLE_EMPTY),
+    (BORDER, "\u203a Ask Codex to do anything", "  GPT-6.2-Sol default · checkout", ScreenVerdict.DRAFT),
+    (BORDER[:-1], CODEX[0], "  GPT-6.2-Sol default · checkout", ScreenVerdict.UNSUPPORTED),
+    (BORDER, CODEX[0], "  Enter to confirm", ScreenVerdict.UNSUPPORTED),
+])
+def test_codex_bordered_editor(above: str, row: str, status: str, verdict: ScreenVerdict) -> None:
+    """The installed bordered layout still requires a genuine dim suggestion and its normal footer."""
+    rows = (above, row, BORDER, status, "  ← for agents · ? for shortcuts    ⚠ 1 warning · f2 to view")
+    assert editor_state(Host.CODEX, rows) is verdict
+
+
+def test_codex_bordered_editor_requires_the_complete_footer() -> None:
+    """Without the model row the bordered editor is ambiguous."""
+    assert editor_state(Host.CODEX, (BORDER, CODEX[0], BORDER, "  ? for shortcuts")) is ScreenVerdict.UNSUPPORTED
 
 
 @pytest.mark.parametrize("fault", ["error", "invalid", "missing-token", "multiple"])

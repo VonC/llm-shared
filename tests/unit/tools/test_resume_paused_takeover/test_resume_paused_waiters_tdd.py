@@ -50,6 +50,19 @@ def test_waiter_from_a_different_directory(tmp_path: Path) -> None:
     assert waiter_reason(root, lambda: [waiter]) == ""
 
 
+def test_waiter_under_a_short_checkout_path(tmp_path: Path) -> None:
+    """Windows can return the long directory name for a checkout opened through its short name."""
+    checkout = tmp_path / "Long checkout"
+    alias = tmp_path / "LONGCH~1"
+    waiter = process(checkout / "src")
+
+    def resolve(path: Path) -> Path:
+        return checkout if path == alias else path
+
+    with patch("tools.resume_paused_waiters.Path.resolve", autospec=True, side_effect=resolve):
+        assert waiter_reason(CanonicalRoot.from_path(alias), lambda: [waiter]) == "reviewer-wait-active"
+
+
 def test_unreadable_process_and_unrelated_command(tmp_path: Path) -> None:
     """Unobservable Python arguments leave the reviewer pending. A wait-answer belongs to the requestor."""
     root = CanonicalRoot.from_path(tmp_path)

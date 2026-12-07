@@ -47,9 +47,12 @@ def _checkout_reason(process: psutil.Process, checkout: Path) -> str:
 
 
 def waiter_reason(root: CanonicalRoot, processes: Callable[[], Iterable[psutil.Process]] = psutil.process_iter) -> str:
-    """Return a pending reason for an active or unobservable shared reviewer waiter."""
-    checkout = Path(root.display)
+    """Return a pending reason for an active or unobservable shared reviewer waiter.
+
+    Resolve Windows short checkout names before comparing waiter directories.
+    """
     try:
+        checkout = Path(root.display).resolve()
         for process in processes():
             try:
                 reason = _process_reason(process, checkout)

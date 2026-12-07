@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from tools.resume_paused_transport import TuiosTransport
 
 _SGR = re.compile(r"\x1b\[([0-9;]*)m")
-_CLAUDE_BORDER = re.compile(r"─{4,}")
+_EDITOR_BORDER = re.compile(r"─{4,}")
 _SHORTCUTS = re.compile(r"^ *(?:← for agents · )?\? (?:for )?shortcuts(?:\s+.*)?$")
 _MAX_FOOTER_ROWS = 5
 _RGB = 2
@@ -91,13 +91,30 @@ def _claude_footer(line: str) -> bool:
     return not line or (line.startswith("  ") and not _MODAL.search(line))
 
 
+def _bordered_codex_footer(above: str, below: tuple[str, ...]) -> bool:
+    """Recognize the matching border, model status and shortcuts under a Codex prompt."""
+    match below:
+        case (border, status, shortcuts):
+            return (
+                border == above
+                and bool(_EDITOR_BORDER.fullmatch(border))
+                and status.startswith("  GPT-")
+                and bool(_SHORTCUTS.fullmatch(shortcuts))
+                and not _MODAL.search(status + " " + shortcuts)
+            )
+        case _:
+            return False
+
+
 def _chrome(host: Host, above: str, below: tuple[str, ...]) -> bool:
-    """Distinguish the editable prompt from history, wrapped drafts and dialogs."""
+    """Distinguish the editable prompt, including Codex's bordered editor, from history, wrapped drafts and dialogs."""
     if not below or len(below) > _MAX_FOOTER_ROWS + 1:
         return False
     if host is Host.CODEX:
-        return not below[0] and bool(_SHORTCUTS.fullmatch(below[-1])) and all(line.startswith("  ") for line in below[1:-1])
-    if not _CLAUDE_BORDER.fullmatch(above) or above != below[0]:
+        if below[0]:
+            return _bordered_codex_footer(above, below)
+        return bool(_SHORTCUTS.fullmatch(below[-1])) and all(line.startswith("  ") for line in below[1:-1])
+    if not _EDITOR_BORDER.fullmatch(above) or above != below[0]:
         return False
     return all(_claude_footer(line) for line in below[1:])
 
