@@ -6,8 +6,9 @@ This document tracks the thirteen steps of the
 [implementation plan](plan.v0.14.0.changelog-management.md) for item 4 of the
 sibling release tooling umbrella. Step 1, the foundation extensions, Step 2,
 the shared managed-file transition, Step 3, the changelog document model,
-and Step 4, the version classification and release agreement, are
-implemented; the rest of the changelog package, the parity recordings, the
+Step 4, the version classification and release agreement, and Step 5, the
+fix rules with the legacy conversion and the Perl corpus, are implemented;
+the rest of the changelog package, the parity recordings, the
 `changelog` and `fixes`
 commands (the first word typed after the engine's launcher, as `changelog` in
 `release_alias.bat changelog`, which `uc` types) and their documentation all
@@ -1127,9 +1128,23 @@ keeps a title such as `C:\SDK` unchanged.
 
 ### Analysis of Step 5 implementation state
 
-Not started. Step 5 is not implemented because fix rules still run only
-through the Perl template and nothing reads, converts or checks a
-declarative rules file.
+Yes. Step 5 has been fully implemented.
+
+Fix rules run on bytes from a declarative `.changelog-fixes.toml`, with the
+three built-in cleanups, a dry run, and a converter for legacy
+`.changelog.fixes` files, without Perl. The recorded Perl corpus agrees with
+the converted rules on every equivalence case. The code review's seven
+defects, five in its first round and two in its second, are repaired with
+regressions: a `^` under `m` converts to Perl's own meaning, `xx` is
+refused, the byte-construct check reads verbose scopes and both kinds of
+comment as Python does, escaped characters inside them included, the dry
+run shows the line a removed newline joins and keeps an empty match at the
+end of an unterminated last line on that line, and an oversized repeat
+count or a nesting too deep fails with the rule's number. The private conversion run converts every rule of the
+consumer's own file and gives output identical to the legacy runner on 91
+changelog texts. The requirement's count of 32 rules matches no version of
+that file, whose committed revisions hold 17 to 25 rules, so a comparison
+on a 32-rule input stays pending until one is provided.
 
 ### Goal for Step 5
 
@@ -1157,27 +1172,290 @@ recorded Perl differential corpus with its replay test.
 
 ### What was implemented for Step 5
 
-_(empty — no check has taken place yet.)_.
+- **Rules file and matching on bytes** (`changelog/rules.py`):
+  `read_rules(content, *, path)` reads UTF-8 TOML holding only `[[rule]]`
+  tables with exactly `pattern` and `replace`. Any other key, shape, encoding
+  or invalid rule fails naming the file or the rule, as in
+  `rule 2 of .changelog-fixes.toml`. `compile_pattern` compiles each pattern
+  as a bytes pattern on its UTF-8 text. It refuses an empty pattern, one
+  Python rejects or warns about (`Possible nested set`), a quantifier after a
+  non-ASCII character (`'é+' repeats only the last byte of 'é'; write (?:é)+
+  to repeat the whole character`), `é{,2}` included, and a non-ASCII
+  character in a class (`[é]`). The check reads the pattern as Python does:
+  a `(?#...)` comment counts as nothing anywhere, whitespace and `#`
+  comments only where the verbose flag holds, globally or up to the end of a
+  scoped `(?x:...)`, and `(?-x:...)` clears it, so `#[é]` without verbose is
+  a class after a literal `#`. As in Python, a backslash and the byte after
+  it stay one unit inside both comments: `(?#x\))a` ends its comment at the
+  second `)`, and a verbose `#` comment runs past an escaped newline. A repeat count past Python's limit
+  (`a{4294967296}`, an `OverflowError`) and a nesting too deep to compile (a
+  `RecursionError`) fail the same way, with the rule's number.
+- **Replacement grammar**: `parse_replacement` reads literal text, `\1` to
+  `\99`, `\g<N>`, `\n`, `\t` and `\\`, and checks each group against the
+  compiled pattern when the file is read. So `\3` with two groups fails
+  before any write, even when the rule matches nothing; group 0 and any other
+  escape fail naming the rule. A group that took no part in a match gives
+  nothing, as in Perl. The grammar and the byte-construct check read the rule
+  text's UTF-8 bytes, so their digits and spaces are ASCII like the compiled
+  pattern: a non-ASCII digit such as U+0661 after a backslash is no group.
+- **Built-ins and order**: `BUILT_IN_RULES` are the Perl template's three
+  rules (a bare URL wrapped in angle brackets, one trailing space or tab
+  dropped, a leading `*` list marker turned into `-`), their `m` flag
+  written inline. `run_order` puts them before the project rules, in file
+  order. `apply` runs each rule over the whole content and fails naming the
+  rule whose result is not UTF-8.
+- **Dry run**: `dry_run(files, rules)` runs the rules in memory on whole
+  files, preambles included. Per rule and per file it records the match count
+  and each changed line before and after with its number, counted in the file
+  as the earlier rules left it. Matches on one line make one change, a match
+  across a newline shows every line it spans, a match that removes the
+  newline ending a line shows the line it joins on both sides (removing the
+  first newline of `a`, `b` shows `a` and `b` before and `ab` after), an
+  empty match at the end of a last line without a newline stays on that line
+  (`a|$` turns `a` into `xx`: two matches, one change), and a line whose
+  changes cancel out is left out. `DryRunReport.lines()` renders the report, ending with the
+  reminder that released sections change only through an explicit revision
+  and that a zero count does not prove a rule unused.
+- **Legacy parser** (`changelog/legacy_rules.py`): `parse_legacy` reads the
+  `# PERL_CODE` form and the `=>` form. In the first, only blank and comment
+  lines may precede the marker; `push` pairs pair by position, trailing `#`
+  comments are dropped, and unequal counts or any other statement fail at
+  their line. In the second, each line splits at its first `=>` with both
+  sides trimmed, and a line without one fails.
+- **Pattern subset**: `convert_pattern` accepts the design's closed subset and
+  writes the flags `i`, `m`, `s` and `x` as one `(?imsx)` prefix; a repeated
+  `i`, `m` or `s` means the flag once, as Perl probes showed, and `xx` is
+  refused, since Perl's `xx` also ignores spaces and tabs inside classes and
+  Python's `x` does not. Every other
+  construct fails naming the line and the construct: `\Z`, `\z`, `\v`, `\h`,
+  `\K`, `\G`, `\Q`, case modifiers, `\p`, `\x{e9}`, octal or ambiguous digit
+  escapes, POSIX classes, set-operator pairs inside a class, named, atomic,
+  inline-flag and comment groups, possessive quantifiers, an unescaped `{`,
+  and a `$` or `@` Perl would interpolate, `@'` included. The converted
+  pattern then passes `compile_pattern`, so a lookbehind Python rejects fails
+  too.
+- **The caret divergence**: Perl probes and the corpus showed that under `m`,
+  Perl's `^` never matches after the newline that ends the text, and
+  Python's does. With `m`, each `^` outside classes and escapes therefore
+  converts to `(?:\A|^(?!\Z))`, which states Perl's exception: `\n^` takes
+  an internal newline and never the one ending the text, also after a
+  lookbehind, and `[^` and `\^` stay as written.
+- **Replacements**: `convert_replacement` reads the inside of the
+  double-quoted Perl string. `$N` and `${N}` become `\g<N>`; `\1` to `\7`
+  become `\g<N>` with a behavior-change notice naming the line, since Perl
+  wrote the control characters U+0001 to U+0007 there. Perl probes showed
+  more forms Perl reads differently, all refused at their line: `\8`, `\9`,
+  `\0`, longer digit runs and other escapes; `$0` and a group number with a
+  leading 0; `$N` followed by `[`, `{`, `->[` or `->{`, an element lookup for
+  Perl, with `${N}` suggested; every other `$`, since `$)`, `$|` and a final
+  `$` are variables in a Perl string; an `@` before a name, `'`, `+` or `-`;
+  and an unescaped `"`. An `=>` line converts to what it says, with its
+  notice.
+- **TOML writer and conversion**: `write_toml` writes one `[[rule]]` table
+  per rule under the comment lines directly above its `push @patterns` or
+  `=>` line, copied literally, an indented `# cSpell:` comment included. A
+  blank line and the marker stop that carrying. Values are literal strings
+  unless they hold `'` or a control character, then basic strings with
+  escapes. The text is read back with `tomllib` and must give the same rules,
+  or nothing is written. `convert` returns the rules, the TOML bytes and
+  every notice.
+- **Transition reader**: `rules_source(toml, legacy)` and
+  `release_rules(root)` return the rules file's rules when it exists, with a
+  one-line notice when a legacy file sits beside it. Otherwise they return
+  the legacy file converted in memory, named after it, with a notice that the
+  next `/prepare-release` converts it and the conversion's own notices;
+  otherwise no rule. Nothing is written.
+- **Starter template** (`templates/changelog-fixes.template.toml`): comments
+  explaining the format, the matching on bytes and the built-ins, with one
+  commented example. It reads as no rule, and uncommenting the example gives
+  llm-shared's `_main` rule.
+- **Perl differential corpus**: `changelog_perl_corpus.py` runs by hand from
+  the project root with Git for Windows' Perl on `PATH`. It runs the legacy
+  runner's statement (`use strict`, `use warnings`,
+  `s/$pattern/$replacement/gee` per rule) on each case and writes
+  `perl_corpus.v1.json`: Perl v5.42.3, the local recording time, the
+  LF-normalized SHA-256 of `rules.py` and `legacy_rules.py`, and 54 cases (52
+  equivalence cases, among them the consumer constructs alone and in one
+  consumer-shaped file and three cases of `^` under `m`, plus the built-ins
+  and the `\1` case). It also runs
+  the Python side and prints per case whether it agrees. Test support gained
+  `CORPUS_SOURCES` and `source_digest`.
+- **Package**: `changelog/__init__.py` documents `rules` and `legacy_rules`
+  and still imports nothing at load time.
+- **Line counts** (before, after, advisory estimate): `rules.py` 0, 543, 330;
+  `legacy_rules.py` 0, 511, 480; `changelog_perl_corpus.py` 0, 245, 220;
+  `test_changelog_rules_tdd.py` 0, 312, 300; `test_changelog_rules_pbt.py`
+  0, 87, 80; `test_changelog_rules_corpus_tdd.py` 0, 100, 100;
+  `test_changelog_legacy_rules_tdd.py` 0, 202, 280;
+  `test_changelog_conversion_tdd.py` 0, 185, 320;
+  `test_changelog_consumer_constructs_tdd.py` 0, 82, 160;
+  `test_changelog_legacy_rules_pbt.py` 0, 31, 70; `changelog_support.py` 97,
+  110; `changelog/__init__.py` 16, 19. Every file stays under 550, so no
+  `perl_subset.py` split was needed. `rules.py` exceeds its estimate because
+  the dry run's line tracking and the byte-construct check, which follows
+  verbose scopes, take more room than estimated: variance, not missing work.
+- **Validation evidence**: a first smoke run converted llm-shared's two rules
+  with their comments, and the starter template's three rules, its lines 15
+  and 21 with their `\1` notices. Each corpus recording (`exit=0`) shows
+  every equivalence case and the built-ins agreeing with Perl and the `\1`
+  case differing as intended; the recorder was rerun after each change to the
+  two sources. `ghog single` on the two test folders passes 217 tests; ruff,
+  pyright strict and radon (grade B or better, after splitting out
+  `_token_construct` and `_digit_problem`) are clean; the property tests draw
+  12 examples to stay inside the 0.1 s CPU budget.
+  `rg -n 're\.compile\(' tools/release_workflow/changelog/rules.py` shows
+  five bytes patterns: the replacement grammar, the construct tokenizer, its
+  verbose comment, each rule pattern and the built-ins.
+  `rg -n 'subprocess|perl' tools/release_workflow/changelog` finds nothing.
+  The walk `ghog day --whole-suite` printed by `pw scope day` reports
+  `exit=0`, check green and 286 affected tests passing, then again after the
+  template test change, 43 affected tests passing. After the code review's
+  repairs, the corpus was recorded again (52 equivalence cases and the
+  built-ins agreeing, the `\1` case differing), and again after the second
+  round's repairs; the two folders pass 238 tests, both modules stay at 100%
+  line coverage, and ruff, pyright strict and radon are clean.
+- **Private conversion run** (requirement Q18): run by hand, in memory, on
+  the consumer's own `.changelog.fixes`, its checkouts never written.
+  Outcome, run again after the repairs: 25 of 25 rules converted, 0 notices;
+  the legacy runner (the template's built-ins and the file's rules) and the
+  converted rules give byte-identical output on all 91 distinct changelog
+  texts of its history, the 2 the legacy runner changes included, with no
+  Perl warning; 0 listed differences. The requirement counted 32 rules; no
+  version of the file holds that many: its 10 committed revisions on every
+  branch, remote and tag hold 17 to 25 active rule pairs, all 10 convert
+  with no refusal and no notice, and every local checkout of the consumer
+  holds the same 25-pair file. A comparison on a 32-rule input stays pending
+  until such an input is provided.
 
 ### New types or classes introduced for Step 5
 
-_(empty — no check has taken place yet.)_.
+- `rules.Replacement` (`parts`, `expand(match)`) and `rules.Rule` (`number`,
+  `origin`, `pattern`, `replacement`, `name`).
+- Dry-run report types `LineChange`, `FileCount`, `RuleCount` and
+  `DryRunReport` (`lines()`), with the private `_Region` and `_Lines` for the
+  forward line pass.
+- Functions `compile_pattern`, `parse_replacement`, `read_rules`,
+  `run_order`, `apply` and `dry_run`; constants `RULES_FILE`, `BUILT_IN` and
+  `BUILT_IN_RULES`.
+- `legacy_rules.LegacyRule` (`line`, `pattern_source`, `replacement_source`,
+  `comments`, `notices`), `Conversion` (`rules`, `toml`, `notices`) and
+  `RulesSource` (`path`, `rules`, `notices`).
+- Functions `convert_pattern`, `convert_replacement`, `parse_legacy`,
+  `write_toml`, `convert`, `rules_source` and `release_rules`; constants
+  `LEGACY_FILE` and `MARKER`.
+- Test side: `changelog_perl_corpus.Case`, `CASES`, `record` and `main`;
+  `changelog_support.CORPUS_SOURCES` and `source_digest`.
 
 ### Architecture check for Step 5
 
-_(empty — no check has taken place yet.)_.
+- **Pure domain**: `rules.py` reads no file and starts no process; it takes
+  bytes and returns rules, bytes or a report. `legacy_rules.py` reads files
+  only in `release_rules`, the transition reader the plan names, two
+  read-only file reads at the root; the decision itself sits in
+  `rules_source`, which works on contents. Neither module starts a process
+  or calls Perl: the Perl runs live in the test-side recorder, which no test
+  imports.
+- **Imports**: `rules.py` imports `re`, `tomllib`, `warnings` and `text`
+  (`ChangelogError`, `shown`, `split_lines`); `legacy_rules.py` imports
+  `rules` and `text`, with `Path` for annotations only. Both are domain
+  modules of this package; neither imports an adapter, Git or a process
+  module.
+- **Responsibilities**: reading, matching and reporting rules sit in
+  `rules.py`; everything that knows Perl syntax sits in `legacy_rules.py`,
+  which hands the runner only the rule format, so the runner has no legacy
+  path.
+- **Size**: 475 and 514 lines, under the 550 split line.
+
+No, there is nothing that needs fixing: no DDD-Hexagonal violation or smell
+is visible in Step 5.
 
 ### Performance check for Step 5
 
-_(empty — no check has taken place yet.)_.
+- **Matching**: each rule is one substitution pass over the content; each
+  replacement joins its parts once.
+- **Dry run**: one pass per rule and file, plus `_Lines`, which only moves
+  forward between the last offset asked and the next, so numbering the
+  changed lines stays linear in the content for each rule.
+- **Conversion**: one pass over the file's lines, one tokenizer pass per
+  pattern and replacement, and one `tomllib` read of the written text.
+- **Checks**: the byte-construct check is one tokenizer pass with a stack of
+  the enclosing groups' verbose flag; a verbose `#` comment skips to its
+  newline with one match; the `^` conversion is one more tokenizer pass.
+- No new computation is O(n^2) or O(n log n). The time a user-written
+  pattern takes is the rule's own, as it was under Perl, and the dry run
+  shows its matches before any write.
+
+No, there is no performance issue that needs to be addressed for Step 5.
 
 ### Unit test coverage check for Step 5
 
-_(empty — no check has taken place yet.)_.
+The gate measures line coverage of `tools` (`[tool.coverage.run] source`),
+omitting `__init__.py` files, with `fail_under = 100`. `rules.py` and
+`legacy_rules.py` are inside that scope; the test-side
+`changelog_perl_corpus.py` and `changelog_support.py` are outside it.
+
+- **`rules.py`** (`test_changelog_rules/`): every refusal of the rules file
+  (unknown key, a `[rule]` table, a non-table rule, missing or extra keys,
+  non-strings, invalid TOML, non-UTF-8 bytes); file order after the
+  built-ins on non-ASCII text; the starter template and its example; the two
+  byte constructs in eleven spellings (verbose and scoped verbose, a
+  `(?#...)` comment with and without an escaped `)`, `{,2}`, a `#` without
+  verbose, `(?-x:...)`); the accepted spellings, a literal brace around a
+  non-ASCII digit, a scoped flag's end, verbose comments with and without an
+  escaped newline, an escaped `)` in a comment and every group opening among
+  them; empty, invalid and
+  warned patterns, a repeat count past the limit through `read_rules` and a
+  nesting too deep; every replacement refusal (group 0, a
+  missing group, unknown and non-ASCII escapes, `\g<name>`, a lone
+  backslash); the whole grammar; an unmatched group; the UTF-8 failure in
+  `apply` and in the dry run; the built-ins; the full dry-run report over two
+  files; grouped, multi-line and end-of-file changes, lines joined by a
+  removed newline with their rendered text, a deleted line, an empty match
+  at the end of a last line with and without its newline, and a change set
+  that cancels out. Properties check the grammar round trip and literal rules
+  against `bytes.replace`, and the corpus replay checks Perl's bytes and the
+  source digests, both checkout forms of one source included.
+- **`legacy_rules.py`** (`test_changelog_legacy_rules/`): both legacy forms
+  with every refusal; the flags and the `xx` refusal; 31 refused constructs
+  and 15 accepted patterns; the lookbehind and `é+` refusals through the
+  runner's check; `^` under `m` converted outside classes and escapes, and
+  matched against internal and terminal newlines, and `^` without `m` kept; replacements kept (4 cases) and refused (22
+  cases) and their notices; comments carried and dropped; literal and basic
+  TOML strings and the read-back failure; llm-shared's file and the starter
+  template; the transition reader in its four situations; the consumer
+  constructs and the `\1` case against the corpus; and a property for the
+  TOML round trip with quotes, backslashes and control characters.
+- **`changelog_perl_corpus.py`**: by design (plan decision Q04) no test
+  imports it; it runs by hand and its record is replayed. `main` is reached
+  from the module's `__main__` guard, `record` from `main`, and `Case`,
+  `CASES`, `_rules`, `_equivalence`, `_perl` and `_python` from `CASES` and
+  `record`.
+- **`changelog_support.py`**: `CORPUS_SOURCES` and `source_digest` are used
+  by the corpus test and the recorder.
+
+No, no unit-tested class of Step 5 is below 100%: every line of `rules.py`
+and `legacy_rules.py` is covered. No, no top-level symbol of the test-side
+files outside the gate is unreferenced.
 
 ### Feature integrity for Step 5
 
-_(empty — no check has taken place yet.)_.
+- **Existing feature behavior**: no existing module changes besides the
+  package docstring and the test support; the dev_workflow Perl pipeline
+  runs as before, and no command reaches the new modules until the later
+  steps wire them in.
+- **Reporting or diagnostics**: every refusal carries status 2 and names the
+  file and line, or the rule, and the construct; each intended behavior
+  change prints a notice naming its line.
+- **Compatibility or rollout note**: the transition reader lets a release
+  read a legacy file in memory until `/prepare-release` converts it.
+  llm-shared's own file and the starter template convert, the template's two
+  `\1` rules with their notices; the consumer's file converts without a
+  notice.
+
+The intended output differences are the `\1` replacement, where the legacy
+runner wrote a control character and the converted rule writes the captured
+text, and an `=>` line, which now does what it says; the conversion names
+each on its line.
 
 ---
 
