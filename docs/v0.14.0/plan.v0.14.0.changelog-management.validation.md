@@ -7,9 +7,9 @@ This document tracks the thirteen steps of the
 sibling release tooling umbrella. Step 1, the foundation extensions, Step 2,
 the shared managed-file transition, Step 3, the changelog document model,
 Step 4, the version classification and release agreement, Step 5, the
-fix rules with the legacy conversion and the Perl corpus, and Step 6, the
-git-cliff configuration, rendering and section composition, are
-implemented;
+fix rules with the legacy conversion and the Perl corpus, Step 6, the
+git-cliff configuration, rendering and section composition, and Step 7,
+placement, provenance and repartition, are implemented;
 the rest of the changelog package, the parity recordings, the
 `changelog` and `fixes`
 commands (the first word typed after the engine's launcher, as `changelog` in
@@ -1751,8 +1751,31 @@ disappears because those commits are skipped.
 
 ### Analysis of Step 7 implementation state
 
-Not started. Step 7 is not implemented because nothing places released
-sections, reads a provenance record or classifies candidate archives.
+Yes. Step 7 has been fully implemented. The three gaps code review round 1
+found are repaired: the section digest covers the exact span as assembled,
+separator included; the assembled-set check lets the rebuilt target replace
+an older snapshot and keeps no other unreleased section; and the preview's
+root row reports every change of the link block, links to created archives
+included. The round 2 gap is repaired too: the target has one section after
+the run, and one the run creates has the form it writes, released at
+release or once a release names it, unreleased otherwise.
+
+The engine can now say where every released section belongs, stop on a
+release in a gap before any write, read and write the provenance record,
+prove that an obsolete archive is one it wrote and may delete, tell a
+pending repartition from the target's rebuild or a creation-only first
+render, preview it in the design's rows, and refuse an assembled set that
+loses, repeats, misplaces, reorders or changes any released section. Every
+behavior the plan's tests list is covered, the two ignored-recreation cases
+included, and the walk printed by `pw scope day` reports `exit=0`. Four
+signatures differ from the plan's sketch, each for a reason the plan's own
+tests or the design impose: `check_assembled` takes the settings, header and
+history it checks against and returns the created, revised and moved
+sections the plan lists apart, `preview_lines` takes the root's current
+links beside the placement, `classify_candidates` takes the declared archive
+files, which are never candidates, and `baseline_of` takes the section's span
+as assembled, since the design's section digest covers the whole span a
+byte-preserving move copies, separator included.
 
 ### Goal for Step 7
 
@@ -1774,27 +1797,254 @@ the provenance record and the ownership classification of obsolete archives.
 
 ### What was implemented for Step 7
 
-_(empty — no check has taken place yet.)_.
+- **Destinations and gaps** (`changelog/placement.py`):
+  `destination(key, settings)` returns the declared archive whose inclusive
+  range holds the version, else `CHANGELOG.md` when the version is at least
+  `recent-from` or no archive is declared, and refuses a version in a gap.
+  `check_gaps(history, settings)` stops, with status 2 and before any write,
+  on the oldest eligible release HEAD reaches that lies in a gap, as in
+  `release v0.13.10 lies in a gap of .release.ini: no archive range holds
+  0.13.10, which comes after [changelog-archive:0.1.0-0.13.9] (to=0.13.9) and
+  before [changelog] recent-from=0.14.0; widen one of them to hold it or
+  declare an archive range for it, then rerun; nothing is written`. A gap
+  holding no release passes.
+- **Placement**: `place(sections, settings, owned_sources)` takes the
+  sections read from the source files (`Section`) and those the run writes
+  (`NewSection`, with the file a revision was read from as `origin`) and
+  returns a `Placement`: each planned file with its sections, the unreleased
+  target first in the root and the released ones newest first; the root's
+  links newest first; the files created, the obsolete owned archives
+  deleted, the existing files of empty declared ranges kept; and one notice
+  per empty range, either `[changelog-archive:0.10.0-0.13.9] holds no
+  release: no docs/CHANGELOG.v0.10.0-v0.13.9.md is written and the root does
+  not link it` or, when the file exists, that it is kept unchanged and
+  unlinked. An unreleased section read from an archive stops with status 2
+  naming its line; a curated section naming no version takes no part.
+  `Placement.moves` lists each section placed in another file than the one
+  it was read from.
+- **Repartition and preview**: `is_repartition(current, planned)` is true
+  when a section moves, a file is deleted, or a link to a file the run does
+  not create appears or goes, so the target's rebuild and a creation-only
+  first render, even over a link to a file it creates, are none.
+  `preview_lines(current, planned)` writes the design's rows between
+  `preview: confirmation needed` and `end of preview`: `create` with the
+  newest and oldest version and the count, `replace` with the link block
+  change and the sections a file gains and loses, and `delete` with `every
+  section moved` or `no section`; the split of `0.1.0-0.13.9` into two
+  ranges prints the design's five lines exactly. The root row reports every
+  change of the link block, a link to a created archive included, so
+  releases leaving the root for a new archive show `link block: 0 links,
+  now 1` beside the lost sections, and an unlinked obsolete archive moving
+  to a created one shows the root row though its sections stay.
+- **Assembled set**: `assemble(placement, before, *, header, ending)` builds
+  each planned file through Step 3's `root_preamble`, `archive_preamble` and
+  `arrange`, and keeps each kept file's bytes. `check_assembled(before, after,
+  *, created, revised, context)` parses both sets again and refuses, with
+  status 2 and every problem listed, a released section lost, repeated,
+  outside its destination, changed without being revised, or new without
+  being created; an unreleased section other than the target's left in the
+  set, the target's unreleased section missing or changed when the run does
+  not rebuild it or present though neither a source nor created, and a
+  rebuilt target missing; the target in two forms, as a release keeping
+  its snapshot beside the released section; a created target in another
+  form than the run writes, released at release or once a release names it
+  and unreleased otherwise, so an ordinary refresh writing the untagged
+  target released stops while a tagged target's first render passes; an
+  older snapshot, in either heading form, may go; released sections out of
+  newest-first order, or an
+  unreleased one anywhere but first in the root; and a file that is neither
+  the root nor a declared archive. It then runs Step 4's `check_agreement` on
+  the result, so a section in the file of an empty range fails as a section
+  without a tag, and checks the root's preamble against the header and the
+  links of the archives holding sections, and each written archive's
+  preamble through `check_archive_preamble`. It returns the created, revised
+  and moved sections apart.
+- **Provenance record** (`changelog/provenance.py`): `encode(record)` writes
+  `docs/CHANGELOG.provenance.json` as schema 1 with LF lines, one entry per
+  line, archives sorted by path and sections by numeric version.
+  `read_record(content)` reads a missing record as an empty one, and refuses
+  with status 2, naming the record and the entry, bytes that are not UTF-8
+  or not JSON, a repeated key, another schema, a missing or extra key, a
+  value of another type (a boolean is not a number), a path outside
+  `docs/CHANGELOG.vX.Y.Z-vX.Y.Z.md`, a version that is not a plain `X.Y.Z`,
+  and one path or version listed twice; no message shows a digest.
+- **Digests and baselines**: `normalized_sha256` hashes bytes with CRLF read
+  as LF and nothing else changed, so a space-only trailing line, an extra
+  blank line, a dropped separator or a dropped final line ending each give
+  another digest. `baseline_of(version, section, span)` takes Step 6's
+  composed section and its span as `arrange` wrote it, refuses a span that
+  is not that section, and records the span's digest, separator included,
+  with Step 6's `commit_list_offset` and `commit_list_lines` and the list's
+  digest, the list clamped to the span's lines before its separator; it
+  refuses a section without a list position. A section recorded in the root
+  and moved to the end of an archive keeps its span and its digest.
+- **Ownership**: `list_candidates` finds the undeclared
+  `docs/CHANGELOG.v<from>-v<to>.md` files with the one `docs/` listing.
+  `classify_candidates(root, record, git, *, declared)` reads their Git state
+  with one `path_status` call, none without a candidate, through the
+  `StatusReader` port, and classifies each into the design's four rows: a
+  source (listed, normalized bytes matching, tracked, no staged and no
+  unstaged change), local changes (untracked, ignored or not, a path a
+  returned directory record covers included, or staged, unstaged or both,
+  read before the bytes), changed by a commit (tracked and clean, the bytes
+  differing by more than line endings), or unowned (not listed).
+  `check_candidates` stops with one status 2 failure naming each listed
+  archive the engine may not delete and why; `unowned_notices` reports each
+  unowned file as kept, and fails instead when one of its released sections
+  is also placed or it holds the only copy of an eligible release.
+- **Test side**: `changelog_support.py` gains `changelog_settings`,
+  `parsed`, `released_sections` and `release_history`; the repository
+  simulation's `history.status(path, code, *more)` declares several records
+  for one path, as Git prints `D[space]` then `!!` for a file removed from the
+  index and kept on disk.
+- **Line counts** (before, after, advisory estimate): `placement.py` 0,
+  539, 360; `provenance.py` 0, 449, 300; `changelog_support.py` 110, 151,
+  +70; `test_changelog_placement_tdd.py` 0, 287, 280;
+  `test_changelog_assembled_tdd.py` 0, 281, 280;
+  `test_changelog_provenance_tdd.py` 0, 234, 220;
+  `test_changelog_ownership_tdd.py` 0, 192, 260; `repository_simulation.py`
+  364, 369. Every file stays below the 550-line safe line.
+- **Validation evidence**: the two new folders pass 109 tests with 100% line
+  coverage of `placement.py` and `provenance.py`, and the release-workflow
+  suite passes; ruff, pyright strict and radon (grade B or better,
+  after splitting `place`, `preview_lines`, `_released_problems`,
+  `_preamble_problems` and `check_assembled`) are clean. `ghog single` on the
+  two folders and `test_git` passes. `rg -n 'rglob|os\.walk|glob\('
+  tools/release_workflow/changelog` finds only the `docs/` listing in
+  `provenance.py`. The walk `ghog day --whole-suite` printed by
+  `pw scope day` reports `exit=0`, check green, with every affected test
+  passing.
 
 ### New types or classes introduced for Step 7
 
-_(empty — no check has taken place yet.)_.
+- `placement.NewSection` (`key`, `content`, `kind`, `origin`), the `Placed`
+  alias, `Move` (`version`, `source`, `target`), `Placement` (`files`,
+  `links`, `created`, `deleted`, `kept`, `notices`, `moves`), `Assembly`
+  (`settings`, `header`, `history`, `target`, `at_release`),
+  `AssembledChanges` (`created`, `revised`, `moved`), the functions
+  `destination`, `check_gaps`, `place`, `is_repartition`, `preview_lines`,
+  `assemble` and `check_assembled`, and the constant `ROOT`.
+- `provenance.ArchiveEntry` (`file`, `sha256`), `SectionBaseline`
+  (`version`, `section_sha256`, `commit_list_offset`, `commit_list_lines`,
+  `commit_list_sha256`), `ProvenanceRecord` (`archives`, `sections`,
+  `archive`, `baseline`), the `StatusReader` protocol, `Ownership` (four
+  values), `Candidate` (`file`, `content`, `ownership`, `detail`), the
+  functions `normalized_sha256`, `baseline_of`, `encode`,
+  `read_record`, `list_candidates`, `classify_candidates`,
+  `check_candidates` and `unowned_notices`, and the constants `RECORD` and
+  `SCHEMA`.
+- Test side: `changelog_support.changelog_settings`, `parsed`,
+  `released_sections` and `release_history`.
 
 ### Architecture check for Step 7
 
-_(empty — no check has taken place yet.)_.
+- **Pure domain and its edges**: `placement.py` reads no file, starts no
+  process and writes nothing; it takes parsed sections, settings and bytes
+  and returns a plan, bytes and verdicts. `provenance.py` reads only the
+  `docs/` listing and the candidate files, the single listing the plan's
+  completion criterion places there, and reaches Git only through the
+  `StatusReader` port that item 1's `GitExecutionContext` and the
+  repository simulation both satisfy.
+- **Imports**: `placement.py` imports Step 3's `document`, `headings` and
+  `text`, Step 4's `classification.check_agreement` and `VersionToken`, the
+  settings, history and line-ending types for annotations only.
+  `provenance.py` imports `hashlib`, `json` and `re` from the standard
+  library, Step 3's `document.same_as_generated`, `headings`, `text` and
+  `VersionToken`, and `compose`, `document` and `git` types for annotations
+  only. Neither imports an adapter, a process module or the other.
+- **Responsibilities**: where a section goes, what the run writes and
+  whether that needs confirmation sit in `placement.py`; what the engine
+  wrote and may delete sits in `provenance.py`. The writes themselves stay
+  with Step 11's transition.
+- **Complexity**: destinations cost one scan of the declared ranges per
+  section, and each file's sections are sorted once, newest first, which is
+  linear on sources already in that order; the checks parse each file once,
+  group sections in one dictionary pass, and sort only to report in version
+  order. Repeated record entries are found with one count.
+- **Existing features**: nothing outside the changelog package changes but
+  the test support and the simulation's status declarations, which keep
+  their one-record form.
+
+No, there is nothing that needs fixing: no DDD-Hexagonal violation or smell
+is visible in Step 7.
 
 ### Performance check for Step 7
 
-_(empty — no check has taken place yet.)_.
+- **Record**: one parse of the record and one pass over its entries; the
+  repeat check counts every path and version once.
+- **Candidates**: one listing of `docs/`, one read of each candidate and one
+  `path_status` call, none without a candidate.
+- **Placement**: one destination lookup over the declared ranges per
+  section, one sort per file, one set of moves; the preview groups the moved
+  sections by source in one pass.
+- **Assembled set**: one parse of every file before and after, linear in
+  bytes; one grouping by version; one order pass per file; one agreement
+  check; one preamble comparison per written file.
+- No new computation is O(n^2) in sections, files or record entries.
+
+No, there is no performance issue that needs to be addressed for Step 7.
 
 ### Unit test coverage check for Step 7
 
-_(empty — no check has taken place yet.)_.
+The gate measures line coverage of `tools` (`[tool.coverage.run] source`),
+omitting `__init__.py` files, with `fail_under = 100`.
+
+- **`placement.py`** (`test_changelog_placement/`): six destinations at
+  and inside both range bounds and above `recent-from`, the root without an
+  archive, three gaps (above the last range, between two ranges, below the
+  first) and `destination` on a gap, a gap without a release, an empty
+  range with and without its file, an unreleased section in an archive and a
+  section naming no version, the split with its preview, the target's
+  rebuild unreleased and at release, a creation-only first render over a
+  dangling link and a created root's preview, a link that goes, sections
+  leaving the root for an existing archive with an emptied obsolete archive,
+  sections leaving the root for a created archive, an unlinked obsolete
+  archive moving to a created one, and a revision that changes file; then
+  the assembled split in LF and CRLF, created and revised sections at
+  release, eleven differences that each fail with status 2, an older
+  snapshot replaced by the rebuilt target in both heading forms, dropped
+  with no target section, and a kept target unchanged, five wrong target
+  transitions (the untagged target written released by a refresh among
+  them), a snapshot refused without a target, a release keeping its
+  snapshot beside the released target or leaving the target unreleased, a
+  tagged target first-rendered released, a section recorded in
+  the root and moved byte for byte to the end of an archive keeping its
+  baseline's digest, and the file of an empty range kept and then failing
+  the history check.
+- **`provenance.py`** (`test_changelog_provenance/`): the encoded bytes,
+  sorted and read back, the empty record, a missing record, LF and CRLF
+  digests, four edits that change the digest (a space-only trailing line, an
+  extra blank line, a dropped separator, a dropped final line ending), 23
+  malformed records, four unparsable ones, repeated entries without digests
+  in the message, a version too long to read, `baseline_of` in LF and CRLF
+  for a followed and a last section, clamped, and refused for an unreleased
+  section and for a span that is not the section; then the
+  source in LF and CRLF checkouts, five local-change states, a commit's
+  change, an unlisted hand-recreated archive, an unowned section placed
+  elsewhere or holding the only copy of a release, one status call for two
+  candidates among declared, root, misnamed, plain and directory entries and
+  none without, the ignored recreation and both ignored-parent modes.
+
+No, no unit-tested class of Step 7 is below 100%: every line of the two new
+modules is covered.
 
 ### Feature integrity for Step 7
 
-_(empty — no check has taken place yet.)_.
+- **Existing feature behavior**: no existing module changes; the
+  repository simulation still answers one-record declarations as before, and
+  the release-workflow suite passes unchanged. No command reaches the new
+  modules until the later steps wire them in.
+- **Reporting or diagnostics**: every refusal carries status 2 and names the
+  file and line, the configuration sections, or the record entry, with the
+  remedy; ownership stops say untracked, ignored, staged, unstaged or both,
+  or that a commit changed the archive by more than line endings; no message
+  shows a digest.
+- **Compatibility or rollout note**: the provenance record does not exist
+  yet in any project; a missing record proves nothing, so the first run
+  after this step deletes no archive.
+
+The intended output difference is none until Step 11 writes the files this
+step plans.
 
 ---
 
