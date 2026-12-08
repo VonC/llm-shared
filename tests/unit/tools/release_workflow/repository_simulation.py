@@ -30,6 +30,10 @@ arguments first and, as Git does, hides untracked records only when those
 arguments lack `--untracked-files=all` and the configuration declares
 `status.showuntrackedfiles=no`, and ignored records when they lack an
 `--ignored` mode.
+
+Step 7: a path may declare several records in Git's order, as a file removed
+from the index and kept on disk prints `D ` then `??` or `!!`
+(`history.status(path, "D ", "!!")`).
 """
 
 from __future__ import annotations
@@ -68,6 +72,11 @@ _UNTRACKED = "??"
 _IGNORED = "!!"
 
 
+def _covers(declared: str, paths: Sequence[str]) -> bool:
+    """Tell whether a declared path is one of the paths or a directory holding one."""
+    return any(declared == wanted or (declared.endswith("/") and wanted.startswith(declared)) for wanted in paths)
+
+
 @dataclass
 class ReleaseHistory:
     """Declared commits, HEAD, main, tags, listing names and path states, with recorded calls."""
@@ -77,7 +86,7 @@ class ReleaseHistory:
     main: str | None = None
     tags: list[TagRecord] = field(default_factory=list[TagRecord])
     names: tuple[str, ...] = ()
-    statuses: dict[str, str] = field(default_factory=dict[str, str])
+    statuses: dict[str, tuple[str, ...]] = field(default_factory=dict[str, tuple[str, ...]])
     calls: list[tuple[str, ...]] = field(default_factory=list[tuple[str, ...]])
 
     def commit(self, name: str, *parents: str) -> str:
@@ -94,9 +103,9 @@ class ReleaseHistory:
         self.tags.append(record)
         return record
 
-    def status(self, path: str, code: str) -> None:
-        """Declare the two-letter porcelain status of a path; a directory path ends with `/`."""
-        self.statuses[path] = code
+    def status(self, path: str, code: str, *more: str) -> None:
+        """Declare the two-letter porcelain records of a path, in Git's order; a directory path ends with `/`."""
+        self.statuses[path] = (code, *more)
 
     def nested_tag(self, name: str, inner: str, annotation: str) -> TagRecord:
         """Declare an annotated tag of the inner tag: it carries the inner tag's commit."""
@@ -138,13 +147,9 @@ class ReleaseHistory:
 
     def porcelain(self, paths: Sequence[str], *, untracked: bool, ignored: bool) -> str:
         """Write the `status --porcelain=v1 -z` records of the declared states under the given paths."""
-        records: list[str] = []
-        for path, code in self.statuses.items():
-            if (code == _UNTRACKED and not untracked) or (code == _IGNORED and not ignored):
-                continue
-            if any(path == wanted or (path.endswith("/") and wanted.startswith(path)) for wanted in paths):
-                records.append(f"{code} {path}\0")
-        return "".join(records)
+        hidden = {code for code, shown in ((_UNTRACKED, untracked), (_IGNORED, ignored)) if not shown}
+        return "".join(f"{code} {path}\0" for path, codes in self.statuses.items() if _covers(path, paths)
+                       for code in codes if code not in hidden)
 
 
 @dataclass
