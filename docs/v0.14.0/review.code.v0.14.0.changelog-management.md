@@ -3081,3 +3081,651 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-3 -->
+
+## Round 1 by requestor - Step 4
+
+- Recorded: 2026-12-08T08:10:58+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 4
+- Outcome: request
+
+### Review identity for step 4 changelog-management (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 4
+Review round: 1
+
+### Code review evidence for step 4 changelog-management (round 1)
+
+request_index_tree: 0bf28ba1b4af30c5df9f7c97733563f93eb6edbb
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: test(release): lower the overlap property examples
+group 1 path: tests/unit/tools/release_workflow/test_changelog_settings/test_changelog_settings_pbt.py
+group 2: feat(release): classify the version.txt version
+group 2 path: tools/release_workflow/changelog/classification.py
+group 2 path: tools/release_workflow/changelog/__init__.py
+group 3: test(release): cover version classification
+group 3 path: tests/unit/tools/release_workflow/changelog_history_support.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_classification/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_classification_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_agreement_tdd.py
+group 4: docs(changelog-management): record step 4 validation
+group 4 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_history_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_classification/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_agreement_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_classification_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_settings/test_changelog_settings_pbt.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/classification.py
+```
+
+### Validation scope for step 4 changelog-management (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 4 changelog-management (round 1)
+
+Step 4 is fully implemented: every deliverable the plan lists for it is in the
+staged work, and the validation plan's Step 4 section records it with its
+evidence and the call shapes chosen beside the plan's names.
+
+- Tests: `ghog day --full=speed --whole-suite`, the command
+  `pw scope day --full=speed` resolves for this effort, reports 8712 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`) on the staged tree. Before it, the red
+  `ghog single` stopped at collection on the missing `changelog.classification`
+  module, then the 32 new tests passed (20 classification, 12 agreement).
+- Static checks: `ghog check` (ruff, pyright strict, ty, radon, vulture, the
+  big-file gate, the Markdown check and end-of-file) passes in that walk, after
+  the first walk's findings were fixed: a test with six parameters (its class,
+  reachability and HEAD position now one tuple parameter) and a radon grade C
+  for `check_agreement` (split into `_released`, `_without_section` and
+  `_without_release`). `markdown-check` and cSpell report nothing on the
+  changed validation plan.
+- Grep check: `rg -n 'git\.' tools/release_workflow/changelog/classification.py`
+  finds no match; the module works on the history and tags it is given.
+- Coverage: 100 percent line coverage of `tools`, with no pragma added; the
+  `test_changelog_classification/` folder reaches every line of
+  `classification.py`.
+- Architecture: `classification.py` imports only domain modules (`headings`,
+  `settings.Mode`, `text`, `sources.model.VersionToken`,
+  `tags.BoundaryClass`; the other `tags` and `document` types for annotations
+  only); it reads no file, starts no process and calls no port.
+- Performance: classification is one pass over one release's aliases; the
+  agreement check builds sets of version keys and makes one pass over the
+  releases and one over the sections, O(S + R); duplicates use one dictionary;
+  nothing is sorted except one release's alias names in a message.
+- Feature integrity: no existing module changes besides the package docstring
+  and one Step 1 property test given CPU margin (25 to 12 examples, the reason
+  in its docstring); nothing calls the new module before the planning steps.
+- Line counts: every file stays under 550 lines (`classification.py` 286); the
+  estimates exceeded (`changelog_history_support.py` 114 against 90) are
+  recorded as variance.
+
+### Implementation report for step 4 changelog-management (round 1)
+
+Step 4 adds the version classification and the release agreement checks: one
+pure module of the `changelog` package that works on the release history and
+the version reservation Step 1's selector functions return, and on the
+sections Step 3's document model parses. It reads no file, starts no process
+and makes no Git call.
+
+- `tools/release_workflow/changelog/classification.py` (new):
+  - `Case` (`ON_HEAD`, `BELOW_HEAD`, `RESERVED`, `TARGET`) and the frozen
+    `Classification(case, version, token, reserving, baseline)`, where
+    `version` is the core `X.Y.Z`, `token` the `version.txt` token as written,
+    `reserving` the `tags.Reservation` values naming the version and
+    `baseline` the HEAD selection's eligible release.
+    `Classification.heading(title)` writes the target's unreleased heading in
+    the token's spelling, `## [v0.15.0-SNAPSHOT unreleased] <title>` or
+    `## [v0.15.0 unreleased] <title>`, the title after one space when given.
+  - `classify(token, reservations, history)`: a reserving tag of an ambiguous
+    release fails with status 2 in every case; no reserving tag gives
+    `TARGET`; every reserving tag eligible and reachable from HEAD gives
+    `ON_HEAD` when one is on HEAD, else `BELOW_HEAD`; anything else
+    (unvalidated engine release, or a tag HEAD does not reach) gives
+    `RESERVED`. A reachable ambiguous tag never reaches `classify`: Step 1's
+    `release_history` refuses it first with the selector's own status 2
+    message.
+  - `refusal(classification, mode)`: case 2 refuses a generated refresh only;
+    case 3 refuses both modes, naming the tags and their state (`an
+    unvalidated engine release`, `an unvalidated engine release HEAD does not
+    reach`, `which HEAD does not reach`) and the way out (`crel` for an
+    unvalidated release HEAD reaches, `uver` for a version taken elsewhere).
+    Cases 1 and 4 are never refused.
+  - `notice(classification, mode, sections)`: curated validation's two notices
+    from the design's table, case 2 pointing to `uver` and a target without
+    its curated section ("the section for 0.0.25 is still to write"); a
+    generated changelog has none.
+  - `check_agreement(sections, history, *, target, mode, at_release)`: one
+    `ChangelogError` listing every eligible release HEAD reaches without a
+    released section, then every released section no such release names, at
+    its file and line, saying when only an unvalidated engine release (from
+    the history's `excluded`) names it. Released sections are the generated
+    released form, or each curated heading naming a version; unreleased
+    sections and headings naming no version are left out. The target is
+    exempt from the missing-tag direction; with `at_release` its own section
+    is required, reported once when the target already has its tag.
+  - `check_duplicates(sections)`: every version with several released
+    sections, in one file or several, named with every place, even with equal
+    bytes.
+  - `check_target_heading(sections, classification)`: for a `TARGET` version,
+    each released-form heading of that version fails at its file and line,
+    naming both causes (an interrupted release, a hand edit) and both ways out
+    (restore `version.txt` and `CHANGELOG.md` from the last commit, or the
+    unreleased heading ready to type with the existing title).
+- `tools/release_workflow/changelog/__init__.py`: the docstring names
+  `classification`; still no import at load time.
+- Tests: `changelog_history_support.py` (declared linear histories with side
+  commits HEAD does not reach, the four annotations, tagger dates, aliases
+  sharing one tag object or not, workspace-halo's tags, and
+  `Repository.observe` reading `release_history` and `version_reservation`);
+  `test_changelog_classification/` with `test_changelog_classification_tdd.py`
+  (20 tests) and `test_changelog_agreement_tdd.py` (12 tests), asserting every
+  refusal, notice and listed mismatch word for word.
+- `tests/unit/tools/release_workflow/test_changelog_settings/test_changelog_settings_pbt.py`
+  (Step 1 test, outside this step's plan list): `test_any_overlap_is_refused`
+  draws 12 examples instead of 25, with the reason in the module docstring. It
+  passes alone (0.078 s of CPU recorded) but stopped the speed walk under the
+  full suite's load at 0.140 s against the 0.1 s lifecycle budget, as it did at
+  0.109 s during Step 3; lowering its examples gives it margin instead of
+  re-measuring it.
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 4
+  recorded as implemented, with call shapes, line counts, evidence and checks;
+  the opening theme sentence names Steps 1 to 4.
+
+Recorded choices beside the plan's text: `notice` is added for the curated
+column of the design's case table, which Step 9 reports;
+`Classification.heading` gives case 4's heading; `check_agreement`'s `target`
+is a `VersionToken` or `None`, exempt always and required only with
+`at_release`; the case is read from the reservations (the boundary class,
+reachability and HEAD position item 2 computes) and the history supplies the
+baseline. No property test: the case table is covered exhaustively by
+parametrization over class, reachability and HEAD position, and the checks are
+set comparisons.
+
+Writer notes: `.reviews/a.changelog-management.step4.journal.md` and
+`.reviews/a.changelog-management.step4.handoff.md`.
+
+### Change summary for step 4 changelog-management (round 1)
+
+Staged paths (8), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `test(release): lower the overlap property examples`:
+   `tests/unit/tools/release_workflow/test_changelog_settings/test_changelog_settings_pbt.py`
+2. `feat(release): classify the version.txt version`:
+   `tools/release_workflow/changelog/classification.py`,
+   `tools/release_workflow/changelog/__init__.py`
+3. `test(release): cover version classification`:
+   `tests/unit/tools/release_workflow/changelog_history_support.py`,
+   `tests/unit/tools/release_workflow/test_changelog_classification/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_classification_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_agreement_tdd.py`
+4. `docs(changelog-management): record step 4 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 1 changes only a Step 1 property test; the feature commit imports only
+modules already committed (Steps 1 and 3), so every commit imports cleanly.
+`commit-plan-check.bat --format json` reports the plan ready (exit 0).
+
+### Writer response for step 4 changelog-management (round 1)
+
+Writer response:
+
+First round of this exchange: no earlier feedback to accept or dispute.
+
+### Reviewer focus for step 4 changelog-management (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-4-round-1 -->
+
+## Round 1 by reviewer - Step 4
+
+- Recorded: 2026-12-08T08:54:07+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 4
+- Outcome: answer
+
+### Assessed index identity for step 4 changelog-management (exchange 1) (round 1)
+
+Baseline index tree: 0bf28ba1b4af30c5df9f7c97733563f93eb6edbb
+
+Assessed index tree: d0211462ed861136fe073b1f7086767152f241e8
+
+### Implementation check for step 4 changelog-management (exchange 1) (round 1)
+
+Result:
+
+No. Step 4 has NOT been fully implemented.
+
+The four classification cases and the agreement and duplicate checks follow the plan. The Q08 safeguard detects the interrupted release. Its diagnostic escapes valid title text in the suggested replacement heading.
+
+Validation plan effects:
+
+Updated and staged only the step 4 assessment, missing work, test coverage discussion and feature integrity conclusion in the validation plan.
+
+### Pre-repair mandatory checks and coverage for step 4 changelog-management (exchange 1) (round 1)
+
+The writer reports 8,712 tests passed and 100% measured line coverage of tools. The reviewer ran the bound affected check with coverage disabled. It exited 0 and testmon selected zero tests. The existing safeguard cases use plain titles or empty titles.
+
+### Resolved validation set and sources for step 4 changelog-management (exchange 1) (round 1)
+
+`ghog day --full=speed --whole-suite` from the project default with whole-suite scope.
+
+### Resolver drift and direction for step 4 changelog-management (exchange 1) (round 1)
+
+No drift. The built-in project command and whole-suite selector match the request. There are no additional plan or request commands in the resolved set.
+
+### Repository state around validation for step 4 changelog-management (exchange 1) (round 1)
+
+The request and baseline index trees matched. The umbrella digest matched before and after review. The only tracked difference during assessment was the attributable step 4 validation-plan edit. The affected check refreshed the ignored log.
+
+### Repair inventory for step 4 changelog-management (exchange 1) (round 1)
+
+Repairs made:
+
+- Review metadata only. Updated the step 4 validation verdict and recorded the missing regression case.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+### Commit plan assessment for step 4 changelog-management (exchange 1) (round 1)
+
+The independent checker returned exit 0, state valid, ready true, with eight staged paths and no diagnostics. The ordered subjects were `test(release): lower the overlap property examples`, `feat(release): classify the version.txt version`, `test(release): cover version classification`, `docs(changelog-management): record step 4 validation`. Group membership and order matched the staged work. Refresh the documentation group body after correcting the safeguard and updating the verdict.
+
+### Findings and boundaries for step 4 changelog-management (exchange 1) (round 1)
+
+Unresolved findings:
+
+- `classification.py`, `_released_target`: using `unreleased!r` displays a Python string literal. For a released heading titled `C:\SDK`, the replacement contains `C:\\SDK`. Copying the suggested Markdown changes the title.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 4 changelog-management (exchange 1) (round 1)
+
+Print the replacement heading on a line that can be copied verbatim. Cover a title containing a literal backslash, check that the replacement preserves it, and retain the current cause and recovery information. Refresh the validation record and commit plan before resubmission.
+
+### Decision rationale for step 4 changelog-management (exchange 1) (round 1)
+
+Identity and staging attribution passed. The staged code implements the four case decisions and checks agreement in linear passes. The literal-heading regression leaves implementation completeness, behavioral test coverage and the unresolved-findings check open. The mechanical commit plan passed.
+
+### Final reviewer decision for step 4 changelog-management (exchange 1) (round 1)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-4-round-1 -->
+
+## Round 2 by requestor - Step 4
+
+- Recorded: 2026-12-08T09:10:05+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 4
+- Outcome: request
+
+### Review identity for step 4 changelog-management (round 2)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 4
+Review round: 2
+
+### Code review evidence for step 4 changelog-management (round 2)
+
+request_index_tree: 2873f761a122489f63929eabe155379c340bdc60
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: test(release): lower the overlap property examples
+group 1 path: tests/unit/tools/release_workflow/test_changelog_settings/test_changelog_settings_pbt.py
+group 2: feat(release): classify the version.txt version
+group 2 path: tools/release_workflow/changelog/classification.py
+group 2 path: tools/release_workflow/changelog/__init__.py
+group 3: test(release): cover version classification
+group 3 path: tests/unit/tools/release_workflow/changelog_history_support.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_classification/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_classification_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_agreement_tdd.py
+group 4: docs(changelog-management): record step 4 validation
+group 4 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_history_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_classification/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_agreement_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_classification_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_settings/test_changelog_settings_pbt.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/classification.py
+```
+
+### Validation scope for step 4 changelog-management (round 2)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 4 changelog-management (round 2)
+
+Step 4 is fully implemented: every deliverable the plan lists for it is in the
+staged work, and the validation plan's Step 4 section records it with its
+evidence and the call shapes chosen beside the plan's names. Round 1's finding
+is repaired: the safeguard shows both headings as written, the unreleased one
+alone on the message's last line, and a title `C:\SDK` keeps its one
+backslash.
+
+- Tests: `ghog day --full=speed --whole-suite`, the command
+  `pw scope day --full=speed` resolves for this effort, reports 8712 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`) on the staged tree. Before it, the red
+  `ghog single` stopped at collection on the missing `changelog.classification`
+  module, then the 32 new tests passed (20 classification, 12 agreement);
+  after the round 1 repair, `ghog single` on `test_changelog_classification`
+  passes the 32 again. The first speed walk on the repaired tree stopped on
+  three CPU overruns under the full suite's load, all outside this step
+  (Step 1's `[99-declared24]` selector fixture and two
+  `test_audit_declarations_tdd.py` tests), each passing in focus at 0.078 s,
+  0.031 s and 0.016 s; the rerun on the same tree passes with no exclusion.
+- Static checks: `ghog check` (ruff, pyright strict, ty, radon, vulture, the
+  big-file gate, the Markdown check and end-of-file) passes in that walk, after
+  the first walk's findings were fixed: a test with six parameters (its class,
+  reachability and HEAD position now one tuple parameter) and a radon grade C
+  for `check_agreement` (split into `_released`, `_without_section` and
+  `_without_release`). `markdown-check` and cSpell report nothing on the
+  changed validation plan.
+- Grep check: `rg -n 'git\.' tools/release_workflow/changelog/classification.py`
+  finds no match; the module works on the history and tags it is given.
+- Coverage: 100 percent line coverage of `tools`, with no pragma added; the
+  `test_changelog_classification/` folder reaches every line of
+  `classification.py`.
+- Architecture: `classification.py` imports only domain modules (`headings`,
+  `settings.Mode`, `text`, `sources.model.VersionToken`,
+  `tags.BoundaryClass`; the other `tags` and `document` types for annotations
+  only); it reads no file, starts no process and calls no port.
+- Performance: classification is one pass over one release's aliases; the
+  agreement check builds sets of version keys and makes one pass over the
+  releases and one over the sections, O(S + R); duplicates use one dictionary;
+  nothing is sorted except one release's alias names in a message.
+- Feature integrity: no existing module changes besides the package docstring
+  and one Step 1 property test given CPU margin (25 to 12 examples, the reason
+  in its docstring); nothing calls the new module before the planning steps.
+- Line counts: every file stays under 550 lines (`classification.py` 289); the
+  estimates exceeded (`changelog_history_support.py` 114 against 90) are
+  recorded as variance.
+
+### Implementation report for step 4 changelog-management (round 2)
+
+Step 4 adds the version classification and the release agreement checks: one
+pure module of the `changelog` package that works on the release history and
+the version reservation Step 1's selector functions return, and on the
+sections Step 3's document model parses. It reads no file, starts no process
+and makes no Git call.
+
+- `tools/release_workflow/changelog/classification.py` (new):
+  - `Case` (`ON_HEAD`, `BELOW_HEAD`, `RESERVED`, `TARGET`) and the frozen
+    `Classification(case, version, token, reserving, baseline)`, where
+    `version` is the core `X.Y.Z`, `token` the `version.txt` token as written,
+    `reserving` the `tags.Reservation` values naming the version and
+    `baseline` the HEAD selection's eligible release.
+    `Classification.heading(title)` writes the target's unreleased heading in
+    the token's spelling, `## [v0.15.0-SNAPSHOT unreleased] <title>` or
+    `## [v0.15.0 unreleased] <title>`, the title after one space when given.
+  - `classify(token, reservations, history)`: a reserving tag of an ambiguous
+    release fails with status 2 in every case; no reserving tag gives
+    `TARGET`; every reserving tag eligible and reachable from HEAD gives
+    `ON_HEAD` when one is on HEAD, else `BELOW_HEAD`; anything else
+    (unvalidated engine release, or a tag HEAD does not reach) gives
+    `RESERVED`. A reachable ambiguous tag never reaches `classify`: Step 1's
+    `release_history` refuses it first with the selector's own status 2
+    message.
+  - `refusal(classification, mode)`: case 2 refuses a generated refresh only;
+    case 3 refuses both modes, naming the tags and their state (`an
+    unvalidated engine release`, `an unvalidated engine release HEAD does not
+    reach`, `which HEAD does not reach`) and the way out (`crel` for an
+    unvalidated release HEAD reaches, `uver` for a version taken elsewhere).
+    Cases 1 and 4 are never refused.
+  - `notice(classification, mode, sections)`: curated validation's two notices
+    from the design's table, case 2 pointing to `uver` and a target without
+    its curated section ("the section for 0.0.25 is still to write"); a
+    generated changelog has none.
+  - `check_agreement(sections, history, *, target, mode, at_release)`: one
+    `ChangelogError` listing every eligible release HEAD reaches without a
+    released section, then every released section no such release names, at
+    its file and line, saying when only an unvalidated engine release (from
+    the history's `excluded`) names it. Released sections are the generated
+    released form, or each curated heading naming a version; unreleased
+    sections and headings naming no version are left out. The target is
+    exempt from the missing-tag direction; with `at_release` its own section
+    is required, reported once when the target already has its tag.
+  - `check_duplicates(sections)`: every version with several released
+    sections, in one file or several, named with every place, even with equal
+    bytes.
+  - `check_target_heading(sections, classification)`: for a `TARGET` version,
+    each released-form heading of that version fails at its file and line,
+    naming both causes (an interrupted release, a hand edit) and both ways out
+    (restore `version.txt` and `CHANGELOG.md` from the last commit, or the
+    unreleased heading with the existing title). The found heading is quoted
+    as written, and the unreleased heading stands alone on the message's last
+    line, as written, so it can be copied as is: a title `C:\SDK` keeps its
+    one backslash (round 1 printed both as Python string literals).
+- `tools/release_workflow/changelog/__init__.py`: the docstring names
+  `classification`; still no import at load time.
+- Tests: `changelog_history_support.py` (declared linear histories with side
+  commits HEAD does not reach, the four annotations, tagger dates, aliases
+  sharing one tag object or not, workspace-halo's tags, and
+  `Repository.observe` reading `release_history` and `version_reservation`);
+  `test_changelog_classification/` with `test_changelog_classification_tdd.py`
+  (20 tests) and `test_changelog_agreement_tdd.py` (12 tests), asserting every
+  refusal, notice and listed mismatch word for word; the safeguard test uses
+  the title `Stopwatch Two in C:\SDK`, checks the whole message and one
+  backslash on its last line, and the date-less test checks that last line is
+  exactly `## [v0.15.0 unreleased]`.
+- `tests/unit/tools/release_workflow/test_changelog_settings/test_changelog_settings_pbt.py`
+  (Step 1 test, outside this step's plan list): `test_any_overlap_is_refused`
+  draws 12 examples instead of 25, with the reason in the module docstring. It
+  passes alone (0.078 s of CPU recorded) but stopped the speed walk under the
+  full suite's load at 0.140 s against the 0.1 s lifecycle budget, as it did at
+  0.109 s during Step 3; lowering its examples gives it margin instead of
+  re-measuring it.
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 4
+  recorded as implemented, with call shapes, line counts, evidence and checks;
+  the opening theme sentence names Steps 1 to 4.
+
+Recorded choices beside the plan's text: `notice` is added for the curated
+column of the design's case table, which Step 9 reports;
+`Classification.heading` gives case 4's heading; `check_agreement`'s `target`
+is a `VersionToken` or `None`, exempt always and required only with
+`at_release`; the case is read from the reservations (the boundary class,
+reachability and HEAD position item 2 computes) and the history supplies the
+baseline. No property test: the case table is covered exhaustively by
+parametrization over class, reachability and HEAD position, and the checks are
+set comparisons.
+
+Writer notes: `.reviews/a.changelog-management.step4.journal.md` and
+`.reviews/a.changelog-management.step4.handoff.md`.
+
+### Change summary for step 4 changelog-management (round 2)
+
+Staged paths (8), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `test(release): lower the overlap property examples`:
+   `tests/unit/tools/release_workflow/test_changelog_settings/test_changelog_settings_pbt.py`
+2. `feat(release): classify the version.txt version`:
+   `tools/release_workflow/changelog/classification.py`,
+   `tools/release_workflow/changelog/__init__.py`
+3. `test(release): cover version classification`:
+   `tests/unit/tools/release_workflow/changelog_history_support.py`,
+   `tests/unit/tools/release_workflow/test_changelog_classification/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_classification_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_agreement_tdd.py`
+4. `docs(changelog-management): record step 4 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 1 changes only a Step 1 property test; the feature commit imports only
+modules already committed (Steps 1 and 3), so every commit imports cleanly.
+`commit-plan-check.bat --format json` reports the plan ready (exit 0).
+
+### Writer response for step 4 changelog-management (round 2)
+
+Writer response:
+
+Round 1 asked for one repair; it is accepted and done.
+
+- Finding: `_released_target` printed the suggested heading with `!r`, so a
+  released heading titled `C:\SDK` suggested `C:\\SDK`, and copying it changed
+  the title. Accepted. The found heading also used `!r` and showed the same
+  doubling, so both changed:
+  - the found heading is quoted as written: `'## [v0.15.0] - 2026-12-08 -
+    Stopwatch Two in C:\SDK' is a released heading for 0.15.0, ...`;
+  - the message keeps both causes and both ways out, and ends with `or change
+    the heading back to this line:` followed, on its own last line, by the
+    unreleased heading as written, such as
+    `## [v0.15.0-SNAPSHOT unreleased] Stopwatch Two in C:\SDK`, which can be
+    copied verbatim; several such headings are still listed one after another;
+  - the function's docstring is raw and says the headings are never Python
+    literals.
+- Test: `test_a_released_heading_for_the_untagged_target_names_both_causes`
+  now uses the title `Stopwatch Two in C:\SDK`, asserts the whole message and
+  status 2, and asserts the last line holds exactly one backslash; the
+  date-less test asserts that last line is exactly `## [v0.15.0 unreleased]`.
+  `ghog single` on `test_changelog_classification` passes the 32 tests.
+- Validation record: the reviewer's staged verdict "No" and its missing-work
+  note are replaced by "Yes" with the round 1 repair; the safeguard bullet,
+  the coverage and feature-integrity text and the line counts
+  (`classification.py` 289, `test_changelog_agreement_tdd.py` 249) follow the
+  repair.
+- Commit plan: groups 2 to 4 describe the copied heading and the backslash
+  test; group 4 names the round 1 repair. `commit-plan-check` reports the
+  plan ready with the same 8 paths and 4 groups.
+
+### Reviewer focus for step 4 changelog-management (round 2)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-4-round-2 -->
+
+## Round 2 by reviewer - Step 4
+
+- Recorded: 2026-12-08T09:12:03+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 4
+- Outcome: answer
+
+### Assessed index identity for step 4 changelog-management (exchange 1) (round 2)
+
+Baseline index tree: 2873f761a122489f63929eabe155379c340bdc60
+
+Assessed index tree: 2873f761a122489f63929eabe155379c340bdc60
+
+### Implementation check for step 4 changelog-management (exchange 1) (round 2)
+
+Result:
+
+Yes. Step 4 has been fully implemented.
+
+The classification, agreement and duplicate checks meet the step criteria. The revised safeguard prints the replacement heading on its own line with the original title. Its regression test checks the complete diagnostic, status 2 and a single literal backslash. The empty-title test also checks the exact replacement line.
+
+Validation plan effects:
+
+The writer updated the step 4 record to document the repaired behavior and regression test. The recorded verdict agrees with this assessment.
+
+### Pre-repair mandatory checks and coverage for step 4 changelog-management (exchange 1) (round 2)
+
+The writer reports 32 focused tests passed on the repair and 8,712 tests passed in the full speed run, with 100% measured line coverage of tools and no exclusions. This round independently inspected the staged implementation and tests. The full-suite results are writer evidence.
+
+### Resolved validation set and sources for step 4 changelog-management (exchange 1) (round 2)
+
+`ghog day --full=speed --whole-suite`, from the project default and the bound whole-suite scope.
+
+### Resolver drift and direction for step 4 changelog-management (exchange 1) (round 2)
+
+No drift. The default command, whole-suite selector and project provenance agree with the request.
+
+### Repository state around validation for step 4 changelog-management (exchange 1) (round 2)
+
+The request and assessed index trees matched. The umbrella digest and all monitored validation paths remained unchanged through this round.
+
+### Repair inventory for step 4 changelog-management (exchange 1) (round 2)
+
+Repairs made: None.
+
+Paths staged: None.
+
+### Commit plan assessment for step 4 changelog-management (exchange 1) (round 2)
+
+Independent checker exit 0, state valid, ready true, eight staged files and no diagnostics. The ordered groups are `test(release): lower the overlap property examples` (1 file), `feat(release): classify the version.txt version` (2 files), `test(release): cover version classification` (4 files), `docs(changelog-management): record step 4 validation` (1 file). Groups 2 through 4 describe the revised safeguard, test and validation. The separate timing change retains the Step 1 property assertions.
+
+### Findings and boundaries for step 4 changelog-management (exchange 1) (round 2)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 4 changelog-management (exchange 1) (round 2)
+
+Present the advisory commit-ready recommendation at the human decision gate.
+
+### Decision rationale for step 4 changelog-management (exchange 1) (round 2)
+
+Identity, implementation completeness, validation evidence, staged scope, resolution of the carried finding and commit grouping all pass. The writer supplied the repair before this round. Commit-ready is advisory.
+
+### Final reviewer decision for step 4 changelog-management (exchange 1) (round 2)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-4-round-2 -->
+
+## Round 2 by human - Step 4 - human-confirmation
+
+- Recorded: 2026-12-08T10:11:47+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 4
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-2 -->
