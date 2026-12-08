@@ -1,0 +1,389 @@
+{
+  "format": 1,
+  "recorded": "2026-12-08T12:15:26+01:00",
+  "perl": "v5.42.3",
+  "sources": {
+    "tools/release_workflow/changelog/rules.py": "b120ef42b31c1abbbec00a896c113ce8f4d9695fb7f375566a1a9ae14b19a411",
+    "tools/release_workflow/changelog/legacy_rules.py": "f4dddbd3af67b8b3ffe365cfe9f06e35e26c8ae0cdfaf3c10ba0dfa4f25f3d5f"
+  },
+  "cases": [
+    {
+      "name": "llm-shared-main",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/ _main /;\npush @replacements, '\" `_main` \"';\n",
+      "input": "resolves in the _main worktree, déjà _main ici\n",
+      "perl": "resolves in the `_main` worktree, déjà `_main` ici\n"
+    },
+    {
+      "name": "llm-shared-draft",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/(?<!`)draft\\.vX\\.Y\\.Z\\.<slug>\\.md/;\npush @replacements, '\"`draft.vX.Y.Z.<slug>.md`\"';\n",
+      "input": "see draft.vX.Y.Z.<slug>.md, not `draft.vX.Y.Z.<slug>.md`, née\n",
+      "perl": "see `draft.vX.Y.Z.<slug>.md`, not `draft.vX.Y.Z.<slug>.md`, née\n"
+    },
+    {
+      "name": "literal-non-ascii",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/réécrit/;\npush @replacements, '\"rewritten\"';\n",
+      "input": "texte réécrit, réécrit.\n",
+      "perl": "texte rewritten, rewritten.\n"
+    },
+    {
+      "name": "dot-one-byte",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/r.sum./;\npush @replacements, '\"RESUME\"';\n",
+      "input": "résumé and resume\n",
+      "perl": "résumé and RESUME\n"
+    },
+    {
+      "name": "dot-with-s",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/a.b/s;\npush @replacements, '\"a-b\"';\n",
+      "input": "a\nb, a.b, aéb\n",
+      "perl": "a-b, a-b, aéb\n"
+    },
+    {
+      "name": "caret-without-m",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/^## /;\npush @replacements, '\"### \"';\n",
+      "input": "## [v1.0.0] é\n## next\n",
+      "perl": "### [v1.0.0] é\n## next\n"
+    },
+    {
+      "name": "caret-with-m-consuming",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/^\\* /m;\npush @replacements, '\"- \"';\n",
+      "input": "* un\n* deux é\n-* trois\n",
+      "perl": "- un\n- deux é\n-* trois\n"
+    },
+    {
+      "name": "caret-with-m-empty",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/^/m;\npush @replacements, '\"> \"';\n",
+      "input": "un\n\ndeux é\n",
+      "perl": "> un\n> \n> deux é\n"
+    },
+    {
+      "name": "caret-with-m-newline",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/\\n^/m;\npush @replacements, '\"|\"';\n",
+      "input": "un\ndeux é\n",
+      "perl": "un|deux é\n"
+    },
+    {
+      "name": "caret-with-m-lookbehind",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/(?<=n)\\n^/m;\npush @replacements, '\"|\"';\n",
+      "input": "un\ndeux\nun\n",
+      "perl": "un|deux\nun\n"
+    },
+    {
+      "name": "dollar-with-m",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/ +$/m;\npush @replacements, '\"\"';\n",
+      "input": "été  \nfin \nend\n",
+      "perl": "été\nfin\nend\n"
+    },
+    {
+      "name": "dollar-without-m",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/end$/;\npush @replacements, '\"END\"';\n",
+      "input": "end\nthe end\n",
+      "perl": "end\nthe END\n"
+    },
+    {
+      "name": "dollar-before-bar-and-paren",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/(end$|^x)/;\npush @replacements, '\"Y\"';\n",
+      "input": "x end\n",
+      "perl": "Y Y\n"
+    },
+    {
+      "name": "start-anchor",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/\\A# /;\npush @replacements, '\"## \"';\n",
+      "input": "# Titre é\n# deux\n",
+      "perl": "## Titre é\n# deux\n"
+    },
+    {
+      "name": "digits-and-groups",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/v(\\d+)\\.(\\d+)/;\npush @replacements, '\"version $1.$2\"';\n",
+      "input": "v1.2 et v10.20 é\n",
+      "perl": "version 1.2 et version 10.20 é\n"
+    },
+    {
+      "name": "non-digits",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/\\D+/;\npush @replacements, '\"-\"';\n",
+      "input": "a1é2\n",
+      "perl": "-1-2-"
+    },
+    {
+      "name": "word-before-non-ascii",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/(\\w+)é/;\npush @replacements, '\"[$1]é\"';\n",
+      "input": "caféé abcé é\n",
+      "perl": "[caf]éé [abc]é é\n"
+    },
+    {
+      "name": "non-word-bytes",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/\\W/;\npush @replacements, '\"_\"';\n",
+      "input": "é a\n",
+      "perl": "___a_"
+    },
+    {
+      "name": "space-classes",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/(\\S+)\\s+=/;\npush @replacements, '\"$1=\"';\n",
+      "input": "clé  =valeur\n",
+      "perl": "clé=valeur\n"
+    },
+    {
+      "name": "word-boundary",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/\\bid\\b/;\npush @replacements, '\"`id`\"';\n",
+      "input": "id, idé, éid, aid\n",
+      "perl": "`id`, `id`é, é`id`, aid\n"
+    },
+    {
+      "name": "non-boundary",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/\\Bend/;\npush @replacements, '\"END\"';\n",
+      "input": "the end, legend, éend\n",
+      "perl": "the end, legEND, éend\n"
+    },
+    {
+      "name": "boundary-insertions",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/\\b/;\npush @replacements, '\"|\"';\n",
+      "input": "é a\n",
+      "perl": "é |a|\n"
+    },
+    {
+      "name": "carriage-return-and-newline",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/\\r\\n/;\npush @replacements, '\"\\n\"';\n",
+      "input": "a\r\nb é\r\n",
+      "perl": "a\nb é\n"
+    },
+    {
+      "name": "tab-and-form-feed",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/\\t|\\f/;\npush @replacements, '\" \"';\n",
+      "input": "a\tb\fc é\n",
+      "perl": "a b c é\n"
+    },
+    {
+      "name": "hex-punctuation",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/\\x2d\\x2d/;\npush @replacements, '\"-\"';\n",
+      "input": "a--b, é--\n",
+      "perl": "a-b, é-\n"
+    },
+    {
+      "name": "hex-bytes",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/\\xc3\\xa9/;\npush @replacements, '\"e\"';\n",
+      "input": "café\n",
+      "perl": "cafe\n"
+    },
+    {
+      "name": "class-range",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/[A-Z][a-z]+/;\npush @replacements, '\"Name\"';\n",
+      "input": "Alice et Éloïse, Bob\n",
+      "perl": "Name et Éloïse, Name\n"
+    },
+    {
+      "name": "negated-class",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/[^a-z ]+/;\npush @replacements, '\"#\"';\n",
+      "input": "abc éè d\n",
+      "perl": "abc # d#"
+    },
+    {
+      "name": "class-escapes",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/[\\d\\s.]+/;\npush @replacements, '\"_\"';\n",
+      "input": "v1. 2 é\n",
+      "perl": "v_é_"
+    },
+    {
+      "name": "escaped-punctuation",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/\\+|\\(c\\)|\\[d\\]|\\{e\\}/;\npush @replacements, '\"_\"';\n",
+      "input": "a+b (c) [d] {e} é\n",
+      "perl": "a_b _ _ _ é\n"
+    },
+    {
+      "name": "alternation-non-ascii",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/(?:é|è)+/;\npush @replacements, '\"e\"';\n",
+      "input": "élève ééè\n",
+      "perl": "eleve e\n"
+    },
+    {
+      "name": "quantified-non-ascii-group",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/(?:é){2}/;\npush @replacements, '\"E\"';\n",
+      "input": "ééé\n",
+      "perl": "Eé\n"
+    },
+    {
+      "name": "lookarounds",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/x(?=é)/;\npush @replacements, '\"y\"';\npush @patterns, qr/(?<=é)x/;\npush @replacements, '\"z\"';\npush @patterns, qr/x(?! )/;\npush @replacements, '\"w\"';\npush @patterns, qr/(?<!é)x/;\npush @replacements, '\"v\"';\n",
+      "input": "xé éx x é\n",
+      "perl": "yé éz v é\n"
+    },
+    {
+      "name": "pattern-backreference",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/(\\w)\\1/;\npush @replacements, '\"$1\"';\n",
+      "input": "aabbé cc\n",
+      "perl": "abé c\n"
+    },
+    {
+      "name": "quantifiers",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/a*?b/;\npush @replacements, '\"X\"';\npush @patterns, qr/c+?/;\npush @replacements, '\"C\"';\npush @patterns, qr/d??e/;\npush @replacements, '\"E\"';\npush @patterns, qr/f{2}/;\npush @replacements, '\"F\"';\npush @patterns, qr/g{2,}/;\npush @replacements, '\"G\"';\npush @patterns, qr/h{1,3}?/;\npush @replacements, '\"H\"';\n",
+      "input": "aab ccc de e ff ggg hhh é\n",
+      "perl": "X CCC E E F G HHH é\n"
+    },
+    {
+      "name": "zero-width-before-non-ascii",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/(?=é)/;\npush @replacements, '\"<\"';\n",
+      "input": "aé ée\n",
+      "perl": "a<é <ée\n"
+    },
+    {
+      "name": "zero-width-star",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/x*/;\npush @replacements, '\"-\"';\n",
+      "input": "axb\n",
+      "perl": "-a--b-\n-"
+    },
+    {
+      "name": "flag-i-ascii-folding",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/café/i;\npush @replacements, '\"coffee\"';\n",
+      "input": "Café CAFÉ café cafÉ\n",
+      "perl": "coffee CAFÉ coffee cafÉ\n"
+    },
+    {
+      "name": "flag-x",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/ (\\d+) \\s* % /x;\npush @replacements, '\"$1 percent\"';\n",
+      "input": "50 % é\n",
+      "perl": "50 percent é\n"
+    },
+    {
+      "name": "flags-m-and-s",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/début.fin$/ms;\npush @replacements, '\"X\"';\n",
+      "input": "début\nfin\nautre\n",
+      "perl": "X\nautre\n"
+    },
+    {
+      "name": "braced-groups",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/(a)(b)/;\npush @replacements, '\"${2}${1}\"';\n",
+      "input": "ab é\n",
+      "perl": "ba é\n"
+    },
+    {
+      "name": "braced-before-subscripts",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/(beta)/;\npush @replacements, '\"${1}[0] ${1}{a} ${1}->[0] $1->x $1\\'s $1::a $1 [0] a@.b a@ b\"';\n",
+      "input": "beta é\n",
+      "perl": "beta[0] beta{a} beta->[0] beta->x beta's beta::a beta [0] a@.b a@ b é\n"
+    },
+    {
+      "name": "replacement-escapes",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/X/;\npush @replacements, '\"a\\n\\tb\\\\\\\\c\\\"d\\$e\\@f\"';\n",
+      "input": "X é\n",
+      "perl": "a\n\tb\\c\"d$e@f é\n"
+    },
+    {
+      "name": "unmatched-group",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/a(x)?b/;\npush @replacements, '\"[$1]\"';\n",
+      "input": "ab axb\n",
+      "perl": "[] [x]\n"
+    },
+    {
+      "name": "at-sign-literal",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/a @ b/;\npush @replacements, '\"a at b\"';\npush @patterns, qr/x\\@y/;\npush @replacements, '\"x at y\"';\n",
+      "input": "a @ b, x@y é\n",
+      "perl": "a at b, x at y é\n"
+    },
+    {
+      "name": "trailing-space-crlf",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/(\\S)(?: |\\t)(?=\\r|\\n)/m;\npush @replacements, '\"$1\"';\n",
+      "input": "été \r\nfin\t\n",
+      "perl": "été\r\nfin\n"
+    },
+    {
+      "name": "consumer-typo-lookbehind",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/(?<=\\S) {2,}(?=\\S)/;\npush @replacements, '\" \"';\n",
+      "input": "deux  espaces  ici é\n",
+      "perl": "deux espaces ici é\n"
+    },
+    {
+      "name": "consumer-heading-fill",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/\\[v4\\.1\\.0\\] -\\s*?[\\r\\n]/;\npush @replacements, '\"[v4.1.0] - New doc created instead of rereading inputPDF\\n\"';\n",
+      "input": "## [v4.1.0] -\n\n- Fixé\n",
+      "perl": "## [v4.1.0] - New doc created instead of rereading inputPDF\n\n- Fixé\n"
+    },
+    {
+      "name": "consumer-heading-fill-group",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/(\\[v4\\.0\\.0\\] -)\\s*?[\\r\\n]/;\npush @replacements, '\"$1 Titre réécrit\\n\"';\n",
+      "input": "## [v4.0.0] - \r\n- é\n",
+      "perl": "## [v4.0.0] - Titre réécrit\n\n- é\n"
+    },
+    {
+      "name": "consumer-backticks",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/(?<!`)\\b(update_changelog)\\b(?!`)/;\npush @replacements, '\"`$1`\"';\n",
+      "input": "update_changelog runs, `update_changelog` stays, déjà update_changelog.\n",
+      "perl": "`update_changelog` runs, `update_changelog` stays, déjà `update_changelog`.\n"
+    },
+    {
+      "name": "consumer-non-capturing",
+      "kind": "equivalence",
+      "rules": "push @patterns, qr/(?:Fixé|Fix)\\s+/;\npush @replacements, '\"Fix: \"';\n",
+      "input": "Fixé  bug, Fix it\n",
+      "perl": "Fix: bug, Fix: it\n"
+    },
+    {
+      "name": "consumer-file",
+      "kind": "equivalence",
+      "rules": "# Typo fix: one space between words.\npush @patterns, qr/(?<=\\S) {2,}(?=\\S)/;\npush @replacements, '\" \"';\n\n# Fill in the empty old heading.\npush @patterns, qr/(\\[v4\\.0\\.0\\] -)\\s*?[\\r\\n]/;\npush @replacements, '\"$1 Titre réécrit\\n\"';\n\n# Backticks around the identifier.\npush @patterns, qr/(?<!`)\\b(update_changelog)\\b(?!`)/;\npush @replacements, '\"`$1`\"';\n\n# One prefix for both spellings.\npush @patterns, qr/(?:Fixé|Fix)\\s+(\\S)/;\npush @replacements, '\"Fix: $1\"';\n",
+      "input": "# Changelog\n\n## [v4.1.0] - Nouvelle version\n\n- Fixé  le bug  de update_changelog\n- `update_changelog` reste\n\n## [v4.0.0] -\r\n\n- Fix  début, Fix éclair\n",
+      "perl": "# Changelog\n\n## [v4.1.0] - Nouvelle version\n\n- Fix: le bug de `update_changelog`\n- `update_changelog` reste\n\n## [v4.0.0] - Titre réécrit\n\n\n- Fix: début, Fix: éclair\n"
+    },
+    {
+      "name": "backreference-octal",
+      "kind": "backreference",
+      "rules": "push @patterns, qr/(beta)/;\npush @replacements, '\"<\\1>\"';\n",
+      "input": "beta",
+      "perl": "<\u0001>"
+    },
+    {
+      "name": "built-ins",
+      "kind": "built-in",
+      "rules": "push @patterns, qr/(?<!<)(https?:\\S+)(?<!>)\\b/m;\npush @replacements, '\"<$1>\"';\npush @patterns, qr/(\\S)(?: |\\t)(?=\\r|\\n)/m;\npush @replacements, '\"$1\"';\npush @patterns, qr/^\\* /m;\npush @replacements, '\"- \"';\n",
+      "input": "see https://exemple.fr/é and <https://a.b> \n* item  \n* é\t\r\nhttp://x.y\n",
+      "perl": "see <https://exemple.fr>/é and <https://a.b>\n- item  \n- é\r\n<http://x.y>\n"
+    }
+  ]
+}

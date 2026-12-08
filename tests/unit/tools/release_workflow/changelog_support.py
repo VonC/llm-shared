@@ -14,10 +14,17 @@ test, so every case runs with both endings:
 - `digit_limit` pins Python's integer digit limit to its smallest value, 640,
   and yields a version number one digit longer, whatever the interpreter's
   own setting.
+
+Step 5 adds what the Perl differential corpus and its replay test share:
+`CORPUS_SOURCES`, the project-relative source files whose behavior the
+recorded Perl results stand for, and `source_digest`, the SHA-256 of a
+source read with CRLF as LF, so a clean LF checkout and a clean CRLF
+checkout give the same digest.
 """
 
 from __future__ import annotations
 
+import hashlib
 import sys
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
@@ -37,6 +44,7 @@ HEADER = (
     "release.\n"
 )
 HASH = "0123456789abcdef0123456789abcdef01234567"
+CORPUS_SOURCES = ("tools/release_workflow/changelog/rules.py", "tools/release_workflow/changelog/legacy_rules.py")
 BODY = "Consumer runs choose their budgets.\n\n### Features\n\n- feat: share the stopwatch\n"
 DIGIT_LIMIT = 640
 
@@ -92,6 +100,11 @@ def archive_text(archive: ArchiveRange, sections: Sequence[str]) -> str:
     """Assemble a generated archive: its range title, the link back, then the sections."""
     preamble = f"# Changelog v{archive.first} to v{archive.last}\n\nNewer releases: [CHANGELOG.md](../CHANGELOG.md)\n\n"
     return preamble + "".join(sections)
+
+
+def source_digest(content: bytes) -> str:
+    """Return the SHA-256 of a source file's bytes read with CRLF as LF."""
+    return hashlib.sha256(content.replace(b"\r\n", b"\n")).hexdigest()
 
 
 # eof
