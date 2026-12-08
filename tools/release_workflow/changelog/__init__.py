@@ -7,9 +7,12 @@ generated and curated heading grammars (`headings`), and preambles,
 sections as byte spans and their arrangement (`document`). Step 4 adds the
 classification of the version.txt version, the agreement of released
 sections with the release history, the duplicate check and the safeguard
-against a released-form target heading (`classification`). The package
-imports nothing at load time, so configuration loading pays for it only when
-a changelog value or archive is declared.
+against a released-form target heading (`classification`). Step 5 adds the
+fix rules run on bytes without Perl, with their built-ins and dry run
+(`rules`), and the conversion of a legacy `.changelog.fixes` with the
+transition reader of a release (`legacy_rules`). The package imports nothing
+at load time, so configuration loading pays for it only when a changelog
+value or archive is declared.
 """
 
 
