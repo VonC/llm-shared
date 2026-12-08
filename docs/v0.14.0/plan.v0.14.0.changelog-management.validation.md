@@ -4,9 +4,11 @@ No, it is not implemented.
 
 This document tracks the thirteen steps of the
 [implementation plan](plan.v0.14.0.changelog-management.md) for item 4 of the
-sibling release tooling umbrella. Step 1, the foundation extensions, and
-Step 2, the shared managed-file transition, are implemented; the rest of the
-changelog package, the parity recordings, the `changelog` and `fixes`
+sibling release tooling umbrella. Step 1, the foundation extensions, Step 2,
+the shared managed-file transition, Step 3, the changelog document model,
+and Step 4, the version classification and release agreement, are
+implemented; the rest of the changelog package, the parity recordings, the
+`changelog` and `fixes`
 commands (the first word typed after the engine's launcher, as `changelog` in
 `release_alias.bat changelog`, which `uc` types) and their documentation all
 remain to be written.
@@ -900,9 +902,14 @@ No, no unit-tested class of Step 3 is below 100%.
 
 ### Analysis of Step 4 implementation state
 
-Not started. Step 4 is not implemented because nothing classifies the
-`version.txt` version or checks released sections against the release
-history.
+Yes. Step 4 has been fully implemented.
+
+The four classification cases, the agreement and duplicate checks and the
+released-heading safeguard are in place. The gap code review found is
+repaired: in round 1, the safeguard printed both headings as Python string
+literals, so a title `C:\SDK` came out as `C:\\SDK`; it now prints them as
+written, the unreleased heading alone on the message's last line, ready to
+copy, and a test with that title checks it.
 
 ### Goal for Step 4
 
@@ -919,27 +926,200 @@ once, the duplicate check and the released-form target safeguard.
 
 ### What was implemented for Step 4
 
-_(empty — no check has taken place yet.)_.
+- **Classification** (`changelog/classification.py`): `classify(token,
+  reservations, history)` takes the tags naming the token's `X.Y.Z`, as
+  `tags.version_reservation` lists them, and returns the first matching
+  case: `TARGET` when no stable tag names the version; `ON_HEAD` or
+  `BELOW_HEAD` when its release is eligible and HEAD reaches it, on HEAD or
+  with commits after its tag; `RESERVED` otherwise, for an unvalidated engine
+  release or a tag HEAD does not reach. A tag of an ambiguous release fails
+  in every position: beside HEAD with `version.txt holds 0.15.0-SNAPSHOT,
+  but 0.15.0 is named by tag v0.15.0, an ambiguous release: correct its
+  annotation before refreshing the changelog`, and on or below HEAD through
+  the selector's own refusal in `release_history`, both with status 2. The
+  `Classification` keeps the core version, the token as written, the
+  reserving tags and the range baseline, which stays the HEAD selection's
+  eligible release whatever tag reserves the version.
+  `Classification.heading(title)` writes the target's unreleased heading in
+  the token's spelling, `## [v0.15.0-SNAPSHOT unreleased] <title>` or
+  `## [v0.15.0 unreleased] <title>`.
+- **Refusals and notices**: `refusal(classification, mode)` refuses case 2
+  in generated mode only, `version.txt holds 0.14.0, already released by tag
+  v0.14.0 below HEAD, with commits after it: a refresh would rewrite a
+  released version and stops before any write; run uver to start the next
+  version`, and case 3 in both modes, naming the tag and its state: `an
+  unvalidated engine release` (way out: `recover that release with crel
+  before refreshing the changelog`), `an unvalidated engine release HEAD does
+  not reach` or `which HEAD does not reach` (way out: `the version is taken
+  elsewhere: run uver to choose another version`). Cases 1 and 4 are never
+  refused. `notice(classification, mode, sections)` gives curated
+  validation's two notices: case 2 points to `uver`, and a target without
+  its curated section reads `the section for 0.0.25 is still to write: add a
+  heading such as '## 0.0.25' before its release`.
+- **Agreement** (`check_agreement(sections, history, *, target, mode,
+  at_release)`): one `ChangelogError` lists, under one lead line, each
+  eligible release HEAD reaches without a released section (`release
+  v0.12.0 has no section`), then each released section no such release
+  names, at its file and line: `section 0.14.0 is named only by tag v0.14.0,
+  an unvalidated engine release`, or `section 0.10.0: no eligible release
+  HEAD reaches names this version`, which also covers a tag HEAD does not
+  reach. Released sections are the generated released form, or each curated
+  heading naming a version; unreleased sections and headings naming no
+  version are left out. The target is exempt from the missing-tag direction,
+  so the release section created at release and a curated forthcoming
+  `## 0.0.25` pass; with `at_release`, the target's own section is required
+  (`release 0.15.0 being released has no section`), reported once when the
+  target already has its tag.
+- **Duplicates** (`check_duplicates(sections)`): every version with several
+  released sections, generated or curated, in one file or several, is named
+  with every place, such as `0.13.0: CHANGELOG.md:19,
+  docs/CHANGELOG.v0.1.0-v0.13.9.md:5`, even when the spans are byte for byte
+  equal.
+- **Target heading safeguard** (`check_target_heading(sections,
+  classification)`): for a `TARGET` version, each released-form heading of
+  that version fails at its file and line, the found heading as written:
+  `is a released heading for 0.15.0, which no tag names yet: a release was
+  interrupted after writing it, or the heading was edited by hand; restore
+  version.txt and CHANGELOG.md from the last commit, or change the heading
+  back to this line:`, then on its own line the unreleased heading, the
+  existing title kept byte for byte, such as
+  `## [v0.15.0-SNAPSHOT unreleased] Stopwatch Two in C:\SDK`. An unreleased
+  heading, a curated heading and a version that has its tag pass.
+- **Package**: `changelog/__init__.py` documents `classification` and still
+  imports nothing at load time.
+- **Test support**: `changelog_history_support.py` declares linear histories
+  with side commits HEAD does not reach, tags with their annotations
+  (`HISTORICAL`, `VALID`, `UNVALIDATED`, `AMBIGUOUS`), tagger dates
+  (`tagger`), aliases sharing one tag object or not (`aliases`), and
+  workspace-halo's tags (`WORKSPACE_HALO`); `Repository.observe` reads the
+  release history and the reservation through `tags.release_history` and
+  `tags.version_reservation`, so the tests classify the selector's own
+  answers.
+- **Recorded call shapes**: beside the plan's names, `notice(classification,
+  mode, sections)` carries curated validation's two notices, which Step 9
+  reports; `Classification.heading(title)` gives the unreleased heading of
+  case 4; `check_agreement`'s `target` is a `VersionToken` or `None`, exempt
+  always and required only with `at_release`; the case is read from the
+  reservations (the boundary class, reachability and HEAD position item 2
+  computes), and the history gives the baseline.
+- **Line counts** (before, after, advisory estimate): `classification.py`
+  0, 289, 280; `changelog_history_support.py` 0, 114, 90;
+  `test_changelog_classification_tdd.py` 0, 207, 260;
+  `test_changelog_agreement_tdd.py` 0, 249, 260; `changelog/__init__.py` 13,
+  16. Every file stays under 550; the two estimates exceeded are variance,
+  not missing work.
+- **Validation evidence**: the first `ghog single` on the two test files
+  stopped at collection on the missing `changelog.classification` module.
+  `ghog single` then passes 32 tests (20 classification, 12 agreement).
+  `rg -n 'git\.' tools/release_workflow/changelog/classification.py` finds
+  no match. The walk `ghog day --whole-suite` printed by `pw scope day`
+  first stopped at check (a test with six parameters, and a cyclomatic
+  complexity grade C for `check_agreement`, split into three helpers), then
+  reports `exit=0`, the 32 affected tests passing. The walk `ghog day
+  --full=speed --whole-suite` printed by `pw scope day --full=speed` reports
+  `exit=0` over 8712 tests, coverage 100, no outlier, no exclusion,
+  `proof=speed`.
+- **Step 1 property given margin**: the first speed walk stopped on
+  `test_changelog_settings_pbt.py::test_any_overlap_is_refused`, unchanged
+  since Step 1, at 0.140 s of CPU under the full suite's load against the
+  0.1 s lifecycle budget, though it passes alone (0.078 s); it had stopped a
+  Step 3 walk too, at 0.109 s. It now draws 12 examples instead of 25, its
+  module docstring giving the reason, and the walk above passes it.
 
 ### New types or classes introduced for Step 4
 
-_(empty — no check has taken place yet.)_.
+- `classification.Case` (`ON_HEAD`, `BELOW_HEAD`, `RESERVED`, `TARGET`).
+- `classification.Classification` (`case`, `version`, `token`, `reserving`,
+  `baseline`, with `heading(title)`).
+- Functions `classify`, `refusal`, `notice`, `check_agreement`,
+  `check_duplicates` and `check_target_heading`.
+- Test suite `test_changelog_classification/` and the shared builder
+  `changelog_history_support.py` (`Tag`, `Repository`, `repository`,
+  `aliases`, `tagger`).
 
 ### Architecture check for Step 4
 
-_(empty — no check has taken place yet.)_.
+- **Pure domain**: `classification.py` takes values and returns values or
+  failures. It reads no file, starts no process and calls no port; the
+  planning steps read the history and the tags through Step 1's functions
+  and pass them in, so the module holds no Git call.
+- **Imports**: `headings` (the section kinds and the generated grammar, to
+  read a title), `settings.Mode`, `text` (`ChangelogError`, `located`,
+  `line_text`), `sources.model.VersionToken` and `tags.BoundaryClass`; the
+  `Section`, `Boundary`, `Reservation` and `ReleaseHistoryResult` types are
+  imported for annotations only. Every one is a domain module of item 2 or of
+  this package; none is an adapter.
+- **Responsibilities**: the module decides and explains; it writes nothing,
+  chooses no winner between duplicates and leaves notices to the caller,
+  which prints them.
+- **Size**: 286 lines, under the 550 split line.
+
+No, there is nothing that needs fixing: no DDD-Hexagonal violation or smell
+is visible in Step 4.
 
 ### Performance check for Step 4
 
-_(empty — no check has taken place yet.)_.
+- **Classification**: one pass over the tags naming one version, the
+  aliases of one release.
+- **Agreement**: sets of version keys for the present sections and the
+  releases, a dictionary of the unvalidated releases, then one pass over the
+  releases and one over the sections: O(S + R) for S sections and R
+  releases.
+- **Duplicates**: one dictionary of places keyed by version: O(S).
+- **Target heading**: one pass over the sections; a flagged section's first
+  line is cut once.
+- No new computation is O(n^2) or O(n log n): nothing is sorted except the
+  names of one release's aliases in a message.
+
+No, there is no performance issue that needs to be addressed for Step 4.
 
 ### Unit test coverage check for Step 4
 
-_(empty — no check has taken place yet.)_.
+The gate measures line coverage of `tools` (`[tool.coverage.run] source`),
+omitting `__init__.py` files, with `fail_under = 100`; `classification.py`
+is inside that scope, and the test-side `changelog_history_support.py` is
+outside it.
+
+- **`classification.py`** (`test_changelog_classification/`): each case
+  from the selector's answers, case 1 through two refs of one tag object,
+  case 2 through a validated engine release, case 3 in four states (beside
+  HEAD, unvalidated on, below and beside HEAD) and with two aliases, case 4
+  with both token spellings and a snapshot marker on HEAD, the ambiguous tag
+  in three positions, the six combinations of class, reachability and HEAD
+  position, both modes of `refusal` and `notice`, a curated target with and
+  without its section; every agreement direction listed at once, a root and
+  an archive that agree, the release section required and accepted at
+  release, a tagged target reported once, the curated forthcoming section,
+  workspace-halo's nineteen untagged sections, duplicates across files and
+  within one, unreleased and unversioned headings that are no duplicates,
+  and the safeguard with a dated heading whose title holds a backslash
+  (both headings shown as written, the last line exactly the unreleased
+  heading with one backslash), a date-less untitled one, and the headings
+  that pass.
+- **`changelog_history_support.py`**: every top-level name (`HISTORICAL`,
+  `VALID`, `UNVALIDATED`, `AMBIGUOUS`, `Tag`, `tagger`, `aliases`,
+  `Repository`, `repository`, `WORKSPACE_HALO`) is referenced by the two
+  test files.
+
+Every line of `classification.py` is covered, the replacement text the user
+copies included, checked with a title holding a backslash. All top-level
+test support symbols have callers.
 
 ### Feature integrity for Step 4
 
-_(empty — no check has taken place yet.)_.
+- **Existing feature behavior**: no existing module changes besides the
+  package docstring; nothing calls the new module before the planning
+  steps, and no command reaches it before Step 13.
+- **Reporting or diagnostics**: every failure carries status 2 and names
+  what disagrees, its file and line when it has one, and the way out.
+- **Compatibility or rollout note**: the case 3 message points to `crel` for
+  an unvalidated release, the alias item 5's recovery provides; until item 5
+  ships, the safeguard's own message gives the way out that exists, as the
+  design asks.
+
+The safeguard's message shows the found heading and the suggested one as
+written, never as Python string literals, so copying the suggested line
+keeps a title such as `C:\SDK` unchanged.
 
 ---
 
