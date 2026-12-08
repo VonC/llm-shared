@@ -3729,3 +3729,1104 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-2 -->
+
+## Round 1 by requestor - Step 5
+
+- Recorded: 2026-12-08T11:38:46+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 5
+- Outcome: request
+
+### Review identity for step 5 changelog-management (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 5
+Review round: 1
+
+### Code review evidence for step 5 changelog-management (round 1)
+
+request_index_tree: aa5b8e1bb68b040f85b5619180a3bdf2d5664df0
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): run changelog fix rules on bytes
+group 1 path: tools/release_workflow/changelog/rules.py
+group 1 path: templates/changelog-fixes.template.toml
+group 2: feat(release): convert legacy changelog fix files
+group 2 path: tools/release_workflow/changelog/legacy_rules.py
+group 2 path: tools/release_workflow/changelog/__init__.py
+group 3: test(release): cover fix rules and the Perl corpus
+group 3 path: tests/unit/tools/release_workflow/changelog_support.py
+group 3 path: tests/unit/tools/release_workflow/changelog_perl_corpus.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_rules/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_rules/perl_corpus.v1.json
+group 3 path: tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_corpus_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_pbt.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_tdd.py
+group 4: test(release): cover the legacy fix conversion
+group 4 path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_consumer_constructs_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_conversion_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_legacy_rules_pbt.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_legacy_rules_tdd.py
+group 5: docs(changelog-management): record step 5 validation
+group 5 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: templates/changelog-fixes.template.toml
+staged path: tests/unit/tools/release_workflow/changelog_perl_corpus.py
+staged path: tests/unit/tools/release_workflow/changelog_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_consumer_constructs_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_conversion_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_legacy_rules_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_legacy_rules_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_rules/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_rules/perl_corpus.v1.json
+staged path: tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_corpus_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/legacy_rules.py
+staged path: tools/release_workflow/changelog/rules.py
+```
+
+### Validation scope for step 5 changelog-management (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 5 changelog-management (round 1)
+
+Step 5 is fully implemented: every deliverable the plan lists for it is in the
+staged work, and the validation plan's Step 5 section records it with its
+evidence.
+
+- Tests: `ghog day --full=speed --whole-suite`, the command
+  `pw scope day --full=speed` resolves for this effort, reports 8929 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`) on the staged tree. Before it, `ghog single` on
+  the two new test folders passed 217 tests, and `ghog day --whole-suite`
+  reported `exit=0` twice.
+- Perl corpus: each recording with Perl v5.42.3 shows all 49 equivalence
+  cases and the built-ins giving Perl's bytes, and the `\1` case differing as
+  intended; the record carries the digests of the current `rules.py` and
+  `legacy_rules.py`, which the replay test checks.
+- Static checks: ruff, pyright strict and radon (grade B or better, after
+  splitting `_token_construct` out of `_byte_construct` and `_digit_problem`
+  out of `_escape_problem`) are clean, as is the walk's `ghog check`;
+  `markdown-check` and cSpell report nothing on the changed validation plan.
+- Completion greps: `rg -n 're\.compile\(' tools/release_workflow/changelog/rules.py`
+  shows four bytes patterns only; `rg -n 'subprocess|perl'
+  tools/release_workflow/changelog` finds nothing.
+- Coverage: every line of `rules.py` and `legacy_rules.py` is covered by its
+  own test folder, with no pragma.
+- Architecture: `rules.py` imports `re`, `tomllib`, `warnings` and the
+  package's `text`; `legacy_rules.py` imports `rules`, `text` and `tomllib`.
+  Only `release_rules` reads files (two read-only reads at the root); nothing
+  writes a file or starts a process. The Perl runs live in the test-side
+  recorder, which no test imports.
+- Performance: one substitution pass per rule; the dry run adds a forward-only
+  line numbering pass; the conversion is one pass over the lines and one
+  tokenizer pass per pattern and replacement. Nothing is O(n^2) or
+  O(n log n).
+- Feature integrity: no existing module changes besides the package
+  docstring and test support; the dev_workflow Perl pipeline is untouched and
+  no command reaches the new modules yet.
+- Private conversion run: on the consumer checkout available here (25 active
+  rule pairs, where the requirement counted 32), 25 of 25 rules convert with
+  no notice, and the legacy runner and the converted rules give identical
+  bytes on 91 changelog texts; only that outcome is recorded.
+- Line counts: every file stays under 550 lines (`rules.py` 475,
+  `legacy_rules.py` 514); the estimates exceeded are recorded as variance.
+
+### Implementation report for step 5 changelog-management (round 1)
+
+Step 5 adds the fix rules that replace the Perl runner: a declarative
+`.changelog-fixes.toml` matched on bytes, the three built-in cleanups, a dry
+run, and the conversion of a legacy `.changelog.fixes`, with a Perl
+differential corpus recorded by hand and replayed by the tests. No production
+module starts a process or calls Perl.
+
+- `tools/release_workflow/changelog/rules.py` (new):
+  - `read_rules(content, *, path)`: UTF-8 TOML holding only `[[rule]]` tables
+    with exactly `pattern` and `replace`; any other key, shape, encoding or
+    invalid rule fails with status 2 naming the file or
+    `rule N of .changelog-fixes.toml`.
+  - `compile_pattern(text, *, rule)`: a bytes pattern on the UTF-8 text,
+    compiled with warnings as errors; refuses an empty pattern, a pattern
+    Python rejects or warns about, a quantifier after a non-ASCII character
+    (`é+`, `x\é{2}`, verbose spacing and scoped `(?x:...)` included) and a
+    non-ASCII character in a class (`[é]`). The construct check tokenizes the
+    UTF-8 bytes, a non-ASCII character as one token, so its digits and spaces
+    are the ASCII ones the bytes pattern reads.
+  - `parse_replacement(text, groups, *, rule)` and `Replacement.expand`:
+    literal text, `\1` to `\99`, `\g<N>`, `\n`, `\t`, `\\`, read as bytes;
+    group 0, a group the pattern lacks, any other escape (a non-ASCII digit
+    included) and a lone backslash fail when the file is read, even when the
+    rule would match nothing. An unmatched group gives nothing, as in Perl.
+  - `BUILT_IN_RULES` (the Perl template's three rules, `m` written inline)
+    and `run_order`; `apply` runs each rule with `subn` over the whole content
+    and fails naming the rule whose result is not UTF-8.
+  - `dry_run(files, rules)` and `DryRunReport.lines()`: per rule and per
+    file, the match count and each changed line before and after with its
+    number as the earlier rules left the file; matches on one line make one
+    change, a match across a newline shows its lines, a change set that
+    cancels out is left out; `_Lines` numbers lines in one forward pass.
+- `tools/release_workflow/changelog/legacy_rules.py` (new):
+  - `parse_legacy(content, *, path)`: the `# PERL_CODE` form (only blank and
+    comment lines before the marker, `push` pairs paired by position,
+    trailing `#` comments dropped, unequal counts and any other statement
+    refused at their line) or the `=>` form (split at the first `=>`, trimmed,
+    a line without one refused).
+  - `convert_pattern(source, flags, *, line, path)`: the design's closed
+    subset, the flags as one `(?imsx)` prefix; every other construct refused
+    naming the line and the construct, then the runner's own
+    `compile_pattern`. Under `m`, a `^` is refused when the converted pattern
+    can match an empty string after a lone newline, or holds a lookbehind:
+    Perl's `^` never matches after the text's final newline, Python's does.
+  - `convert_replacement(source, *, line, path)`: `$N`, `${N}` and `\1` to
+    `\7` become `\g<N>`, each `\N` with a behavior-change notice (Perl wrote
+    U+000N). Refused at their line, after Perl probes: `\8`, `\9`, `\0`,
+    longer digit runs and other escapes, `$0`, a leading 0, `$N` before `[`,
+    `{`, `->[` or `->{` (an element lookup; `${N}` suggested), every other
+    `$` (`$)`, `$|`, a final `$`), `@` before a name, `'`, `+` or `-`, and an
+    unescaped `"`. `@'` is refused in patterns too.
+  - `write_toml(rules)`: one `[[rule]]` table per rule under the comments
+    directly above its pattern line, copied literally; literal strings unless
+    a value holds `'` or a control character; read back with `tomllib` and
+    required to give the same rules. `convert(content, *, path)` returns the
+    rules, the TOML bytes and every notice.
+  - `rules_source(toml, legacy)` and `release_rules(root)`: the transition
+    reader, which never writes.
+- `tools/release_workflow/changelog/__init__.py`: the docstring names the two
+  modules; still no import at load time.
+- `templates/changelog-fixes.template.toml` (new): a commented starter with no
+  active rule and one commented example.
+- `tests/unit/tools/release_workflow/changelog_perl_corpus.py` (new, run by
+  hand, imported by no test) and `test_changelog_rules/perl_corpus.v1.json`:
+  51 cases recorded with Perl v5.42.3 (49 equivalence cases, the built-ins,
+  the `\1` case), the local recording time and the CRLF-as-LF SHA-256 of
+  `rules.py` and `legacy_rules.py`. `changelog_support.py` gains
+  `CORPUS_SOURCES` and `source_digest`.
+- Tests: `test_changelog_rules/` (tdd, pbt, corpus replay with the digest
+  checks) and `test_changelog_legacy_rules/` (parser and subset, conversion
+  and transition reader, consumer constructs with the intended `\1`
+  difference, TOML round-trip property); 217 tests.
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 5
+  recorded as fully implemented, with the evidence and the private conversion
+  run's non-identifying outcome (25 of 25 rules converted, output identical to
+  the legacy runner on 91 changelog texts; the checkout available holds 25
+  active rule pairs where the requirement counted 32).
+
+Writer notes: `.reviews/a.changelog-management.step5.journal.md` and
+`.reviews/a.changelog-management.step5.handoff.md`.
+
+### Change summary for step 5 changelog-management (round 1)
+
+Staged paths (17), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `feat(release): run changelog fix rules on bytes`:
+   `tools/release_workflow/changelog/rules.py`,
+   `templates/changelog-fixes.template.toml`
+2. `feat(release): convert legacy changelog fix files`:
+   `tools/release_workflow/changelog/legacy_rules.py`,
+   `tools/release_workflow/changelog/__init__.py`
+3. `test(release): cover fix rules and the Perl corpus`:
+   `tests/unit/tools/release_workflow/changelog_support.py`,
+   `tests/unit/tools/release_workflow/changelog_perl_corpus.py`,
+   `tests/unit/tools/release_workflow/test_changelog_rules/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_rules/perl_corpus.v1.json`,
+   `tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_corpus_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_pbt.py`,
+   `tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_tdd.py`
+4. `test(release): cover the legacy fix conversion`:
+   `tests/unit/tools/release_workflow/test_changelog_legacy_rules/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_consumer_constructs_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_conversion_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_legacy_rules_pbt.py`,
+   `tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_legacy_rules_tdd.py`
+5. `docs(changelog-management): record step 5 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 1 imports only Step 3's `text` module; group 2 imports group 1; the
+test groups import both, so every commit imports cleanly.
+`commit-plan-check.bat --format json` reports the plan ready (exit 0).
+
+### Writer response for step 5 changelog-management (round 1)
+
+Writer response:
+
+First round of this exchange: no earlier feedback to accept or dispute.
+
+### Reviewer focus for step 5 changelog-management (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-5-round-1 -->
+
+## Round 1 by reviewer - Step 5
+
+- Recorded: 2026-12-08T11:44:02+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 5
+- Outcome: answer
+
+### Assessed index identity for step 5 changelog-management (exchange 1) (round 1)
+
+Baseline index tree: aa5b8e1bb68b040f85b5619180a3bdf2d5664df0
+
+Assessed index tree: ee6874a9e9bfcfb48c426d5b3ac2e1f0577f9eb1
+
+### Implementation check for step 5 changelog-management (exchange 1) (round 1)
+
+Result:
+
+No. Step 5 still permits conversions that change Perl output and dry runs that hide a line join.
+
+Validation plan effects:
+
+Updated the step 5 verdict and added six missing-work entries. The writer reported the whole-suite and private comparison results.
+
+### Pre-repair mandatory checks and coverage for step 5 changelog-management (exchange 1) (round 1)
+
+The writer reports 217 focused tests and 8,929 whole-suite tests passed, with 100% measured line coverage of tools. The reviewer assessed the staged sources, tests, corpus and validation record statically. The corpus omits the conversion edge cases below.
+
+### Resolved validation set and sources for step 5 changelog-management (exchange 1) (round 1)
+
+`ghog day --full=speed --whole-suite`, project source.
+
+### Resolver drift and direction for step 5 changelog-management (exchange 1) (round 1)
+
+No drift. The built-in project speed proof and bound whole-suite selector match the request.
+
+### Repository state around validation for step 5 changelog-management (exchange 1) (round 1)
+
+The index matched the request before assessment. Post-assessment comparison flagged only the attributable step 5 validation edit. The umbrella digest matched. Staged membership remained at 17 paths.
+
+### Repair inventory for step 5 changelog-management (exchange 1) (round 1)
+
+Repairs made:
+
+- Review metadata only. Recorded the step 5 verdict and missing work.
+
+Paths staged:
+
+- docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+
+### Commit plan assessment for step 5 changelog-management (exchange 1) (round 1)
+
+Independent checker exit 0, state valid, ready true, 17 staged paths and no diagnostics. The ordered groups cover the bytes runner and template (2 paths), legacy conversion and package description (2), runner and corpus tests (7), conversion tests (5), and validation (1). Membership, ordering and conventional subjects describe the submitted changes.
+
+### Findings and boundaries for step 5 changelog-management (exchange 1) (round 1)
+
+Unresolved findings:
+
+- In legacy_rules.py, _caret_diverges tests only a search starting after the newline. With qr/\n^/m on the two bytes a and LF, the match starts before that offset. Python replaces the LF, while Perl leaves it in place. Preserve Perl's anchor semantics or reject that form at its source line. Cover internal and terminal newlines.
+- In legacy_rules.py, convert_pattern collapses repeated flags. Perl qr/[ a]/xx ignores the space inside the class. The converted Python (?x)[ a] also matches a space. Refuse or faithfully translate /xx and cover the case.
+- In rules.py, _TOKEN consumes a literal # and everything until LF even outside verbose mode, so #[é] passes the required class check. The verbose flag also stays set after a scoped group, so (?x:a)é + wrongly rejects a quantifier on a literal space. Track the active flags and cover comments, scope exit and (?-x:...). Include the valid Python bytes quantifier é{,2}, which currently bypasses the byte check.
+- In rules.py, _region stops at end - 1. Removing the first LF from a\nb leaves ab, but _change renders a on both sides and omits b. Include the following line when the replacement joins lines and assert the rendered before-and-after text.
+- In rules.py, compile_pattern catches re.error and warnings, but re.compile raises OverflowError on a{4294967296}. Convert that error into the rule-numbered status-2 diagnostic and cover it through read_rules.
+- The writer obtained byte-identical results on 91 texts with all 25 active rule pairs. Reconcile that count with the planned 32-rule input using private evidence. If the planned input is unavailable, retain the observed 25-rule result and mark the outstanding comparison pending. Record only the non-identifying outcome.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 5 changelog-management (exchange 1) (round 1)
+
+Correct the five implementation findings and add focused regressions. Re-record the differential corpus for the revised source digests, rerun the bound speed proof, reconcile the private evidence and update step 5 before resubmission.
+
+### Decision rationale for step 5 changelog-management (exchange 1) (round 1)
+
+Identity, staged attribution and commit grouping pass. The conversion and reporting defects prevent implementation acceptance. The suite misses those cases and the private count remains unreconciled. Changes requested.
+
+### Final reviewer decision for step 5 changelog-management (exchange 1) (round 1)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-5-round-1 -->
+
+## Round 2 by requestor - Step 5
+
+- Recorded: 2026-12-08T12:09:48+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 5
+- Outcome: request
+
+### Review identity for step 5 changelog-management (round 2)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 5
+Review round: 2
+
+### Code review evidence for step 5 changelog-management (round 2)
+
+request_index_tree: 09d557335bee24710d9364899ed4328dae1dd097
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): run changelog fix rules on bytes
+group 1 path: tools/release_workflow/changelog/rules.py
+group 1 path: templates/changelog-fixes.template.toml
+group 2: feat(release): convert legacy changelog fix files
+group 2 path: tools/release_workflow/changelog/legacy_rules.py
+group 2 path: tools/release_workflow/changelog/__init__.py
+group 3: test(release): cover fix rules and the Perl corpus
+group 3 path: tests/unit/tools/release_workflow/changelog_support.py
+group 3 path: tests/unit/tools/release_workflow/changelog_perl_corpus.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_rules/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_rules/perl_corpus.v1.json
+group 3 path: tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_corpus_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_pbt.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_tdd.py
+group 4: test(release): cover the legacy fix conversion
+group 4 path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_consumer_constructs_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_conversion_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_legacy_rules_pbt.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_legacy_rules_tdd.py
+group 5: docs(changelog-management): record step 5 validation
+group 5 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: templates/changelog-fixes.template.toml
+staged path: tests/unit/tools/release_workflow/changelog_perl_corpus.py
+staged path: tests/unit/tools/release_workflow/changelog_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_consumer_constructs_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_conversion_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_legacy_rules_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_legacy_rules_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_rules/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_rules/perl_corpus.v1.json
+staged path: tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_corpus_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/legacy_rules.py
+staged path: tools/release_workflow/changelog/rules.py
+```
+
+### Validation scope for step 5 changelog-management (round 2)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 5 changelog-management (round 2)
+
+Step 5 is fully implemented: every deliverable the plan lists for it is in the
+staged work, the six round 1 findings are repaired with regressions, and the
+validation plan's Step 5 section records it with its evidence after the
+repairs.
+
+- Tests: `ghog day --full=speed --whole-suite`, the command
+  `pw scope day --full=speed` resolves for this effort, reports 8946 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`, nothing reused) on the repaired staged tree.
+  Before it, `ghog single` on the two test folders passed 234 tests, and a
+  focused coverage run showed 100% of `rules.py` and `legacy_rules.py`.
+- Perl corpus: the recording after the repairs, with Perl v5.42.3, shows all
+  52 equivalence cases (three new ones for `^` under `m`) and the built-ins
+  giving Perl's bytes, and the `\1` case differing as
+  intended; the record carries the digests of the current `rules.py` and
+  `legacy_rules.py`, which the replay test checks.
+- Static checks: ruff, pyright strict and radon (grade B or better, after
+  splitting `_token_construct` out of `_byte_construct` and `_digit_problem`
+  out of `_escape_problem`; the new `_tokens`, `_scope` and `_join` grade
+  B or A) are clean, as is the walk's `ghog check`;
+  `markdown-check` and cSpell report nothing on the changed validation plan.
+- Completion greps: `rg -n 're\.compile\(' tools/release_workflow/changelog/rules.py`
+  shows four bytes patterns only; `rg -n 'subprocess|perl'
+  tools/release_workflow/changelog` finds nothing.
+- Coverage: every line of `rules.py` and `legacy_rules.py` is covered by its
+  own test folder, with no pragma.
+- Architecture: `rules.py` imports `re`, `tomllib`, `warnings` and the
+  package's `text`; `legacy_rules.py` imports `rules`, `text` and `tomllib`.
+  Only `release_rules` reads files (two read-only reads at the root); nothing
+  writes a file or starts a process. The Perl runs live in the test-side
+  recorder, which no test imports.
+- Performance: one substitution pass per rule; the dry run adds a forward-only
+  line numbering pass and builds the result in one growing buffer; the
+  conversion is one pass over the lines and one tokenizer pass per pattern
+  and replacement, plus one for the `^` rewrite under `m`; the construct
+  check is one tokenizer pass with a stack of verbose flags. Nothing is O(n^2) or
+  O(n log n).
+- Feature integrity: no existing module changes besides the package
+  docstring and test support; the dev_workflow Perl pipeline is untouched and
+  no command reaches the new modules yet.
+- Private conversion run, repeated after the repairs: 25 of 25 rules convert
+  with no notice, and the legacy runner and the converted rules give
+  identical bytes on 91 changelog texts. Reconciliation: no version of the
+  consumer's fix file holds 32 rules; its 10 committed revisions hold 17 to
+  25 and all convert with no refusal or notice, and every local checkout
+  holds the same 25-pair file. The validation plan keeps the 25-rule result
+  and marks a 32-rule comparison pending; only non-identifying outcomes are
+  recorded.
+- Line counts: every file stays under 550 lines (`rules.py` 532,
+  `legacy_rules.py` 511); the estimates exceeded are recorded as variance.
+
+### Implementation report for step 5 changelog-management (round 2)
+
+Step 5 adds the fix rules that replace the Perl runner: a declarative
+`.changelog-fixes.toml` matched on bytes, the three built-in cleanups, a dry
+run, and the conversion of a legacy `.changelog.fixes`, with a Perl
+differential corpus recorded by hand and replayed by the tests. No production
+module starts a process or calls Perl.
+
+- `tools/release_workflow/changelog/rules.py` (new):
+  - `read_rules(content, *, path)`: UTF-8 TOML holding only `[[rule]]` tables
+    with exactly `pattern` and `replace`; any other key, shape, encoding or
+    invalid rule fails with status 2 naming the file or
+    `rule N of .changelog-fixes.toml`.
+  - `compile_pattern(text, *, rule)`: a bytes pattern on the UTF-8 text,
+    compiled with warnings as errors; refuses an empty pattern, a pattern
+    Python rejects or warns about (an `OverflowError` repeat count and a
+    `RecursionError` nesting included, since round 2), a quantifier after a
+    non-ASCII character (`é+`, `x\é{2}`, `é{,2}`) and a non-ASCII character
+    in a class (`[é]`). The construct check steps through the UTF-8 bytes, a
+    non-ASCII character as one token, with a stack of the enclosing groups'
+    verbose flag: `(?#...)` counts as nothing, whitespace and `#` comments
+    only where verbose holds, up to the end of a scoped `(?x:...)`, and
+    `(?-x:...)` clears it.
+  - `parse_replacement(text, groups, *, rule)` and `Replacement.expand`:
+    literal text, `\1` to `\99`, `\g<N>`, `\n`, `\t`, `\\`, read as bytes;
+    group 0, a group the pattern lacks, any other escape (a non-ASCII digit
+    included) and a lone backslash fail when the file is read, even when the
+    rule would match nothing. An unmatched group gives nothing, as in Perl.
+  - `BUILT_IN_RULES` (the Perl template's three rules, `m` written inline)
+    and `run_order`; `apply` runs each rule with `subn` over the whole content
+    and fails naming the rule whose result is not UTF-8.
+  - `dry_run(files, rules)` and `DryRunReport.lines()`: per rule and per
+    file, the match count and each changed line before and after with its
+    number as the earlier rules left the file; matches on one line make one
+    change, a match across a newline shows its lines, a match that removes a
+    line's newline takes the joined line on both sides (`_join`), a change
+    set that cancels out is left out; `_Lines` numbers lines in one forward
+    pass.
+- `tools/release_workflow/changelog/legacy_rules.py` (new):
+  - `parse_legacy(content, *, path)`: the `# PERL_CODE` form (only blank and
+    comment lines before the marker, `push` pairs paired by position,
+    trailing `#` comments dropped, unequal counts and any other statement
+    refused at their line) or the `=>` form (split at the first `=>`, trimmed,
+    a line without one refused).
+  - `convert_pattern(source, flags, *, line, path)`: the design's closed
+    subset, the flags as one `(?imsx)` prefix, `xx` refused (Perl's `xx`
+    ignores spaces in classes); every other construct refused naming the
+    line and the construct, then the runner's own `compile_pattern`. Under
+    `m`, each `^` outside classes and escapes becomes `(?:\A|^(?!\Z))`
+    (`_anchored`), Perl's `^` there: Perl's never matches after the text's
+    final newline, Python's does.
+  - `convert_replacement(source, *, line, path)`: `$N`, `${N}` and `\1` to
+    `\7` become `\g<N>`, each `\N` with a behavior-change notice (Perl wrote
+    U+000N). Refused at their line, after Perl probes: `\8`, `\9`, `\0`,
+    longer digit runs and other escapes, `$0`, a leading 0, `$N` before `[`,
+    `{`, `->[` or `->{` (an element lookup; `${N}` suggested), every other
+    `$` (`$)`, `$|`, a final `$`), `@` before a name, `'`, `+` or `-`, and an
+    unescaped `"`. `@'` is refused in patterns too.
+  - `write_toml(rules)`: one `[[rule]]` table per rule under the comments
+    directly above its pattern line, copied literally; literal strings unless
+    a value holds `'` or a control character; read back with `tomllib` and
+    required to give the same rules. `convert(content, *, path)` returns the
+    rules, the TOML bytes and every notice.
+  - `rules_source(toml, legacy)` and `release_rules(root)`: the transition
+    reader, which never writes.
+- `tools/release_workflow/changelog/__init__.py`: the docstring names the two
+  modules; still no import at load time.
+- `templates/changelog-fixes.template.toml` (new): a commented starter with no
+  active rule and one commented example.
+- `tests/unit/tools/release_workflow/changelog_perl_corpus.py` (new, run by
+  hand, imported by no test) and `test_changelog_rules/perl_corpus.v1.json`:
+  54 cases recorded with Perl v5.42.3 (52 equivalence cases, three of them
+  `^` under `m`, the built-ins, the `\1` case), the local recording time and the CRLF-as-LF SHA-256 of
+  `rules.py` and `legacy_rules.py`. `changelog_support.py` gains
+  `CORPUS_SOURCES` and `source_digest`.
+- Tests: `test_changelog_rules/` (tdd, pbt, corpus replay with the digest
+  checks) and `test_changelog_legacy_rules/` (parser and subset, conversion
+  and transition reader, consumer constructs with the intended `\1`
+  difference, TOML round-trip property); 234 tests.
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 5
+  recorded as fully implemented after the round 1 repairs, with the evidence
+  and the private conversion run's non-identifying outcome (25 of 25 rules
+  converted, output identical to the legacy runner on 91 changelog texts; no
+  version of the file holds the 32 rules the requirement counted, its 10
+  committed revisions holding 17 to 25 and all converting, so a 32-rule
+  comparison stays pending).
+
+Writer notes: `.reviews/a.changelog-management.step5.journal.md` and
+`.reviews/a.changelog-management.step5.handoff.md`.
+
+### Change summary for step 5 changelog-management (round 2)
+
+Staged paths (17), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `feat(release): run changelog fix rules on bytes`:
+   `tools/release_workflow/changelog/rules.py`,
+   `templates/changelog-fixes.template.toml`
+2. `feat(release): convert legacy changelog fix files`:
+   `tools/release_workflow/changelog/legacy_rules.py`,
+   `tools/release_workflow/changelog/__init__.py`
+3. `test(release): cover fix rules and the Perl corpus`:
+   `tests/unit/tools/release_workflow/changelog_support.py`,
+   `tests/unit/tools/release_workflow/changelog_perl_corpus.py`,
+   `tests/unit/tools/release_workflow/test_changelog_rules/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_rules/perl_corpus.v1.json`,
+   `tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_corpus_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_pbt.py`,
+   `tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_tdd.py`
+4. `test(release): cover the legacy fix conversion`:
+   `tests/unit/tools/release_workflow/test_changelog_legacy_rules/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_consumer_constructs_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_conversion_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_legacy_rules_pbt.py`,
+   `tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_legacy_rules_tdd.py`
+5. `docs(changelog-management): record step 5 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 1 imports only Step 3's `text` module; group 2 imports group 1; the
+test groups import both, so every commit imports cleanly.
+`commit-plan-check.bat --format json` reports the plan ready (exit 0).
+
+Round 2 repairs change `rules.py`, `legacy_rules.py`, the corpus recorder
+and its record, both TDD files and the validation plan, all already in their
+groups; membership, order and subjects are unchanged.
+
+### Writer response for step 5 changelog-management (round 2)
+
+Writer response:
+
+All six round 1 findings are accepted and repaired, each with focused
+regressions. The reviewer's metadata edit to the validation plan is kept as
+the record of round 1 and then superseded by the implementation check after
+the repairs; no repair was reversed.
+
+- Multiline caret (accepted, translated rather than refused). With the `m`
+  flag, each `^` outside classes and escapes now converts to
+  `(?:\A|^(?!\Z))`, which is Perl's own `^` under `m`: the start of the
+  text, or after a newline that does not end the text. This replaces the
+  divergence guess and its lookbehind refusal, so `qr/\n^/m` converts and
+  matches an internal newline but never the terminal one. Tests cover
+  `a` LF, `a` LF `b` and `a` LF LF; three new corpus cases (`^` alone, `\n^`,
+  and `\n^` after a lookbehind) agree with Perl's bytes.
+- `/xx` (accepted, refused). Perl probes show `ii`, `mm` and `ss` mean the
+  single flag, while `qr/[ a]/xx` does not match a space. A doubled `x`
+  now fails at its line with the reason; a repeated `i`, `m` or `s` still
+  converts to the single flag.
+- Bytes-pattern validation (accepted). The construct check now walks the
+  pattern with one tokenizer step at a time and a stack of the enclosing
+  groups' verbose flag: `#` starts a comment only where verbose holds,
+  `(?#...)` is ignored everywhere, a scoped `(?x:...)` ends at its group and
+  `(?-x:...)` clears the flag, and `{,n}` is a quantifier. Refused now:
+  `#[é]`, `(?x)(?-x:#[é])`, `é{,2}`, `é(?#note)+`, `(?x:é +)`. Accepted:
+  `(?x:a)é +`, `(?x)(?-x:é +)`, a verbose comment holding `[é] é+`, and every
+  group opening (`(?P<n>`, `(?P=n)`, `(?(1)`, `(?<=`, `(?>`).
+- Dry-run line joins (accepted). When a match ends a region's last line and
+  leaves it without its newline, the region takes the next line on both
+  sides: removing the first LF of `a` LF `b` reports `a`, `b` before and
+  `ab` after. The test asserts the rendered lines; a deleted line still
+  shows nothing after it.
+- Rule-file diagnostics (accepted). `compile_pattern` also turns
+  `OverflowError` (`a{4294967296}`, covered through `read_rules`) and
+  `RecursionError` (a pattern nested 5000 deep) into the rule-numbered
+  status-2 message.
+- Private comparison (accepted, reconciled with private evidence). No
+  version of the consumer's fix file holds 32 rules: its 10 committed
+  revisions on every branch, remote and tag hold 17 to 25 active pairs, and
+  every local checkout holds the same 25-pair file. All 10 revisions convert
+  with no refusal and no notice; the comparison, run again after the
+  repairs, gives 25 of 25 converted and identical bytes on 91 texts. The
+  validation plan keeps that result and marks a 32-rule comparison pending
+  until such an input exists.
+
+### Reviewer focus for step 5 changelog-management (round 2)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-5-round-2 -->
+
+## Round 2 by reviewer - Step 5
+
+- Recorded: 2026-12-08T12:12:48+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 5
+- Outcome: answer
+
+### Assessed index identity for step 5 changelog-management (exchange 1) (round 2)
+
+Baseline index tree: 09d557335bee24710d9364899ed4328dae1dd097
+
+Assessed index tree: 3cad8d7f6ea7fdda2bd5aa79a3ab56c793f5027b
+
+### Implementation check for step 5 changelog-management (exchange 1) (round 2)
+
+Result:
+
+No. The first-round examples are covered. Two remaining cases affect native rule validation and the accuracy of the rendered dry run.
+
+Validation plan effects:
+
+Updated the verdict and two missing-work entries for step 5. The private evidence now records that the 32-rule input is unavailable across the ten inspected revisions. The writer compared all 25 current rules on 91 texts.
+
+### Pre-repair mandatory checks and coverage for step 5 changelog-management (exchange 1) (round 2)
+
+The writer reports 234 focused and 8,946 whole-suite tests passed, with 100% measured line coverage of tools. The reviewer compared the round 1 and round 2 index trees, the new regressions and the new scanner against Python 3.13 comment handling.
+
+### Resolved validation set and sources for step 5 changelog-management (exchange 1) (round 2)
+
+`ghog day --full=speed --whole-suite`, project source.
+
+### Resolver drift and direction for step 5 changelog-management (exchange 1) (round 2)
+
+The built-in speed command and whole-suite selector match the request.
+
+### Repository state around validation for step 5 changelog-management (exchange 1) (round 2)
+
+The index matched the request before assessment. Comparison flagged only the attributable step 5 validation edit. The umbrella digest matched.
+
+### Repair inventory for step 5 changelog-management (exchange 1) (round 2)
+
+Repairs made:
+
+- Review metadata only. Recorded the step 5 verdict and missing work.
+
+Paths staged:
+
+- docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+
+### Commit plan assessment for step 5 changelog-management (exchange 1) (round 2)
+
+Independent checker exit 0, state valid, ready true, 17 staged paths, no diagnostics. The ordered groups cover the runner and template (2 paths), legacy conversion (2), runner and corpus tests (7), conversion tests (5), and validation (1). Membership, ordering and conventional subjects still match the changes.
+
+### Findings and boundaries for step 5 changelog-management (exchange 1) (round 2)
+
+Unresolved findings:
+
+- In rules.py, _TOKEN ends an inline comment at an escaped closing parenthesis. The valid pattern (?#x\))a then raises IndexError in _scope. Verbose comments likewise end at the first literal LF even when Python consumes it as part of an escape.
+- In rules.py, _region opens a second region on the same unterminated final line for a zero-width match at EOF. Replacing a|$ with x on input a lists line 1 twice, first as x and then as xx. The correct report has two matches and one change from a to xx.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 5 changelog-management (exchange 1) (round 2)
+
+Address both examples with rule-reader and dry-run regressions. Re-record the corpus against the updated source, rerun the bound proof, and resubmit.
+
+### Decision rationale for step 5 changelog-management (exchange 1) (round 2)
+
+Identity, staging, and grouping pass. The original cases and private evidence reconciliation are addressed. Incomplete pattern handling and duplicate changed-line output block readiness.
+
+### Final reviewer decision for step 5 changelog-management (exchange 1) (round 2)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-5-round-2 -->
+
+## Round 3 by requestor - Step 5
+
+- Recorded: 2026-12-08T12:21:08+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 5
+- Outcome: request
+
+### Review identity for step 5 changelog-management (round 3)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 5
+Review round: 3
+
+### Code review evidence for step 5 changelog-management (round 3)
+
+request_index_tree: e5e458f5b50dc07789214aa4383422871866caf8
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): run changelog fix rules on bytes
+group 1 path: tools/release_workflow/changelog/rules.py
+group 1 path: templates/changelog-fixes.template.toml
+group 2: feat(release): convert legacy changelog fix files
+group 2 path: tools/release_workflow/changelog/legacy_rules.py
+group 2 path: tools/release_workflow/changelog/__init__.py
+group 3: test(release): cover fix rules and the Perl corpus
+group 3 path: tests/unit/tools/release_workflow/changelog_support.py
+group 3 path: tests/unit/tools/release_workflow/changelog_perl_corpus.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_rules/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_rules/perl_corpus.v1.json
+group 3 path: tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_corpus_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_pbt.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_tdd.py
+group 4: test(release): cover the legacy fix conversion
+group 4 path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_consumer_constructs_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_conversion_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_legacy_rules_pbt.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_legacy_rules_tdd.py
+group 5: docs(changelog-management): record step 5 validation
+group 5 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: templates/changelog-fixes.template.toml
+staged path: tests/unit/tools/release_workflow/changelog_perl_corpus.py
+staged path: tests/unit/tools/release_workflow/changelog_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_consumer_constructs_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_conversion_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_legacy_rules_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_legacy_rules_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_rules/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_rules/perl_corpus.v1.json
+staged path: tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_corpus_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/legacy_rules.py
+staged path: tools/release_workflow/changelog/rules.py
+```
+
+### Validation scope for step 5 changelog-management (round 3)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 5 changelog-management (round 3)
+
+Step 5 is fully implemented: every deliverable the plan lists for it is in the
+staged work, the six round 1 and two round 2 findings are repaired with
+regressions, and the validation plan's Step 5 section records it with its
+evidence after the repairs.
+
+- Tests: `ghog day --full=speed --whole-suite`, the command
+  `pw scope day --full=speed` resolves for this effort, reports 8950 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`, nothing reused) on the repaired staged tree.
+  Before it, the two test folders passed 238 tests in a focused coverage run
+  showing 100% of `rules.py` and `legacy_rules.py`.
+- Perl corpus: the recording after the round 2 repairs, with Perl v5.42.3, shows all
+  52 equivalence cases (three new ones for `^` under `m`) and the built-ins
+  giving Perl's bytes, and the `\1` case differing as
+  intended; the record carries the digests of the current `rules.py` and
+  `legacy_rules.py`, which the replay test checks.
+- Static checks: ruff, pyright strict and radon (grade B or better, after
+  splitting `_token_construct` out of `_byte_construct` and `_digit_problem`
+  out of `_escape_problem`; the new `_tokens`, `_scope`, `_join` and
+  `_Lines.reaches` grade B or A) are clean, as is the walk's `ghog check`;
+  `markdown-check` and cSpell report nothing on the changed validation plan.
+- Completion greps: `rg -n 're\.compile\(' tools/release_workflow/changelog/rules.py`
+  shows five bytes patterns only (the verbose comment's is new); `rg -n 'subprocess|perl'
+  tools/release_workflow/changelog` finds nothing.
+- Coverage: every line of `rules.py` and `legacy_rules.py` is covered by its
+  own test folder, with no pragma.
+- Architecture: `rules.py` imports `re`, `tomllib`, `warnings` and the
+  package's `text`; `legacy_rules.py` imports `rules`, `text` and `tomllib`.
+  Only `release_rules` reads files (two read-only reads at the root); nothing
+  writes a file or starts a process. The Perl runs live in the test-side
+  recorder, which no test imports.
+- Performance: one substitution pass per rule; the dry run adds a forward-only
+  line numbering pass and builds the result in one growing buffer; the
+  conversion is one pass over the lines and one tokenizer pass per pattern
+  and replacement, plus one for the `^` rewrite under `m`; the construct
+  check is one tokenizer pass with a stack of verbose flags. Nothing is O(n^2) or
+  O(n log n).
+- Feature integrity: no existing module changes besides the package
+  docstring and test support; the dev_workflow Perl pipeline is untouched and
+  no command reaches the new modules yet.
+- Private conversion run, repeated after the repairs: 25 of 25 rules convert
+  with no notice, and the legacy runner and the converted rules give
+  identical bytes on 91 changelog texts. Reconciliation: no version of the
+  consumer's fix file holds 32 rules; its 10 committed revisions hold 17 to
+  25 and all convert with no refusal or notice, and every local checkout
+  holds the same 25-pair file. The validation plan keeps the 25-rule result
+  and marks a 32-rule comparison pending; only non-identifying outcomes are
+  recorded.
+- Line counts: every file stays under 550 lines (`rules.py` 543,
+  `legacy_rules.py` 511); the estimates exceeded are recorded as variance.
+
+### Implementation report for step 5 changelog-management (round 3)
+
+Step 5 adds the fix rules that replace the Perl runner: a declarative
+`.changelog-fixes.toml` matched on bytes, the three built-in cleanups, a dry
+run, and the conversion of a legacy `.changelog.fixes`, with a Perl
+differential corpus recorded by hand and replayed by the tests. No production
+module starts a process or calls Perl.
+
+- `tools/release_workflow/changelog/rules.py` (new):
+  - `read_rules(content, *, path)`: UTF-8 TOML holding only `[[rule]]` tables
+    with exactly `pattern` and `replace`; any other key, shape, encoding or
+    invalid rule fails with status 2 naming the file or
+    `rule N of .changelog-fixes.toml`.
+  - `compile_pattern(text, *, rule)`: a bytes pattern on the UTF-8 text,
+    compiled with warnings as errors; refuses an empty pattern, a pattern
+    Python rejects or warns about (an `OverflowError` repeat count and a
+    `RecursionError` nesting included, since round 2), a quantifier after a
+    non-ASCII character (`é+`, `x\é{2}`, `é{,2}`) and a non-ASCII character
+    in a class (`[é]`). The construct check steps through the UTF-8 bytes, a
+    non-ASCII character as one token, with a stack of the enclosing groups'
+    verbose flag: `(?#...)` counts as nothing, whitespace and `#` comments
+    only where verbose holds, up to the end of a scoped `(?x:...)`, and
+    `(?-x:...)` clears it. Since round 3, a backslash and the byte after it
+    stay one unit inside both comments, as in Python, so `(?#x\))` ends at
+    its second `)` and a verbose comment runs past an escaped newline.
+  - `parse_replacement(text, groups, *, rule)` and `Replacement.expand`:
+    literal text, `\1` to `\99`, `\g<N>`, `\n`, `\t`, `\\`, read as bytes;
+    group 0, a group the pattern lacks, any other escape (a non-ASCII digit
+    included) and a lone backslash fail when the file is read, even when the
+    rule would match nothing. An unmatched group gives nothing, as in Perl.
+  - `BUILT_IN_RULES` (the Perl template's three rules, `m` written inline)
+    and `run_order`; `apply` runs each rule with `subn` over the whole content
+    and fails naming the rule whose result is not UTF-8.
+  - `dry_run(files, rules)` and `DryRunReport.lines()`: per rule and per
+    file, the match count and each changed line before and after with its
+    number as the earlier rules left the file; matches on one line make one
+    change, a match across a newline shows its lines, a match that removes a
+    line's newline takes the joined line on both sides (`_join`), an empty
+    match at the end of a last line without a newline stays in that line's
+    region (`_Lines.reaches`), a change set that cancels out is left out; `_Lines` numbers lines in one forward
+    pass.
+- `tools/release_workflow/changelog/legacy_rules.py` (new):
+  - `parse_legacy(content, *, path)`: the `# PERL_CODE` form (only blank and
+    comment lines before the marker, `push` pairs paired by position,
+    trailing `#` comments dropped, unequal counts and any other statement
+    refused at their line) or the `=>` form (split at the first `=>`, trimmed,
+    a line without one refused).
+  - `convert_pattern(source, flags, *, line, path)`: the design's closed
+    subset, the flags as one `(?imsx)` prefix, `xx` refused (Perl's `xx`
+    ignores spaces in classes); every other construct refused naming the
+    line and the construct, then the runner's own `compile_pattern`. Under
+    `m`, each `^` outside classes and escapes becomes `(?:\A|^(?!\Z))`
+    (`_anchored`), Perl's `^` there: Perl's never matches after the text's
+    final newline, Python's does.
+  - `convert_replacement(source, *, line, path)`: `$N`, `${N}` and `\1` to
+    `\7` become `\g<N>`, each `\N` with a behavior-change notice (Perl wrote
+    U+000N). Refused at their line, after Perl probes: `\8`, `\9`, `\0`,
+    longer digit runs and other escapes, `$0`, a leading 0, `$N` before `[`,
+    `{`, `->[` or `->{` (an element lookup; `${N}` suggested), every other
+    `$` (`$)`, `$|`, a final `$`), `@` before a name, `'`, `+` or `-`, and an
+    unescaped `"`. `@'` is refused in patterns too.
+  - `write_toml(rules)`: one `[[rule]]` table per rule under the comments
+    directly above its pattern line, copied literally; literal strings unless
+    a value holds `'` or a control character; read back with `tomllib` and
+    required to give the same rules. `convert(content, *, path)` returns the
+    rules, the TOML bytes and every notice.
+  - `rules_source(toml, legacy)` and `release_rules(root)`: the transition
+    reader, which never writes.
+- `tools/release_workflow/changelog/__init__.py`: the docstring names the two
+  modules; still no import at load time.
+- `templates/changelog-fixes.template.toml` (new): a commented starter with no
+  active rule and one commented example.
+- `tests/unit/tools/release_workflow/changelog_perl_corpus.py` (new, run by
+  hand, imported by no test) and `test_changelog_rules/perl_corpus.v1.json`:
+  54 cases recorded with Perl v5.42.3 (52 equivalence cases, three of them
+  `^` under `m`, the built-ins, the `\1` case), the local recording time and the CRLF-as-LF SHA-256 of
+  `rules.py` and `legacy_rules.py`. `changelog_support.py` gains
+  `CORPUS_SOURCES` and `source_digest`.
+- Tests: `test_changelog_rules/` (tdd, pbt, corpus replay with the digest
+  checks) and `test_changelog_legacy_rules/` (parser and subset, conversion
+  and transition reader, consumer constructs with the intended `\1`
+  difference, TOML round-trip property); 238 tests.
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 5
+  recorded as fully implemented after the round 1 and round 2 repairs, with the evidence
+  and the private conversion run's non-identifying outcome (25 of 25 rules
+  converted, output identical to the legacy runner on 91 changelog texts; no
+  version of the file holds the 32 rules the requirement counted, its 10
+  committed revisions holding 17 to 25 and all converting, so a 32-rule
+  comparison stays pending).
+
+Writer notes: `.reviews/a.changelog-management.step5.journal.md` and
+`.reviews/a.changelog-management.step5.handoff.md`.
+
+### Change summary for step 5 changelog-management (round 3)
+
+Staged paths (17), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `feat(release): run changelog fix rules on bytes`:
+   `tools/release_workflow/changelog/rules.py`,
+   `templates/changelog-fixes.template.toml`
+2. `feat(release): convert legacy changelog fix files`:
+   `tools/release_workflow/changelog/legacy_rules.py`,
+   `tools/release_workflow/changelog/__init__.py`
+3. `test(release): cover fix rules and the Perl corpus`:
+   `tests/unit/tools/release_workflow/changelog_support.py`,
+   `tests/unit/tools/release_workflow/changelog_perl_corpus.py`,
+   `tests/unit/tools/release_workflow/test_changelog_rules/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_rules/perl_corpus.v1.json`,
+   `tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_corpus_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_pbt.py`,
+   `tests/unit/tools/release_workflow/test_changelog_rules/test_changelog_rules_tdd.py`
+4. `test(release): cover the legacy fix conversion`:
+   `tests/unit/tools/release_workflow/test_changelog_legacy_rules/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_consumer_constructs_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_conversion_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_legacy_rules_pbt.py`,
+   `tests/unit/tools/release_workflow/test_changelog_legacy_rules/test_changelog_legacy_rules_tdd.py`
+5. `docs(changelog-management): record step 5 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 1 imports only Step 3's `text` module; group 2 imports group 1; the
+test groups import both, so every commit imports cleanly.
+`commit-plan-check.bat --format json` reports the plan ready (exit 0).
+
+Round 3 repairs change `rules.py`, the corpus record, the rules TDD file and
+the validation plan, all already in their groups; membership, order and
+subjects are unchanged.
+
+### Writer response for step 5 changelog-management (round 3)
+
+Writer response:
+
+Both round 2 findings are accepted and repaired with regressions. The
+reviewer's metadata edit to the validation plan is kept as the record of
+round 2 and then superseded by the implementation check after the repairs;
+no repair was reversed.
+
+- Comment terminators (accepted). A Python probe confirmed the reviewer's
+  reading: `(?#x\))a` keeps `\)` inside the comment and matches `a`, and a
+  verbose `#` comment continues past a backslash before a newline. The
+  `(?#...)` token now takes a backslash and the byte after it as one unit,
+  and a verbose `#` comment ends through a dedicated bytes pattern with the
+  same rule, so no `)` reaches the scope stack early. Regressions:
+  `(?#x\))a` and a verbose comment continued by an escaped newline over
+  `é+` both compile, and `é(?#\))+` is refused as `é+`.
+- Zero-width match at the end of an unterminated line (accepted). A change
+  that starts where the previous region stops now joins it when that offset
+  is the end of a last line without a newline (`_Lines.reaches`). For `a`,
+  `a|$` and `x`, the dry run reports two matches and one change from `a` to
+  `xx`, rendered lines asserted; with a trailing LF, the third match stays a
+  separate insertion on line 2.
+
+### Reviewer focus for step 5 changelog-management (round 3)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-5-round-3 -->
+
+## Round 3 by reviewer - Step 5
+
+- Recorded: 2026-12-08T12:22:52+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 5
+- Outcome: answer
+
+### Assessed index identity for step 5 changelog-management (exchange 1) (round 3)
+
+Baseline index tree: e5e458f5b50dc07789214aa4383422871866caf8
+
+Assessed index tree: e5e458f5b50dc07789214aa4383422871866caf8
+
+### Implementation check for step 5 changelog-management (exchange 1) (round 3)
+
+Result:
+
+Yes. The comment scanner respects escaped terminators, and an end-of-file insertion joins the previous change on an unterminated line. The staged tests cover both forms of comment, the guarded non-ASCII quantifier, and dry-run output with and without a final newline.
+
+Validation plan effects:
+
+The writer recorded the corrected behavior, regression tests and suite results. The validation record explicitly retains the unavailable 32-rule comparison as pending. The intended consumer was exercised with all 25 available rules.
+
+### Pre-repair mandatory checks and coverage for step 5 changelog-management (exchange 1) (round 3)
+
+The writer reports 238 focused tests and 8,950 whole-suite tests passed, with 100% measured line coverage of tools. The reviewer independently inspected the staged changes, the exact output assertions and the updated corpus record.
+
+### Resolved validation set and sources for step 5 changelog-management (exchange 1) (round 3)
+
+`ghog day --full=speed --whole-suite`, project source.
+
+### Resolver drift and direction for step 5 changelog-management (exchange 1) (round 3)
+
+The default project speed proof and the whole-suite selector match the request.
+
+### Repository state around validation for step 5 changelog-management (exchange 1) (round 3)
+
+The request and assessed trees match. The umbrella and monitored validation paths remained unchanged during assessment.
+
+### Repair inventory for step 5 changelog-management (exchange 1) (round 3)
+
+Repairs made: None.
+
+Paths staged: None.
+
+### Commit plan assessment for step 5 changelog-management (exchange 1) (round 3)
+
+Independent checker exit 0, state valid, ready true, 17 staged paths and no diagnostics. The ordered groups cover runner and template (2 paths), legacy conversion (2), runner and corpus tests (7), conversion tests (5), and validation (1). Membership, ordering and conventional subjects describe the staged work.
+
+### Findings and boundaries for step 5 changelog-management (exchange 1) (round 3)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 5 changelog-management (exchange 1) (round 3)
+
+Present the advisory commit-ready recommendation at the human decision gate. Retain the recorded limitation on the unavailable 32-rule input.
+
+### Decision rationale for step 5 changelog-management (exchange 1) (round 3)
+
+Identity, implementation, validation evidence for the available inputs, staging, carried findings and commit grouping pass. The writer supplied the repairs before assessment; the 32-rule comparison remains explicitly pending as the plan directs.
+
+### Final reviewer decision for step 5 changelog-management (exchange 1) (round 3)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-5-round-3 -->
+
+## Round 3 by human - Step 5 - human-confirmation
+
+- Recorded: 2026-12-08T14:51:38+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 5
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-3 -->
