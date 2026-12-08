@@ -1,0 +1,20 @@
+# Fix rules for the generated changelog.
+#
+# Each rule is a find-and-replace on the text the engine generates: a created
+# or revised section, never a kept released section, the copied header, or a
+# curated changelog. Three built-in cleanups run first: bare URLs are wrapped
+# in angle brackets, one trailing space or tab is dropped, and a leading "* "
+# list marker becomes "- ". Then the rules below run in file order.
+#
+# pattern: a Python regular expression, matched on the UTF-8 bytes of the
+#   text, so "." matches one byte and \s, \w, \d and \b are ASCII. Write
+#   (?:é)+ rather than é+, and (?:é|è) rather than [éè]: a quantifier after a
+#   non-ASCII character and a non-ASCII character in a class are refused.
+# replace: literal text, with \1 to \99 or \g<N> for a group, and \n, \t or
+#   \\ for a backslash.
+# Single quotes keep backslashes as written. "fixes dry-run" shows what each
+# rule would change in the existing changelog files, without writing them.
+#
+# [[rule]]
+# pattern = ' _main '
+# replace = ' `_main` '
