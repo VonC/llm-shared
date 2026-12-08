@@ -4830,3 +4830,1127 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-3 -->
+
+## Round 1 by requestor - Step 6
+
+- Recorded: 2026-12-08T17:18:37+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 6
+- Outcome: request
+
+### Review identity for step 6 changelog-management (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 6
+Review round: 1
+
+### Code review evidence for step 6 changelog-management (round 1)
+
+request_index_tree: c559d84ee44e881136dac7c5e86fd3fe009f78bf
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): record the cliff.toml keys accepted per git-cliff pin
+group 1 path: tools/release_workflow/git_cliff/config_keys.py
+group 1 path: tools/release_workflow/git_cliff/__init__.py
+group 2: feat(release): choose and check the changelog git-cliff configuration
+group 2 path: tools/release_workflow/changelog/cliff_config.py
+group 2 path: tools/release_workflow/changelog/cliff.toml
+group 3: feat(release): render a changelog range with git-cliff
+group 3 path: tools/release_workflow/changelog/render.py
+group 4: feat(release): compose a generated changelog section
+group 4 path: tools/release_workflow/changelog/compose.py
+group 4 path: tools/release_workflow/changelog/__init__.py
+group 5: test(release): cover the git-cliff configuration and render
+group 5 path: tests/unit/tools/release_workflow/changelog_cliff_fake.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_cliff_config/__init__.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_cliff_config/test_changelog_cliff_config_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_render/__init__.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py
+group 6: test(release): cover changelog section composition
+group 6 path: tests/unit/tools/release_workflow/test_changelog_compose/__init__.py
+group 6 path: tests/unit/tools/release_workflow/test_changelog_compose/test_changelog_compose_tdd.py
+group 7: docs(changelog-management): record step 6 validation
+group 7 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_cliff_fake.py
+staged path: tests/unit/tools/release_workflow/test_changelog_cliff_config/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_cliff_config/test_changelog_cliff_config_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_compose/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_compose/test_changelog_compose_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_render/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/cliff.toml
+staged path: tools/release_workflow/changelog/cliff_config.py
+staged path: tools/release_workflow/changelog/compose.py
+staged path: tools/release_workflow/changelog/render.py
+staged path: tools/release_workflow/git_cliff/__init__.py
+staged path: tools/release_workflow/git_cliff/config_keys.py
+```
+
+### Validation scope for step 6 changelog-management (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 6 changelog-management (round 1)
+
+Step 6 is fully implemented: every deliverable the plan lists for it is in the
+staged work, and the validation plan's Step 6 section records it with its
+evidence.
+
+- Tests: `ghog day --full=speed --whole-suite`, the command
+  `pw scope day --full=speed` resolves for this effort, reports 9026 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`) on the staged tree. Before it, `ghog single` on
+  the three new folders and `test_git_cliff_invocation` passed 86 tests, and
+  `ghog day --whole-suite` reported `exit=0` with 77 affected tests after
+  the shipped-default test, which radon first graded C, was split in two.
+- Plan-named tests: `test_first_child_reads_captured_copy` edits the project
+  `cliff.toml` inside the fake child's start hook and shows git-cliff reading
+  the validated bytes; `test_render_through_real_invocation` renders through
+  item 3's real `GitCliffInvocation` over `git_cliff_children_fake.py`,
+  checking the arguments, `cwd`, `deadline=120`, closed standard input, the
+  engine environment, and a timeout failing with status 1.
+- Static checks: ruff, pyright strict and radon (grade B or better, after
+  splitting `_refuse_headings` out of `_commit_list`) are clean, as is the
+  walk's `ghog check`; `markdown-check` and cSpell report nothing on the
+  changed validation plan.
+- Completion greps: `rg -n '"-c"|"--strip"|"--tag-pattern"'
+  tools/release_workflow/changelog` matches only `render.py`;
+  `rg -n 'shell=True|join\(' tools/release_workflow/changelog/render.py`
+  finds nothing.
+- Coverage: every line of `config_keys.py`, `cliff_config.py`, `render.py`
+  and `compose.py` is covered by the step's own test folders, with no pragma.
+- Architecture: `compose.py` reads no file and starts no process;
+  `cliff_config.py` reads the chosen file and the discovery candidates and
+  writes only the private copy; `render.py` starts git-cliff only through the
+  starter seam and item 3's invocation; `config_keys.py` imports nothing from
+  its package.
+- Performance: one parse and one check pass per configuration; one git-cliff
+  run per uncached range and one pass over its output; composition costs one
+  substitution over the section and one over the list, plus one fence pass,
+  per rule. Nothing is O(n^2) in the size of a section.
+- Feature integrity: only two package docstrings change among existing
+  modules; dev_workflow's `cliff.toml` and the 2.14.2 bundle copy are
+  untouched, and no command reaches the new modules yet.
+- Line counts: every file stays under 550 lines (largest: the configuration
+  test file, 303); `cliff_config.py`, `render.py` and `compose.py` stay below
+  their estimates.
+
+### Implementation report for step 6 changelog-management (round 1)
+
+Step 6 adds the git-cliff configuration check, the render of one selector
+range into a commit list, and the composition of a generated section. No
+production module joins a command line or starts git-cliff except through
+item 3's `GitCliffInvocation`, and every test but one uses a fake starter.
+
+- `tools/release_workflow/git_cliff/config_keys.py` (new): `KeySet`
+  (`tables`, `refused`, `entries`) and `ACCEPTED_KEYS`, which maps pin
+  `2.14.2` to its key set. `[git]`: 17 accepted keys and 6 refused ones
+  (`limit_commits`, `limit_tags`, `use_branch_tags`, `include_paths`,
+  `exclude_paths`, `recurse_submodules`), each with its reason and the
+  remedy "express such a policy as commit parsers". `[changelog]`: six
+  accepted keys, `output` refused. Entry keys for the four lists;
+  `replace_command` refused wherever it appears. It imports nothing from its
+  package.
+- `tools/release_workflow/git_cliff/__init__.py`: the docstring names
+  `config_keys`.
+- `tools/release_workflow/changelog/cliff_config.py` (new):
+  - `select_and_validate(root, *, pin)`: reads the root `cliff.toml` once, or
+    the default beside the module; notices for `.cliff.toml`,
+    `.config/cliff.toml`, and the git-cliff tables of `pyproject.toml` and
+    `Cargo.toml` (`package` and `workspace` metadata), only when present; a
+    manifest that is not UTF-8 TOML gives none.
+  - The check refuses, with status 2 and in document order, an unknown table
+    or top-level key, an unknown or refused key, `replace_command` (in an
+    entry or as a key), an entry list that is not an array of tables, an
+    unknown entry key, bytes that are not UTF-8 or not TOML, and a pin
+    without a key set, each as `<file>: <subject>: refused: <why>`.
+  - `ValidatedConfig(source, content, notices)` with `sha256`;
+    `private_copy(config)` writes the bytes to a new temporary directory and
+    removes it at the end of the block, also on failure.
+- `tools/release_workflow/changelog/cliff.toml` (new): dev_workflow's file,
+  unchanged below a six-line header note, plus
+  `{ message = "^build", group = "<!-- 99 -->🔨 Build" }` after the `^test`
+  parser.
+- `tools/release_workflow/changelog/render.py` (new):
+  - `arguments(config_path, root, key)`: `-c`, `-w`, `--strip all`, the four
+    `^$` tag patterns, `--`, then `<baseline>..<target>` or the target alone,
+    as separate values.
+  - `RenderRequest(range, baseline, target, commits)`, `RenderKey(baseline,
+    target, config_sha256, pin)`, `RenderedList(key, content, commits)`,
+    the `GitCliffStarter` protocol and `changelog_starter`, which binds
+    `provision(..., caller="changelog")`.
+  - `Renderer(starter, preflight_invocation, config_path, cache, *, root,
+    config)`: a cached key returns the earlier list without provisioning;
+    otherwise the preflight's invocation runs first, then one provisioning
+    per render; each run is `Policy.ENGINE`, `cwd=root`, captured output,
+    `deadline=RENDER_SECONDS` (120). `close()` releases an unused preflight.
+  - Output: CRLF read as LF; the first non-blank line discarded when it is a
+    level-two heading; the rest trimmed of blank lines at both ends, each
+    line ending with LF; empty output is `""`. Another level-two line is
+    status 2 naming the configuration, the output line and the range; a
+    non-zero status, a timeout and non-UTF-8 output are status 1 with the
+    range, the configuration and the decoded stderr.
+- `tools/release_workflow/changelog/compose.py` (new):
+  - `released_heading(version, date, title)`; the unreleased heading stays
+    `Classification.heading`.
+  - `compose(heading, notes, commit_list, *, version, rules, ending,
+    notes_source="version.txt")`: heading, notes in the set's ending without
+    trailing blank lines, one blank line, the list trimmed at both ends; an
+    empty part adds nothing.
+  - A level-two heading or an open fence in the notes or the list fails
+    naming its source and line (notes numbered from line 2 of their file).
+  - Labels on level-three heading lines outside fences without a `(vX.Y.Z)` label, with
+    the core version before the line ending, the heading excluded.
+  - `run_order(rules)` applied one rule at a time with `rules.apply`; after
+    each, the first line must still be the heading line, every fence must
+    close and no other level-two heading may appear outside fences, or the
+    run fails with status 2 naming the rule.
+  - Released sections only: the commit list is followed through the same
+    rules run on the list alone; while the section ends with it at a line
+    start, `commit_list_offset` (lines from the heading) and
+    `commit_list_lines` give its position; otherwise the offset is `None`.
+- `tools/release_workflow/changelog/__init__.py`: the docstring names the
+  three modules; still no import at load time.
+- Tests: `changelog_cliff_fake.py` (`Run`, `FakeStarter`, `output`);
+  `test_changelog_cliff_config/` (35 tests), `test_changelog_render/`
+  (22 tests, `test_first_child_reads_captured_copy` and
+  `test_render_through_real_invocation` among them),
+  `test_changelog_compose/` (19 tests).
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 6
+  recorded as fully implemented with its evidence.
+
+Three choices the plan leaves open, made here:
+
+- A rule matching across the start of a released section's commit list
+  leaves `commit_list_offset` at `None` instead of failing: the version then
+  has no baseline, the case Step 8 already handles for sections
+  dev_workflow wrote, with `--commit-list-lines`.
+- The renderer's request type is `RenderRequest`; the renderer also takes
+  `root` and the `ValidatedConfig` (its name for messages, its digest for the
+  key); the render bound is 120 s, the value of item 3's comparison runs.
+- `compose` takes `notes_source`, so a first render can name a tag message.
+
+Writer notes: `.reviews/a.changelog-management.step6.journal.md` and
+`.reviews/a.changelog-management.step6.handoff.md`.
+
+### Change summary for step 6 changelog-management (round 1)
+
+Staged paths (15), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `feat(release): record the cliff.toml keys accepted per git-cliff pin`:
+   `tools/release_workflow/git_cliff/config_keys.py`,
+   `tools/release_workflow/git_cliff/__init__.py`
+2. `feat(release): choose and check the changelog git-cliff configuration`:
+   `tools/release_workflow/changelog/cliff_config.py`,
+   `tools/release_workflow/changelog/cliff.toml`
+3. `feat(release): render a changelog range with git-cliff`:
+   `tools/release_workflow/changelog/render.py`
+4. `feat(release): compose a generated changelog section`:
+   `tools/release_workflow/changelog/compose.py`,
+   `tools/release_workflow/changelog/__init__.py`
+5. `test(release): cover the git-cliff configuration and render`:
+   `tests/unit/tools/release_workflow/changelog_cliff_fake.py`,
+   `tests/unit/tools/release_workflow/test_changelog_cliff_config/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_cliff_config/test_changelog_cliff_config_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_render/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py`
+6. `test(release): cover changelog section composition`:
+   `tests/unit/tools/release_workflow/test_changelog_compose/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_compose/test_changelog_compose_tdd.py`
+7. `docs(changelog-management): record step 6 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 2 imports group 1 and Step 3's `text`; group 3 imports Step 3's
+`headings` and `text` and item 3's `invocation` and `provisioning`, with
+`cliff_config` for annotations only; group 4 imports Step 3's modules and
+Step 5's `rules`; the test groups import their modules, so every commit
+imports cleanly. `commit-plan-check.bat --format json` reports the plan ready
+(exit 0).
+
+### Writer response for step 6 changelog-management (round 1)
+
+Writer response:
+
+First round of this exchange: no earlier feedback to accept or dispute.
+
+### Reviewer focus for step 6 changelog-management (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-6-round-1 -->
+
+## Round 1 by reviewer - Step 6
+
+- Recorded: 2026-12-08T17:23:41+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 6
+- Outcome: answer
+
+### Assessed index identity for step 6 changelog-management (exchange 1) (round 1)
+
+Baseline index tree: c559d84ee44e881136dac7c5e86fd3fe009f78bf
+
+Assessed index tree: 3ec9b0400276d6219c578385861025ad82a2a3bc
+
+### Implementation check for step 6 changelog-management (exchange 1) (round 1)
+
+Result:
+
+No. The step 6 review found four gaps in the configuration, rendering and composition contracts. The render argument vector matches the design and its recorded git-cliff 2.14.2 evidence. The 120-second limit and notes-source argument are consistent with the design.
+
+Validation plan effects:
+
+Changed only the step 6 verdict and missing-work entries in docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md.
+
+### Pre-repair mandatory checks and coverage for step 6 changelog-management (exchange 1) (round 1)
+
+The writer reports 86 focused tests and 9,026 whole-suite tests passing, with 100% measured line coverage of tools. Static assessment of the staged tests identified the missing behavioral cases below.
+
+### Resolved validation set and sources for step 6 changelog-management (exchange 1) (round 1)
+
+`ghog day --full=speed --whole-suite`, project source. The bound scope is whole-suite with speed proof.
+
+### Resolver drift and direction for step 6 changelog-management (exchange 1) (round 1)
+
+No drift found between the project default completed with the effort selector and the request. No additive commands were recorded.
+
+### Repository state around validation for step 6 changelog-management (exchange 1) (round 1)
+
+The initial index matched request tree c559d84ee44e881136dac7c5e86fd3fe009f78bf. Validation-state comparison reported only the attributed validation-plan edit and the corresponding index change. The umbrella digest matched. Assessed tree 3ec9b0400276d6219c578385861025ad82a2a3bc.
+
+### Repair inventory for step 6 changelog-management (exchange 1) (round 1)
+
+Repairs made:
+
+- Review metadata only. The validation-plan edit was attributed before staging. No substantive or polishing implementation repairs.
+
+Paths staged:
+
+- docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+
+### Commit plan assessment for step 6 changelog-management (exchange 1) (round 1)
+
+Independent checker exit 0, state valid, ready true, 15 staged paths and no diagnostics. The ordered groups cover the pin key set, configuration selection, rendering, composition, configuration/render tests, composition tests and validation. Their conventional subjects and membership still match this tree.
+
+### Findings and boundaries for step 6 changelog-management (exchange 1) (round 1)
+
+Unresolved findings:
+
+- Track the released commit list through substitutions on the full section. `_follow` runs each rule a second time on the list alone. A first-line replacement conditioned on the preceding blank line therefore loses an identifiable offset. Test that case and the empty-list insertion point. When a rule erases the boundary and no line range can represent the result, report the rule before the engine writes a released section without the required baseline.
+- Make the render output scan respect fenced code blocks. `_refuse_headings` rejects a literal `##` line inside a closed fence as a second release heading. Cover a fenced heading that survives byte-for-byte and a real second heading after the closing fence that still fails.
+- Enforce the pin's closed key set throughout the parsed configuration. `_table` and `_entries` stop at accepted key names, so nested tables can carry unknown or refused keys to the private copy. Check nested values before provisioning and cover unknown keys and `replace_command` at depth with the status 2 diagnostic.
+- Report a manifest discovery notice only when the complete dotted path denotes a table. `_holds` checks membership at its last component, so a scalar `tool.git-cliff` currently produces a notice directing the user to move settings from a nonexistent table. Cover scalar and real table values.
+
+Boundary-crossing work:
+
+- None. Each finding concerns the current step.
+
+### Writer instructions for step 6 changelog-management (exchange 1) (round 1)
+
+Address the four step 6 findings, add the indicated regression tests, update the validation evidence and submit the revised staged tree for review.
+
+### Decision rationale for step 6 changelog-management (exchange 1) (round 1)
+
+Identity, validation evidence, reviewer attribution and commit grouping pass. The implementation and unresolved-findings checks block readiness.
+
+### Final reviewer decision for step 6 changelog-management (exchange 1) (round 1)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-6-round-1 -->
+
+## Round 2 by requestor - Step 6
+
+- Recorded: 2026-12-08T19:22:13+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 6
+- Outcome: request
+
+### Review identity for step 6 changelog-management (round 2)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 6
+Review round: 2
+
+### Code review evidence for step 6 changelog-management (round 2)
+
+request_index_tree: 9c716bc91b29fa9f55cd821fb009f660bdfd438a
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): record the cliff.toml keys accepted per git-cliff pin
+group 1 path: tools/release_workflow/git_cliff/config_keys.py
+group 1 path: tools/release_workflow/git_cliff/__init__.py
+group 2: feat(release): choose and check the changelog git-cliff configuration
+group 2 path: tools/release_workflow/changelog/cliff_config.py
+group 2 path: tools/release_workflow/changelog/cliff.toml
+group 3: feat(release): render a changelog range with git-cliff
+group 3 path: tools/release_workflow/changelog/render.py
+group 4: feat(release): compose a generated changelog section
+group 4 path: tools/release_workflow/changelog/compose.py
+group 4 path: tools/release_workflow/changelog/__init__.py
+group 5: test(release): cover the git-cliff configuration and render
+group 5 path: tests/unit/tools/release_workflow/changelog_cliff_fake.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_cliff_config/__init__.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_cliff_config/test_changelog_cliff_config_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_render/__init__.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py
+group 6: test(release): cover changelog section composition
+group 6 path: tests/unit/tools/release_workflow/test_changelog_compose/__init__.py
+group 6 path: tests/unit/tools/release_workflow/test_changelog_compose/test_changelog_compose_tdd.py
+group 7: docs(changelog-management): record step 6 validation
+group 7 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_cliff_fake.py
+staged path: tests/unit/tools/release_workflow/test_changelog_cliff_config/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_cliff_config/test_changelog_cliff_config_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_compose/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_compose/test_changelog_compose_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_render/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/cliff.toml
+staged path: tools/release_workflow/changelog/cliff_config.py
+staged path: tools/release_workflow/changelog/compose.py
+staged path: tools/release_workflow/changelog/render.py
+staged path: tools/release_workflow/git_cliff/__init__.py
+staged path: tools/release_workflow/git_cliff/config_keys.py
+```
+
+### Validation scope for step 6 changelog-management (round 2)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 6 changelog-management (round 2)
+
+Step 6 is fully implemented after the round 1 repairs: every deliverable the
+plan lists for it is in the staged work, the four findings are repaired with
+regression tests, and the validation plan's Step 6 section reads Yes again
+with its evidence.
+
+- Tests: `ghog day --full=speed --whole-suite`, the command
+  `pw scope day --full=speed` resolves for this effort, ran its check,
+  affected and full stages afresh on the repaired tree (nothing reused) and
+  reports 9040 tests passing, coverage 100 over `tools`, no duration
+  outlier and no exclusion (`exit=0`, `proof=speed`). Before it,
+  `ghog single` on the three new folders and `test_git_cliff_invocation` passed
+  101 tests; the three folders hold 90 (43, 24 and 23), 14 of them added
+  for the findings.
+- Static checks: ruff, pyright strict and radon (grade B or better, after
+  moving the rule loop into `_run_rules`) are clean, as is the walk's
+  `ghog check`; `markdown-check.bat` exits 0 and cSpell reports nothing on
+  the changed validation plan.
+- Completion greps: `rg -n '"-c"|"--strip"|"--tag-pattern"'
+  tools/release_workflow/changelog` matches only `render.py`;
+  `rg -n 'shell=True|join\(' tools/release_workflow/changelog/render.py`
+  finds nothing.
+- Coverage: every line of `config_keys.py`, `cliff_config.py`, `render.py`
+  and `compose.py` is covered by the step's own test folders, with no pragma.
+- Architecture: unchanged by the repairs; `compose.py` still reads no file
+  and starts no process, and `render.py` starts git-cliff only through the
+  starter seam.
+- Performance: a released section's rule costs one more scan of the
+  matches before the list's start, stopped at the first match past it;
+  composition stays linear in the section per rule.
+- Feature integrity: no existing module beyond the two package docstrings
+  changes; no command reaches the new modules yet.
+- Line counts: every file stays under 550 lines (largest: the configuration
+  test file, 333); `compose.py` reaches its estimate of 230.
+
+### Implementation report for step 6 changelog-management (round 2)
+
+Step 6 adds the git-cliff configuration check, the render of one selector
+range into a commit list, and the composition of a generated section. No
+production module joins a command line or starts git-cliff except through
+item 3's `GitCliffInvocation`, and every test but one uses a fake starter.
+
+- `tools/release_workflow/git_cliff/config_keys.py` (new): `KeySet`
+  (`tables`, `refused`, `entries`) and `ACCEPTED_KEYS`, which maps pin
+  `2.14.2` to its key set. `[git]`: 17 accepted keys and 6 refused ones
+  (`limit_commits`, `limit_tags`, `use_branch_tags`, `include_paths`,
+  `exclude_paths`, `recurse_submodules`), each with its reason and the
+  remedy "express such a policy as commit parsers". `[changelog]`: six
+  accepted keys, `output` refused. Entry keys for the four lists;
+  `replace_command` refused wherever it appears. It imports nothing from its
+  package.
+- `tools/release_workflow/git_cliff/__init__.py`: the docstring names
+  `config_keys`.
+- `tools/release_workflow/changelog/cliff_config.py` (new):
+  - `select_and_validate(root, *, pin)`: reads the root `cliff.toml` once, or
+    the default beside the module; notices for `.cliff.toml`,
+    `.config/cliff.toml`, and the git-cliff tables of `pyproject.toml` and
+    `Cargo.toml` (`package` and `workspace` metadata), only when the whole
+    dotted path names a table; a scalar or an array there, or a manifest
+    that is not UTF-8 TOML, gives none.
+  - The check refuses, with status 2 and in document order, an unknown table
+    or top-level key, an unknown or refused key, `replace_command` (in an
+    entry, as a key or nested), an entry list that is not an array of
+    tables, an unknown entry key, a table at any depth in the value of an
+    accepted key or entry key (named by its dotted key), bytes that are not
+    UTF-8 or not TOML, and a pin without a key set, each as
+    `<file>: <subject>: refused: <why>`.
+  - `ValidatedConfig(source, content, notices)` with `sha256`;
+    `private_copy(config)` writes the bytes to a new temporary directory and
+    removes it at the end of the block, also on failure.
+- `tools/release_workflow/changelog/cliff.toml` (new): dev_workflow's file,
+  unchanged below a six-line header note, plus
+  `{ message = "^build", group = "<!-- 99 -->🔨 Build" }` after the `^test`
+  parser.
+- `tools/release_workflow/changelog/render.py` (new):
+  - `arguments(config_path, root, key)`: `-c`, `-w`, `--strip all`, the four
+    `^$` tag patterns, `--`, then `<baseline>..<target>` or the target alone,
+    as separate values.
+  - `RenderRequest(range, baseline, target, commits)`, `RenderKey(baseline,
+    target, config_sha256, pin)`, `RenderedList(key, content, commits)`,
+    the `GitCliffStarter` protocol and `changelog_starter`, which binds
+    `provision(..., caller="changelog")`.
+  - `Renderer(starter, preflight_invocation, config_path, cache, *, root,
+    config)`: a cached key returns the earlier list without provisioning;
+    otherwise the preflight's invocation runs first, then one provisioning
+    per render; each run is `Policy.ENGINE`, `cwd=root`, captured output,
+    `deadline=RENDER_SECONDS` (120). `close()` releases an unused preflight.
+  - Output: CRLF read as LF; the first non-blank line discarded when it is a
+    level-two heading; the rest trimmed of blank lines at both ends, each
+    line ending with LF; empty output is `""`. Another level-two line
+    outside fenced blocks is status 2 naming the configuration, the output
+    line and the range, while a `##` line inside a closed block is kept; an
+    output block left open is status 2 naming its line; a non-zero status, a
+    timeout and non-UTF-8 output are status 1 with the range, the
+    configuration and the decoded stderr.
+- `tools/release_workflow/changelog/compose.py` (new):
+  - `released_heading(version, date, title)`; the unreleased heading stays
+    `Classification.heading`.
+  - `compose(heading, notes, commit_list, *, version, rules, ending,
+    notes_source="version.txt")`: heading, notes in the set's ending without
+    trailing blank lines, one blank line, the list trimmed at both ends; an
+    empty part adds nothing.
+  - A level-two heading or an open fence in the notes or the list fails
+    naming its source and line (notes numbered from line 2 of their file).
+  - Labels on level-three heading lines outside fences without a
+    `(vX.Y.Z)` label, with the core version before the line ending, the
+    heading excluded.
+  - `run_order(rules)` applied one rule at a time with `rules.apply`
+    (`_run_rules`); after each, the first line must still be the heading
+    line, every fence must close and no other level-two heading may appear
+    outside fences, or the run fails with status 2 naming the rule.
+  - Released sections only: the list's start is followed through each
+    rule's matches on the whole section (`_moved`): a match before it moves
+    it, a match at or after it belongs to the list, a match across it keeps
+    it when the replacement keeps the text before the start, or the list's
+    part, unchanged at its end. `commit_list_offset` (lines from the heading)
+    and `commit_list_lines` (from there to the end) give its position; a
+    rule erasing the start or leaving it inside a line fails with status 2
+    naming the rule (`_list_start`).
+- `tools/release_workflow/changelog/__init__.py`: the docstring names the
+  three modules; still no import at load time.
+- Tests: `changelog_cliff_fake.py` (`Run`, `FakeStarter`, `output`);
+  `test_changelog_cliff_config/` (43 tests), `test_changelog_render/`
+  (24 tests, `test_first_child_reads_captured_copy` and
+  `test_render_through_real_invocation` among them),
+  `test_changelog_compose/` (23 tests).
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 6
+  recorded as fully implemented with its evidence.
+
+Three choices the plan leaves open, made here:
+
+- A rule whose match erases the start of a released section's commit list
+  fails with status 2 naming the rule (round 1 left the offset at `None`).
+- The renderer's request type is `RenderRequest`; the renderer also takes
+  `root` and the `ValidatedConfig` (its name for messages, its digest for the
+  key); the render bound is 120 s, the value of item 3's comparison runs.
+- `compose` takes `notes_source`, so a first render can name a tag message.
+
+Writer notes: `.reviews/a.changelog-management.step6.journal.md` and
+`.reviews/a.changelog-management.step6.handoff.md`.
+
+### Change summary for step 6 changelog-management (round 2)
+
+Staged paths (15), unchanged since round 1, grouped in the root `a.commit`
+from least to most dependent; the round 1 repairs touch `cliff_config.py`,
+`render.py`, `compose.py`, the three test files and the validation plan,
+all inside their existing groups:
+
+1. `feat(release): record the cliff.toml keys accepted per git-cliff pin`:
+   `tools/release_workflow/git_cliff/config_keys.py`,
+   `tools/release_workflow/git_cliff/__init__.py`
+2. `feat(release): choose and check the changelog git-cliff configuration`:
+   `tools/release_workflow/changelog/cliff_config.py`,
+   `tools/release_workflow/changelog/cliff.toml`
+3. `feat(release): render a changelog range with git-cliff`:
+   `tools/release_workflow/changelog/render.py`
+4. `feat(release): compose a generated changelog section`:
+   `tools/release_workflow/changelog/compose.py`,
+   `tools/release_workflow/changelog/__init__.py`
+5. `test(release): cover the git-cliff configuration and render`:
+   `tests/unit/tools/release_workflow/changelog_cliff_fake.py`,
+   `tests/unit/tools/release_workflow/test_changelog_cliff_config/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_cliff_config/test_changelog_cliff_config_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_render/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py`
+6. `test(release): cover changelog section composition`:
+   `tests/unit/tools/release_workflow/test_changelog_compose/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_compose/test_changelog_compose_tdd.py`
+7. `docs(changelog-management): record step 6 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 2 imports group 1 and Step 3's `text`; group 3 imports Step 3's
+`headings` and `text` and item 3's `invocation` and `provisioning`, with
+`cliff_config` for annotations only; group 4 imports Step 3's modules and
+Step 5's `rules`; the test groups import their modules, so every commit
+imports cleanly. `commit-plan-check.bat --format json` reports the plan ready
+(exit 0).
+
+### Writer response for step 6 changelog-management (round 2)
+
+Writer response:
+
+All four round 1 findings are accepted and repaired in the staged tree; none
+is disputed.
+
+- Commit-list tracking on the whole section: `compose.py` drops `_follow`.
+  `_moved` walks the rule's own matches on the section before the change: a
+  match ending at or before the list's start shifts it, a match at or after
+  it belongs to the list (an insertion at the start of an empty list
+  included), and a match across it keeps the start when the replacement
+  keeps the text before the start, or the list's part of the match,
+  unchanged at its end. `_list_start` fails with status 2 naming the rule
+  when a match erases the start or leaves it inside a line, so no released
+  section is written without the line range Step 7 records. This replaces
+  the round 1 choice of a `None` offset. `_run_rules` holds the loop, which
+  keeps `compose` at grade B. Tests: a lookbehind and a `\n\n`-anchored
+  first-line rule keep the position (3, 5); an empty list keeps its
+  insertion point for text added there (2, 1) and above it (3, 0); two
+  erasing rules fail naming rule 1, and the same rules leave an unreleased
+  section alone.
+- Fenced render output: `_refuse_headings` runs a `FenceTracker` over the
+  output, so a `##` line inside a closed block is kept byte for byte, and a
+  real level-two line after the closing fence still fails at its line. An
+  output block left open fails with status 2 naming the configuration, the
+  range and its line.
+- Nested configuration values: `_plain` checks the value of every accepted
+  key and entry key at any depth; a table there fails with status 2 naming
+  its dotted key, with `replace_command`'s own reason when that is the key,
+  and an empty table fails as a table. Six cases cover a key, an array, an
+  empty table, an entry and an array-of-tables entry.
+- Discovery notices: `_holds` follows every component of the dotted path
+  and needs a table at its end; a scalar or an array at
+  `tool.git-cliff`, `package.metadata.git-cliff` or
+  `workspace.metadata.git-cliff`, or above it, gives no notice, while the
+  existing tests keep the notices for real tables.
+
+The validation plan's Step 6 reads Yes again, the reviewer's missing-work
+list removed and the evidence, coverage list, line counts and performance
+note updated.
+
+One change outside the staged tree: my round 1 implementation report put a
+code span ending in a space into the tracked transcript (MD038 at its line
+5019). With the user's authorization I reworded that line by hand to "level-three
+heading lines"; `markdown-check.bat` now exits 0. The transcript stays out
+of the `a.commit` groups.
+
+### Reviewer focus for step 6 changelog-management (round 2)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-6-round-2 -->
+
+## Round 2 by reviewer - Step 6
+
+- Recorded: 2026-12-08T19:25:44+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 6
+- Outcome: answer
+
+### Assessed index identity for step 6 changelog-management (exchange 1) (round 2)
+
+Baseline index tree: 9c716bc91b29fa9f55cd821fb009f660bdfd438a
+
+Assessed index tree: eacfc1979fe44252ea43c8bb0508bbf76adbd515
+
+### Implementation check for step 6 changelog-management (exchange 1) (round 2)
+
+Result:
+
+No. All four round 1 findings have corresponding staged repairs and regression tests. The final section can still mix LF and CRLF after a project rule.
+
+Validation plan effects:
+
+Recorded the round 2 verdict and missing work in the step 6 rows of docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md.
+
+### Pre-repair mandatory checks and coverage for step 6 changelog-management (exchange 1) (round 2)
+
+The writer reports 101 focused tests and 9,040 whole-suite tests passing on the revised tree, with 100% measured line coverage of tools. Static inspection covered the changed functions, regression tests and the assembly of generated section bytes.
+
+### Resolved validation set and sources for step 6 changelog-management (exchange 1) (round 2)
+
+`ghog day --full=speed --whole-suite`, project source. Bound scope whole-suite, speed proof.
+
+### Resolver drift and direction for step 6 changelog-management (exchange 1) (round 2)
+
+The built-in project command completed with the current effort scope matches the request. No additive commands.
+
+### Repository state around validation for step 6 changelog-management (exchange 1) (round 2)
+
+The initial index matched request tree 9c716bc91b29fa9f55cd821fb009f660bdfd438a. Validation-state comparison reported only the attributed step 6 metadata edit and its index change. The umbrella digest matched. Assessed tree eacfc1979fe44252ea43c8bb0508bbf76adbd515.
+
+### Repair inventory for step 6 changelog-management (exchange 1) (round 2)
+
+Repairs made:
+
+- Review metadata only. The validation-plan edit was attributed before staging. No substantive or polishing implementation repairs.
+
+Paths staged:
+
+- docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+
+### Commit plan assessment for step 6 changelog-management (exchange 1) (round 2)
+
+Independent checker exit 0, state valid, ready true, 15 staged paths and no diagnostics. The ordered groups cover the pin key set, configuration selection, rendering, composition, configuration/render tests, composition tests and validation. Their conventional subjects and membership still match.
+
+### Findings and boundaries for step 6 changelog-management (exchange 1) (round 2)
+
+Unresolved findings:
+
+- Check the line endings of the final rule-transformed section against the requested `ending`. A CRLF section whose notes contain `Alpha Beta` and whose project rule replaces that text with `Alpha\nBeta` returns `Alpha\nBeta\r\n` beneath a CRLF heading. `rules.apply` expands `\n` to LF, `_check_rule` accepts the result, and `document._canonical` preserves the interior LF. Enforce Q05 before handing the composed bytes to placement. Cover this case with the offending rule and first differing line in the status 2 diagnostic, and cover a multiline replacement that already uses the set's ending.
+
+Boundary-crossing work:
+
+- None. The finding concerns the bytes returned by step 6. The writer reported a separately authorized transcript wording correction outside the staged tree.
+
+### Writer instructions for step 6 changelog-management (exchange 1) (round 2)
+
+Enforce the generated set's line-ending contract for composed output after project rules, add the CRLF regression cases, refresh the validation evidence and submit the revised staged tree.
+
+### Decision rationale for step 6 changelog-management (exchange 1) (round 2)
+
+Identity, the writer's validation evidence, reviewer attribution and commit grouping pass. The mixed-ending output leaves implementation completeness and unresolved findings below the readiness floor.
+
+### Final reviewer decision for step 6 changelog-management (exchange 1) (round 2)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-6-round-2 -->
+
+## Round 3 by requestor - Step 6
+
+- Recorded: 2026-12-08T19:38:33+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 6
+- Outcome: request
+
+### Review identity for step 6 changelog-management (round 3)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 6
+Review round: 3
+
+### Code review evidence for step 6 changelog-management (round 3)
+
+request_index_tree: 67c5d7fb2269c1db125cf76d58577a1294a4888b
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): record the cliff.toml keys accepted per git-cliff pin
+group 1 path: tools/release_workflow/git_cliff/config_keys.py
+group 1 path: tools/release_workflow/git_cliff/__init__.py
+group 2: feat(release): choose and check the changelog git-cliff configuration
+group 2 path: tools/release_workflow/changelog/cliff_config.py
+group 2 path: tools/release_workflow/changelog/cliff.toml
+group 3: feat(release): render a changelog range with git-cliff
+group 3 path: tools/release_workflow/changelog/render.py
+group 4: feat(release): compose a generated changelog section
+group 4 path: tools/release_workflow/changelog/compose.py
+group 4 path: tools/release_workflow/changelog/__init__.py
+group 5: test(release): cover the git-cliff configuration and render
+group 5 path: tests/unit/tools/release_workflow/changelog_cliff_fake.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_cliff_config/__init__.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_cliff_config/test_changelog_cliff_config_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_render/__init__.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py
+group 6: test(release): cover changelog section composition
+group 6 path: tests/unit/tools/release_workflow/test_changelog_compose/__init__.py
+group 6 path: tests/unit/tools/release_workflow/test_changelog_compose/test_changelog_compose_tdd.py
+group 7: docs(changelog-management): record step 6 validation
+group 7 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_cliff_fake.py
+staged path: tests/unit/tools/release_workflow/test_changelog_cliff_config/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_cliff_config/test_changelog_cliff_config_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_compose/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_compose/test_changelog_compose_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_render/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/cliff.toml
+staged path: tools/release_workflow/changelog/cliff_config.py
+staged path: tools/release_workflow/changelog/compose.py
+staged path: tools/release_workflow/changelog/render.py
+staged path: tools/release_workflow/git_cliff/__init__.py
+staged path: tools/release_workflow/git_cliff/config_keys.py
+```
+
+### Validation scope for step 6 changelog-management (round 3)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 6 changelog-management (round 3)
+
+Step 6 is fully implemented after the round 2 repair: every deliverable the
+plan lists for it is in the staged work, the line-ending finding is
+repaired with regression tests, and the validation plan's Step 6 section
+reads Yes again with its evidence.
+
+- Tests: `ghog day --full=speed --whole-suite`, the command
+  `pw scope day --full=speed` resolves for this effort, reports 9044 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`); its check and affected stages, run on this
+  tree by the walk just before, were reused from that walk's snapshot.
+  That earlier walk had every test passing but failed on one duration
+  outlier outside Step 6:
+  `test_codex_plugin_package_tdd.py::test_repository_package_is_valid_with_a_plain_version`
+  at 1.03 s against the 1.00 s floor. Run alone three times it took 0.01 s
+  of call time, and its files are untouched since 2026-11-10, so I read it
+  as host load and reran the walk unchanged; the rerun's slowest call is
+  0.31 s. Before both, `ghog single` on the three new folders and
+  `test_git_cliff_invocation` passed 105 tests; the three folders hold 94
+  (43, 24 and 27).
+- Static checks: ruff, pyright strict and radon (grade B or better) are
+  clean, as is the walk's `ghog check`; `markdown-check.bat` exits 0 and
+  cSpell reports nothing on the changed validation plan.
+- Completion greps: unchanged since round 2; the git-cliff arguments appear
+  only in `render.py`, and `render.py` holds no `shell=True` or `join(`.
+- Coverage: every line of `config_keys.py`, `cliff_config.py`, `render.py`
+  and `compose.py` is covered by the step's own test folders, with no pragma.
+- Architecture: unchanged; the check reuses Step 3's `line_ending` rather
+  than a new scan.
+- Performance: one more line-ending pass over the section per rule, linear
+  in its size.
+- Feature integrity: unchanged since round 2.
+- Line counts: every file stays under 550 lines (largest: the configuration
+  test file, 333); `compose.py` is 240 lines, 10 over its advisory estimate
+  of 230.
+
+### Implementation report for step 6 changelog-management (round 3)
+
+Step 6 adds the git-cliff configuration check, the render of one selector
+range into a commit list, and the composition of a generated section. No
+production module joins a command line or starts git-cliff except through
+item 3's `GitCliffInvocation`, and every test but one uses a fake starter.
+
+- `tools/release_workflow/git_cliff/config_keys.py` (new): `KeySet`
+  (`tables`, `refused`, `entries`) and `ACCEPTED_KEYS`, which maps pin
+  `2.14.2` to its key set. `[git]`: 17 accepted keys and 6 refused ones
+  (`limit_commits`, `limit_tags`, `use_branch_tags`, `include_paths`,
+  `exclude_paths`, `recurse_submodules`), each with its reason and the
+  remedy "express such a policy as commit parsers". `[changelog]`: six
+  accepted keys, `output` refused. Entry keys for the four lists;
+  `replace_command` refused wherever it appears. It imports nothing from its
+  package.
+- `tools/release_workflow/git_cliff/__init__.py`: the docstring names
+  `config_keys`.
+- `tools/release_workflow/changelog/cliff_config.py` (new):
+  - `select_and_validate(root, *, pin)`: reads the root `cliff.toml` once, or
+    the default beside the module; notices for `.cliff.toml`,
+    `.config/cliff.toml`, and the git-cliff tables of `pyproject.toml` and
+    `Cargo.toml` (`package` and `workspace` metadata), only when the whole
+    dotted path names a table; a scalar or an array there, or a manifest
+    that is not UTF-8 TOML, gives none.
+  - The check refuses, with status 2 and in document order, an unknown table
+    or top-level key, an unknown or refused key, `replace_command` (in an
+    entry, as a key or nested), an entry list that is not an array of
+    tables, an unknown entry key, a table at any depth in the value of an
+    accepted key or entry key (named by its dotted key), bytes that are not
+    UTF-8 or not TOML, and a pin without a key set, each as
+    `<file>: <subject>: refused: <why>`.
+  - `ValidatedConfig(source, content, notices)` with `sha256`;
+    `private_copy(config)` writes the bytes to a new temporary directory and
+    removes it at the end of the block, also on failure.
+- `tools/release_workflow/changelog/cliff.toml` (new): dev_workflow's file,
+  unchanged below a six-line header note, plus
+  `{ message = "^build", group = "<!-- 99 -->🔨 Build" }` after the `^test`
+  parser.
+- `tools/release_workflow/changelog/render.py` (new):
+  - `arguments(config_path, root, key)`: `-c`, `-w`, `--strip all`, the four
+    `^$` tag patterns, `--`, then `<baseline>..<target>` or the target alone,
+    as separate values.
+  - `RenderRequest(range, baseline, target, commits)`, `RenderKey(baseline,
+    target, config_sha256, pin)`, `RenderedList(key, content, commits)`,
+    the `GitCliffStarter` protocol and `changelog_starter`, which binds
+    `provision(..., caller="changelog")`.
+  - `Renderer(starter, preflight_invocation, config_path, cache, *, root,
+    config)`: a cached key returns the earlier list without provisioning;
+    otherwise the preflight's invocation runs first, then one provisioning
+    per render; each run is `Policy.ENGINE`, `cwd=root`, captured output,
+    `deadline=RENDER_SECONDS` (120). `close()` releases an unused preflight.
+  - Output: CRLF read as LF; the first non-blank line discarded when it is a
+    level-two heading; the rest trimmed of blank lines at both ends, each
+    line ending with LF; empty output is `""`. Another level-two line
+    outside fenced blocks is status 2 naming the configuration, the output
+    line and the range, while a `##` line inside a closed block is kept; an
+    output block left open is status 2 naming its line; a non-zero status, a
+    timeout and non-UTF-8 output are status 1 with the range, the
+    configuration and the decoded stderr.
+- `tools/release_workflow/changelog/compose.py` (new):
+  - `released_heading(version, date, title)`; the unreleased heading stays
+    `Classification.heading`.
+  - `compose(heading, notes, commit_list, *, version, rules, ending,
+    notes_source="version.txt")`: heading, notes in the set's ending without
+    trailing blank lines, one blank line, the list trimmed at both ends; an
+    empty part adds nothing.
+  - A level-two heading or an open fence in the notes or the list fails
+    naming its source and line (notes numbered from line 2 of their file).
+  - Labels on level-three heading lines outside fences without a
+    `(vX.Y.Z)` label, with the core version before the line ending, the
+    heading excluded.
+  - `run_order(rules)` applied one rule at a time with `rules.apply`
+    (`_run_rules`); after each, the first line must still be the heading
+    line, every line must end with the set's line ending (decision Q05, the
+    first differing line named), every fence must close and no other
+    level-two heading may appear outside fences, or the run fails with
+    status 2 naming the rule.
+  - Released sections only: the list's start is followed through each
+    rule's matches on the whole section (`_moved`): a match before it moves
+    it, a match at or after it belongs to the list, a match across it keeps
+    it when the replacement keeps the text before the start, or the list's
+    part, unchanged at its end. `commit_list_offset` (lines from the heading)
+    and `commit_list_lines` (from there to the end) give its position; a
+    rule erasing the start or leaving it inside a line fails with status 2
+    naming the rule (`_list_start`).
+- `tools/release_workflow/changelog/__init__.py`: the docstring names the
+  three modules; still no import at load time.
+- Tests: `changelog_cliff_fake.py` (`Run`, `FakeStarter`, `output`);
+  `test_changelog_cliff_config/` (43 tests), `test_changelog_render/`
+  (24 tests, `test_first_child_reads_captured_copy` and
+  `test_render_through_real_invocation` among them),
+  `test_changelog_compose/` (27 tests).
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 6
+  recorded as fully implemented with its evidence.
+
+Three choices the plan leaves open, made here:
+
+- A rule whose match erases the start of a released section's commit list
+  fails with status 2 naming the rule (round 1 left the offset at `None`).
+- The renderer's request type is `RenderRequest`; the renderer also takes
+  `root` and the `ValidatedConfig` (its name for messages, its digest for the
+  key); the render bound is 120 s, the value of item 3's comparison runs.
+- `compose` takes `notes_source`, so a first render can name a tag message.
+
+Writer notes: `.reviews/a.changelog-management.step6.journal.md` and
+`.reviews/a.changelog-management.step6.handoff.md`.
+
+### Change summary for step 6 changelog-management (round 3)
+
+Staged paths (15), unchanged since round 1, grouped in the root `a.commit`
+from least to most dependent; the round 2 repair touches `compose.py`, its
+test file and the validation plan, all inside their existing groups:
+
+1. `feat(release): record the cliff.toml keys accepted per git-cliff pin`:
+   `tools/release_workflow/git_cliff/config_keys.py`,
+   `tools/release_workflow/git_cliff/__init__.py`
+2. `feat(release): choose and check the changelog git-cliff configuration`:
+   `tools/release_workflow/changelog/cliff_config.py`,
+   `tools/release_workflow/changelog/cliff.toml`
+3. `feat(release): render a changelog range with git-cliff`:
+   `tools/release_workflow/changelog/render.py`
+4. `feat(release): compose a generated changelog section`:
+   `tools/release_workflow/changelog/compose.py`,
+   `tools/release_workflow/changelog/__init__.py`
+5. `test(release): cover the git-cliff configuration and render`:
+   `tests/unit/tools/release_workflow/changelog_cliff_fake.py`,
+   `tests/unit/tools/release_workflow/test_changelog_cliff_config/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_cliff_config/test_changelog_cliff_config_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_render/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py`
+6. `test(release): cover changelog section composition`:
+   `tests/unit/tools/release_workflow/test_changelog_compose/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_compose/test_changelog_compose_tdd.py`
+7. `docs(changelog-management): record step 6 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 2 imports group 1 and Step 3's `text`; group 3 imports Step 3's
+`headings` and `text` and item 3's `invocation` and `provisioning`, with
+`cliff_config` for annotations only; group 4 imports Step 3's modules and
+Step 5's `rules`; the test groups import their modules, so every commit
+imports cleanly. `commit-plan-check.bat --format json` reports the plan ready
+(exit 0).
+
+### Writer response for step 6 changelog-management (round 3)
+
+Writer response:
+
+The round 2 finding is accepted and repaired in the staged tree; nothing is
+disputed.
+
+- Line endings after each rule (decision Q05): `compose._check_rule` now
+  runs Step 3's `line_ending` over the section with the heading's ending as
+  the expected one, right after the heading check and before the fence
+  check. A rule that writes an LF line in a CRLF set, or a CRLF line in an
+  LF set, fails with status 2 naming the rule and the first differing line
+  of the section, so no mixed bytes reach placement. Your CRLF case now
+  reads: `rule 1 of .changelog-fixes.toml writes a line ending other than
+  the set's in the section '## [v0.15.0] - 2026-12-08 - T'; section:2: ends
+  with LF, but the set uses CRLF, ...; make the replacement reuse the line
+  ending its pattern matched, such as \1 for a captured (\r?\n)`. A last
+  line left without a terminator stays allowed, as `_canonical` adds the
+  set's ending there.
+- The built-in rules need no exemption: none matches or writes a line
+  ending.
+- Tests in `test_changelog_compose_tdd.py`: the CRLF set with
+  `Alpha Beta` replaced by `Alpha\nBeta`, and an LF set where a captured
+  lone carriage return followed by `\n` writes a CRLF line, both failing
+  with status 2 at line 2 naming rule 1; and a multiline replacement
+  reusing the matched ending (`Alpha\1Beta\1` for `Alpha Beta(\r?\n)`)
+  passing in both sets, with the released position still (5, 5).
+
+The validation plan's Step 6 reads Yes again, the missing-work entry
+removed and the composition description, coverage list, test counts and line
+counts updated (`compose.py` now 240 lines, 10 over its advisory estimate).
+
+### Reviewer focus for step 6 changelog-management (round 3)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-6-round-3 -->
+
+## Round 3 by reviewer - Step 6
+
+- Recorded: 2026-12-08T19:40:41+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 6
+- Outcome: answer
+
+### Assessed index identity for step 6 changelog-management (exchange 1) (round 3)
+
+Baseline index tree: 67c5d7fb2269c1db125cf76d58577a1294a4888b
+
+Assessed index tree: 67c5d7fb2269c1db125cf76d58577a1294a4888b
+
+### Implementation check for step 6 changelog-management (exchange 1) (round 3)
+
+Result:
+
+Yes. The composer checks the entire section against the heading's line ending after each rule. The new tests assert the rule name, line 2 and status 2 in both mismatch directions. Valid LF and CRLF replacements preserve the rendered bytes and the released list position (5, 5). The four round 1 repairs remain present.
+
+Validation plan effects:
+
+The writer updated the step 6 verdict, coverage inventory and validation results. No reviewer edit was necessary.
+
+### Pre-repair mandatory checks and coverage for step 6 changelog-management (exchange 1) (round 3)
+
+The writer reports 105 focused tests and a successful 9,044-test whole-suite speed walk with 100% measured line coverage of tools. An earlier run flagged an unrelated 1.03-second outlier. The rerun on identical code passed, with its slowest call at 0.31 seconds. The reviewer assessed the staged delta and tests statically.
+
+### Resolved validation set and sources for step 6 changelog-management (exchange 1) (round 3)
+
+`ghog day --full=speed --whole-suite`, project source. Bound scope whole-suite, speed proof.
+
+### Resolver drift and direction for step 6 changelog-management (exchange 1) (round 3)
+
+The project default completed with the current effort scope matches the request. No additive commands.
+
+### Repository state around validation for step 6 changelog-management (exchange 1) (round 3)
+
+The request, baseline and assessed index trees all match 67c5d7fb2269c1db125cf76d58577a1294a4888b. Validation-state comparison was acceptable with empty change lists. The umbrella digest matched.
+
+### Repair inventory for step 6 changelog-management (exchange 1) (round 3)
+
+Repairs made: None.
+
+Paths staged: None.
+
+### Commit plan assessment for step 6 changelog-management (exchange 1) (round 3)
+
+Independent checker exit 0, state valid, ready true, 15 staged paths and no diagnostics. Seven groups cover the pin key set, configuration selection, rendering, composition, configuration/render tests, composition tests and validation, in dependency order. Subjects and membership remain accurate.
+
+### Findings and boundaries for step 6 changelog-management (exchange 1) (round 3)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 6 changelog-management (exchange 1) (round 3)
+
+Present the advisory commit-ready result at the human convergence gate.
+
+### Decision rationale for step 6 changelog-management (exchange 1) (round 3)
+
+All six readiness checks pass. The staged code implements the step and covers all five findings across the prior rounds. The human retains the commit decision.
+
+### Final reviewer decision for step 6 changelog-management (exchange 1) (round 3)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-6-round-3 -->
+
+## Round 3 by human - Step 6 - human-confirmation
+
+- Recorded: 2026-12-08T19:49:52+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 6
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-3 -->
