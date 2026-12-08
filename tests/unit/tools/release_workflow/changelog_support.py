@@ -20,6 +20,12 @@ Step 5 adds what the Perl differential corpus and its replay test share:
 recorded Perl results stand for, and `source_digest`, the SHA-256 of a
 source read with CRLF as LF, so a clean LF checkout and a clean CRLF
 checkout give the same digest.
+
+Step 7 adds the placement inputs: `changelog_settings` declares
+generated-mode archives and `recent-from`, `parsed` parses a file written
+with `encoded`, `released_sections` writes the sections of several versions
+newest first, and `release_history` observes one eligible `v<version>` tag
+per commit through the repository simulation.
 """
 
 from __future__ import annotations
@@ -29,12 +35,23 @@ import sys
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
-from tools.release_workflow.changelog.settings import ArchiveRange
+from tests.unit.tools.release_workflow.changelog_history_support import Tag, repository
+from tools.release_workflow.changelog.document import parse_generated_file
+from tools.release_workflow.changelog.settings import (
+    ArchiveRange,
+    ChangelogSettings,
+    Mode,
+)
 from tools.release_workflow.changelog.text import LineEnding
 from tools.release_workflow.sources.model import VersionToken
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Sequence
+    from pathlib import Path
+
+    from tests.unit.tools.release_workflow.git_test_support import GitSandbox
+    from tools.release_workflow.changelog.document import ParsedFile
+    from tools.release_workflow.tags import ReleaseHistoryResult
 
 HEADER = (
     "# LLM-Shared workflow tools\n"
@@ -105,6 +122,30 @@ def archive_text(archive: ArchiveRange, sections: Sequence[str]) -> str:
 def source_digest(content: bytes) -> str:
     """Return the SHA-256 of a source file's bytes read with CRLF as LF."""
     return hashlib.sha256(content.replace(b"\r\n", b"\n")).hexdigest()
+
+
+def changelog_settings(*ranges: tuple[str, str], recent_from: str | None = None) -> ChangelogSettings:
+    """Declare generated-mode settings: the archives of the ranges, sorted as the loader sorts them, and `recent-from`."""
+    recent = None if recent_from is None else VersionToken.parse(recent_from)
+    archives = sorted((archive_range(first, last) for first, last in ranges), key=lambda archive: archive.first.key)
+    return ChangelogSettings(Mode.GENERATED, recent, tuple(archives))
+
+
+def parsed(path: str, text: str, ending: LineEnding = LineEnding.LF) -> ParsedFile:
+    """Parse LF text, encoded with the line ending, as a generated root or archive."""
+    return parse_generated_file(path, encoded(text, ending))
+
+
+def released_sections(versions: Sequence[str]) -> list[str]:
+    """Write the released sections of the versions, newest first as a generated file holds them."""
+    return [released(version) for version in sorted(versions, key=lambda version: VersionToken.parse(version).key, reverse=True)]
+
+
+def release_history(sandbox: GitSandbox, cwd: Path, versions: Sequence[str]) -> ReleaseHistoryResult:
+    """Observe a history with one eligible `v<version>` tag per commit, in the order given, HEAD one commit later."""
+    declared = [Tag(f"v{version}", f"c{number}") for number, version in enumerate(versions, 1)]
+    history, _ = repository(sandbox, cwd, len(versions) + 1, declared).observe(VersionToken.parse("99.0.0"))
+    return history
 
 
 # eof
