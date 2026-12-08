@@ -10,7 +10,11 @@ sections with the release history, the duplicate check and the safeguard
 against a released-form target heading (`classification`). Step 5 adds the
 fix rules run on bytes without Perl, with their built-ins and dry run
 (`rules`), and the conversion of a legacy `.changelog.fixes` with the
-transition reader of a release (`legacy_rules`). The package imports nothing
+transition reader of a release (`legacy_rules`). Step 6 adds the git-cliff
+configuration chosen, checked against closed keys and copied privately
+(`cliff_config`, with the default `cliff.toml`), the render of one range
+into a commit list (`render`) and the composition of a generated section
+(`compose`). The package imports nothing
 at load time, so configuration loading pays for it only when a changelog
 value or archive is declared.
 """
