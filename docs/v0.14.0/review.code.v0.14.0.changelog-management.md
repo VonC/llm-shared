@@ -5954,3 +5954,1166 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-3 -->
+
+## Round 1 by requestor - Step 7
+
+- Recorded: 2026-12-08T20:46:30+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 7
+- Outcome: request
+
+### Review identity for step 7 changelog-management (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 7
+Review round: 1
+
+### Code review evidence for step 7 changelog-management (round 1)
+
+request_index_tree: c25ba164733b7b7813c5df8260bed670c048232d
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: test(release): declare several status records for one path
+group 1 path: tests/unit/tools/release_workflow/repository_simulation.py
+group 2: feat(release): record changelog provenance and archive ownership
+group 2 path: tools/release_workflow/changelog/provenance.py
+group 3: test(release): cover the provenance record and archive ownership
+group 3 path: tests/unit/tools/release_workflow/test_changelog_provenance/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_provenance/test_changelog_provenance_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_provenance/test_changelog_ownership_tdd.py
+group 4: feat(release): place changelog sections and check the assembled set
+group 4 path: tools/release_workflow/changelog/placement.py
+group 5: test(release): cover placement, repartition and the assembled set
+group 5 path: tests/unit/tools/release_workflow/changelog_support.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_placement/__init__.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_placement/test_changelog_placement_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_placement/test_changelog_assembled_tdd.py
+group 6: docs(changelog-management): record step 7 validation
+group 6 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_support.py
+staged path: tests/unit/tools/release_workflow/repository_simulation.py
+staged path: tests/unit/tools/release_workflow/test_changelog_placement/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_placement/test_changelog_assembled_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_placement/test_changelog_placement_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_provenance/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_provenance/test_changelog_ownership_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_provenance/test_changelog_provenance_tdd.py
+staged path: tools/release_workflow/changelog/placement.py
+staged path: tools/release_workflow/changelog/provenance.py
+```
+
+### Validation scope for step 7 changelog-management (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 7 changelog-management (round 1)
+
+Step 7 is fully implemented: every deliverable the plan lists for it is in the
+staged work, and the validation plan's Step 7 section records it with its
+evidence.
+
+- Tests: `ghog day --full=speed --whole-suite`, the command
+  `pw scope day --full=speed` resolves for this effort, reports 9132 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`, check and affected reused from the walk just
+  before) on the staged tree; the slowest call is 0.31 s, outside this
+  step. Before it, `ghog single` on the two new folders and `test_git`
+  passed, and `ghog day --whole-suite` reported `exit=0`, run again after
+  the implementation check's linear-time edits, also `exit=0`.
+- Plan-named tests: `test_ignored_recreation_is_kept` declares the `D` and
+  `!!` records of an archive removed from the index and recreated with the
+  recorded bytes, with `status.showuntrackedfiles=no` configured, and sees a
+  status 2 stop naming it untracked and ignored, its bytes kept;
+  `test_ignored_parent_directory_is_kept` does the same under an ignored
+  `docs/`, once with the file's own record and once with the `docs/`
+  directory record.
+- Static checks: ruff, pyright strict and radon (grade B or better, after
+  splitting five functions of `placement.py`) are clean, as is the walk's
+  `ghog check`; `markdown-check` and cSpell report nothing on the changed
+  validation plan.
+- Completion grep: `rg -n 'rglob|os\.walk|glob\(' tools/release_workflow/changelog`
+  matches only the `docs/` listing in `provenance.py`.
+- Coverage: every line of `placement.py` and `provenance.py` is covered by
+  the step's own test folders, with no pragma.
+- Architecture: `placement.py` reads no file and writes nothing;
+  `provenance.py` reads the `docs/` listing and the candidates only, and
+  asks Git through the `StatusReader` port; neither imports the other, an
+  adapter or a process module.
+- Performance: one record parse, one listing, one read per candidate and at
+  most one status call; one destination scan of the declared ranges per
+  section and one sort per file; the checks parse each file once and group
+  sections in one dictionary pass. The implementation check replaced a
+  quadratic repeat count in `read_record` with one `Counter` pass and turned
+  the remaining membership tests into set lookups. Nothing is O(n^2).
+- Feature integrity: no existing production module changes; the repository
+  simulation keeps its one-record declarations, and the release-workflow
+  suite (3286 tests) passes.
+- Line counts: `placement.py` 486 and `provenance.py` 447, above their
+  advisory estimates (360 and 300) and below the 550-line safe line; every
+  test file stays at or below its estimate.
+
+### Implementation report for step 7 changelog-management (round 1)
+
+Step 7 adds placement and provenance: where each section goes, when a run
+needs confirmation, the checks on the assembled set, the provenance record,
+and the ownership of obsolete archives. `placement.py` reads no file and
+writes nothing; `provenance.py` reads only the `docs/` listing and the
+candidate files and reaches Git only through a `StatusReader` port. No
+command reaches either module yet.
+
+- `tools/release_workflow/changelog/provenance.py` (new):
+  - `RECORD` is `docs/CHANGELOG.provenance.json`, `SCHEMA` is 1.
+    `ArchiveEntry(file, sha256)`, `SectionBaseline(version, section_sha256,
+    commit_list_offset, commit_list_lines, commit_list_sha256)` and
+    `ProvenanceRecord(archives, sections)` with the `archive(file)` and
+    `baseline(version)` lookups.
+  - `encode(record)` writes schema 1 with LF lines, one entry per line,
+    archives sorted by path and sections by numeric version.
+  - `read_record(content)`: `None` reads as an empty record. It refuses with
+    status 2, naming the record, the entry and how to recover, bytes that are
+    not UTF-8 (with the byte) or not JSON, a key repeated in one object,
+    another schema (a boolean or a string `"1"` included), a missing or extra
+    key, a value of another type (a boolean is not a line count), a path
+    outside `docs/CHANGELOG.vX.Y.Z-vX.Y.Z.md`, a version that is not a plain
+    `X.Y.Z` or too long to read, and one path or version listed twice. No
+    message shows a digest.
+  - `normalized_sha256(content)` hashes with CRLF read as LF.
+    `section_digest(span)` hashes the section's LF lines as `arrange` writes
+    it: trailing blank lines dropped, last line ended. `baseline_of(version,
+    section)` takes Step 6's `ComposedSection`, computes those lines, clamps
+    the list's offset and count to them, and hashes the list; a section
+    without a list position raises `ValueError`.
+  - `list_candidates(root, declared)` lists `docs/CHANGELOG.v*-v*.md` once and
+    keeps the files that match the naming rule and are not declared.
+    `classify_candidates(root, record, git, *, declared)` reads their states
+    with one `path_status` call (none without a candidate) and returns one
+    `Candidate(file, content, ownership, detail)` each: `SOURCE` (listed,
+    tracked, no staged and no unstaged change, normalized bytes matching),
+    `LOCAL_CHANGES` (untracked, ignored or not, or staged, unstaged or both,
+    read before the bytes), `CHANGED_BY_COMMIT` (tracked and clean, bytes
+    differing by more than line endings) or `UNOWNED` (not listed).
+  - `check_candidates(candidates)` raises one status 2 failure listing every
+    listed archive with local changes or changed by a commit, with the way
+    out for each. `unowned_notices(files, placed, releases)` returns one
+    notice per unowned file, kept, and fails instead, naming file and line,
+    when one of its released sections is also placed or it holds the only
+    copy of an eligible release.
+- `tools/release_workflow/changelog/placement.py` (new):
+  - `ROOT` is `CHANGELOG.md`. `destination(key, settings)` returns the
+    archive whose inclusive range holds the version, else the root when the
+    version is at least `recent-from` or no archive is declared; a version
+    in a gap raises status 2. `check_gaps(history, settings)` stops on the
+    oldest eligible release in a gap, naming its tag, the archive section
+    below (with its `to`), the archive section or `[changelog] recent-from`
+    above, and the remedy.
+  - `NewSection(key, content, kind, origin)` is a section the run writes;
+    `origin` is the file a revision was read from. `place(sections,
+    settings, owned_sources)` groups sections naming a version by file (a
+    curated section naming no version takes no part), refuses an unreleased
+    section read from an archive, and returns `Placement(files, links,
+    created, deleted, kept, notices)`: files in root then range order, the
+    unreleased section first and released ones newest first; the links
+    newest first; the planned files that do not exist yet; the owned sources
+    neither root nor declared; the existing files of empty declared ranges,
+    kept; one notice per empty range. `Placement.moves` lists each section
+    placed in another file than its source or origin.
+  - `is_repartition(current, planned)` is true for a move, a deletion, or a
+    link that goes or appears to a file the run does not create.
+    `preview_lines(current, planned)` writes `create`, `replace` and
+    `delete` rows between `preview: confirmation needed` and
+    `end of preview`, the path column four spaces wider than the longest
+    path.
+  - `assemble(placement, before, *, header, ending)` builds each planned
+    file with Step 3's `root_preamble`, `archive_preamble` and `arrange`, and
+    keeps each kept file's bytes.
+  - `check_assembled(before, after, *, created, revised, context)` parses
+    both sets (the root first, its line ending required of every archive)
+    and lists, in one status 2 failure: a released section repeated, outside
+    its destination, new but not created, changed but not revised, or
+    missing; an unreleased section the run does not replace that is missing
+    or changed; released sections not newest first; an unreleased section
+    anywhere but first in the root; a file neither the root nor declared.
+    Then Step 4's `check_agreement` runs on the result, then the root's
+    preamble is compared with the header and the links of the archives that
+    hold sections, and each written archive goes through
+    `check_archive_preamble`. It returns `AssembledChanges(created, revised,
+    moved)`.
+- `tests/unit/tools/release_workflow/repository_simulation.py`:
+  `history.status(path, code, *more)` keeps every record a path prints, in
+  Git's order, so a test declares the `D` record then `!!` of a file removed
+  from the index; `porcelain` writes them all, through `_covers`.
+- `tests/unit/tools/release_workflow/changelog_support.py`:
+  `changelog_settings`, `parsed`, `released_sections` and `release_history`.
+- Tests: `test_changelog_provenance/` (51 tests:
+  `test_ignored_recreation_is_kept` and `test_ignored_parent_directory_is_kept`
+  among them), `test_changelog_placement/` (37 tests).
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 7
+  recorded as fully implemented with its evidence.
+
+Choices the plan leaves open, made here:
+
+- Three signatures differ from the plan's sketch. `check_assembled` takes an
+  `Assembly(settings, header, history, target, at_release)` context, since
+  its history and preamble checks need them, and returns the created,
+  revised and moved sections the plan says are listed apart, instead of
+  `None`. `preview_lines` takes the root's current links beside the
+  placement, which the link block row needs. `classify_candidates` takes the
+  declared archive files, which are never candidates.
+- An empty declared range is judged from the placed sections. Placement runs
+  after the source agreement check, so a released section there always has a
+  release; a file at an empty range holding an untagged section is placed in
+  its own range and then fails the agreement check on the result, as the
+  design's "checked like any other" requires.
+- The section digest hashes the span without its trailing blank lines,
+  so a byte-preserving move that drops or adds the separator keeps it, and
+  matches the design's rule that a present span equals generated content
+  without its trailing blank lines.
+- `check_gaps` reports the oldest release in a gap, the first in version
+  order.
+
+Writer notes: `.reviews/a.changelog-management.step7.journal.md` and
+`.reviews/a.changelog-management.step7.handoff.md`.
+
+### Change summary for step 7 changelog-management (round 1)
+
+Staged paths (11), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `test(release): declare several status records for one path`:
+   `tests/unit/tools/release_workflow/repository_simulation.py`
+2. `feat(release): record changelog provenance and archive ownership`:
+   `tools/release_workflow/changelog/provenance.py`
+3. `test(release): cover the provenance record and archive ownership`:
+   `tests/unit/tools/release_workflow/test_changelog_provenance/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_provenance/test_changelog_provenance_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_provenance/test_changelog_ownership_tdd.py`
+4. `feat(release): place changelog sections and check the assembled set`:
+   `tools/release_workflow/changelog/placement.py`
+5. `test(release): cover placement, repartition and the assembled set`:
+   `tests/unit/tools/release_workflow/changelog_support.py`,
+   `tests/unit/tools/release_workflow/test_changelog_placement/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_placement/test_changelog_placement_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_placement/test_changelog_assembled_tdd.py`
+6. `docs(changelog-management): record step 7 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 2 imports Step 3's `headings` and `text` and `VersionToken`, with
+`compose`, `document` and `git` types for annotations only; group 3 imports
+group 2, the existing builders and group 1's declarations; group 4 imports
+Step 3's `document`, `headings` and `text` and Step 4's `classification`;
+group 5 imports group 4 and adds the builders it uses. Every commit imports
+cleanly. `commit-plan-check.bat --format json` reports the plan ready
+(exit 0).
+
+### Writer response for step 7 changelog-management (round 1)
+
+Writer response:
+
+First round of this exchange: no earlier feedback to accept or dispute.
+
+### Reviewer focus for step 7 changelog-management (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-7-round-1 -->
+
+## Round 1 by reviewer - Step 7
+
+- Recorded: 2026-12-08T20:49:30+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 7
+- Outcome: answer
+
+### Assessed index identity for step 7 changelog-management (exchange 1) (round 1)
+
+Baseline index tree: c25ba164733b7b7813c5df8260bed670c048232d
+
+Assessed index tree: 1eb5999a9b2551093d5b6ea3e8fa420bfafbaf34
+
+### Implementation check for step 7 changelog-management (exchange 1) (round 1)
+
+Result:
+
+No. The staged code covers release destinations and gaps, ownership classification and assembly checks. The revision baseline and two ordinary placement cases fail their documented contracts.
+
+Validation plan effects:
+
+Recorded the verdict and three missing-work entries under step 7 in docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md.
+
+### Pre-repair mandatory checks and coverage for step 7 changelog-management (exchange 1) (round 1)
+
+The writer reports 9,132 passing tests, 100% measured line coverage of tools and a green speed walk. Reviewer static assessment included the two required ignored-recreation tests, archive classification, the generated span assembler and the tests of provenance, completeness and previews.
+
+### Resolved validation set and sources for step 7 changelog-management (exchange 1) (round 1)
+
+`ghog day --full=speed --whole-suite`, project source. Bound scope whole-suite, speed proof.
+
+### Resolver drift and direction for step 7 changelog-management (exchange 1) (round 1)
+
+The built-in project command completed with the current effort scope matches the request. No additive commands.
+
+### Repository state around validation for step 7 changelog-management (exchange 1) (round 1)
+
+The initial index matched request tree c25ba164733b7b7813c5df8260bed670c048232d. The evidence comparison reported only the attributed step 7 metadata edit and its index change. The umbrella digest matched. Assessed tree 1eb5999a9b2551093d5b6ea3e8fa420bfafbaf34.
+
+### Repair inventory for step 7 changelog-management (exchange 1) (round 1)
+
+Repairs made:
+
+- Review metadata only. The validation-plan edit was attributed before staging. No substantive or polishing implementation repairs.
+
+Paths staged:
+
+- docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+
+### Commit plan assessment for step 7 changelog-management (exchange 1) (round 1)
+
+Independent checker exit 0, state valid, ready true, 11 staged paths, no diagnostics. Ordered subjects:
+
+- test(release): declare several status records for one path
+- feat(release): record changelog provenance and archive ownership
+- test(release): cover the provenance record and archive ownership
+- feat(release): place changelog sections and check the assembled set
+- test(release): cover placement, repartition and the assembled set
+- docs(changelog-management): record step 7 validation
+
+Membership and dependency order remain accurate.
+
+### Findings and boundaries for step 7 changelog-management (exchange 1) (round 1)
+
+Unresolved findings:
+
+- Hash the exact released section span as written, normalizing only CRLF to LF. `_section_lines` currently removes trailing blank and space-only lines and supplies a missing final newline. Distinct editorial edits therefore share `section_sha256`, making the later revision check treat changed text as unchanged. Bind the baseline to the final assembled span, including its separator, while keeping the commit-list digest limited to its recorded range. Test a trailing-line edit, final-newline removal, LF/CRLF equivalence and a byte-preserving move.
+- Allow the ordinary target rebuild to discard an older engine-owned unreleased version. `_unreleased_problems` currently requires that old span to survive unless its key appears in `created`. Replacing an old snapshot with a different target therefore fails assembly even when every released span is intact. Check the planned target transition explicitly and cover the old snapshot being dropped and the new target appearing first in the root. Keep the existing guard for an unexpectedly lost current target.
+- Report actual link changes in the repartition preview independently of the creation-only exemption. `_link_change` suppresses links to newly created archives even when existing sections are moving. Moving releases from the root to a new archive therefore reports only the root's lost sections and omits its link change. A move from an existing archive to a newly declared archive can omit the root row altogether when its prior links remain. Test the displayed changes for a move and retain the confirmation exemption for a creation-only first render.
+
+Boundary-crossing work:
+
+- None. Each finding concerns the contracts of the staged step 7 modules.
+
+### Writer instructions for step 7 changelog-management (exchange 1) (round 1)
+
+Correct the three findings, cover the specified cases, refresh the step 7 evidence and submit the revised staged tree.
+
+### Decision rationale for step 7 changelog-management (exchange 1) (round 1)
+
+Identity, the writer's validation evidence, reviewer attribution and commit grouping pass. The three unresolved behaviors block implementation completeness and readiness.
+
+### Final reviewer decision for step 7 changelog-management (exchange 1) (round 1)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-7-round-1 -->
+
+## Round 2 by requestor - Step 7
+
+- Recorded: 2026-12-08T21:15:13+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 7
+- Outcome: request
+
+### Review identity for step 7 changelog-management (round 2)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 7
+Review round: 2
+
+### Code review evidence for step 7 changelog-management (round 2)
+
+request_index_tree: 4baf5e49e133d172b4156221fb7a2fbe6e4416c2
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: test(release): declare several status records for one path
+group 1 path: tests/unit/tools/release_workflow/repository_simulation.py
+group 2: feat(release): record changelog provenance and archive ownership
+group 2 path: tools/release_workflow/changelog/provenance.py
+group 3: test(release): cover the provenance record and archive ownership
+group 3 path: tests/unit/tools/release_workflow/test_changelog_provenance/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_provenance/test_changelog_provenance_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_provenance/test_changelog_ownership_tdd.py
+group 4: feat(release): place changelog sections and check the assembled set
+group 4 path: tools/release_workflow/changelog/placement.py
+group 5: test(release): cover placement, repartition and the assembled set
+group 5 path: tests/unit/tools/release_workflow/changelog_support.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_placement/__init__.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_placement/test_changelog_placement_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_placement/test_changelog_assembled_tdd.py
+group 6: docs(changelog-management): record step 7 validation
+group 6 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_support.py
+staged path: tests/unit/tools/release_workflow/repository_simulation.py
+staged path: tests/unit/tools/release_workflow/test_changelog_placement/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_placement/test_changelog_assembled_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_placement/test_changelog_placement_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_provenance/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_provenance/test_changelog_ownership_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_provenance/test_changelog_provenance_tdd.py
+staged path: tools/release_workflow/changelog/placement.py
+staged path: tools/release_workflow/changelog/provenance.py
+```
+
+### Validation scope for step 7 changelog-management (round 2)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 7 changelog-management (round 2)
+
+Step 7 is fully implemented: the three round 1 findings are repaired with
+their tests, and the validation plan's Step 7 section reads Yes again with
+updated evidence.
+
+- Tests: `ghog day --full=speed --whole-suite --force`, the command
+  `pw scope day --full=speed` resolves for this effort, forced so nothing is
+  reused from a walk that started before the last test edit, reports 9149
+  tests passing (17 more than round 1), coverage 100 over `tools`, no
+  duration outlier and no exclusion (`exit=0`, `proof=speed`,
+  `reused=none`) on the staged tree; the slowest call is 0.31 s, outside
+  this step.
+- Focused: the two step folders pass 105 tests (56 provenance, 49
+  placement) with every line of `placement.py` and `provenance.py` covered,
+  no pragma.
+- Static checks: ruff, pyright strict and radon (grade B or better; the new
+  `_target_problem` keeps `_unreleased_problems` there) are clean;
+  `markdown-check` and cSpell report nothing on the changed validation plan.
+- Completion grep: `rg -n 'rglob|os\.walk|glob\(' tools/release_workflow/changelog`
+  still matches only the `docs/` listing in `provenance.py`.
+- Architecture: `provenance.py` now imports Step 3's
+  `document.same_as_generated` at run time, a domain module; neither new
+  module imports the other, an adapter or a process module.
+- Commit order: the byte-preserving move test lives in the assembled-set
+  tests, so the provenance test commit imports only modules and builders
+  that exist at its position; `commit-plan-check.bat --format json` reports
+  the plan ready.
+- Performance: the digest is one hash over the span; the transition check
+  is one grouping of unreleased sections and one pass for the target; the
+  link comparison is two sets. Nothing is O(n^2).
+- Line counts: `placement.py` 514 and `provenance.py` 449, above their
+  advisory estimates (360 and 300) and below the 550-line safe line;
+  `test_changelog_placement_tdd.py` 287 and `test_changelog_provenance_tdd.py`
+  234 pass their advisory estimates (280 and 220), also below the safe line.
+
+### Implementation report for step 7 changelog-management (round 2)
+
+Step 7 adds placement and provenance: where each section goes, when a run
+needs confirmation, the checks on the assembled set, the provenance record,
+and the ownership of obsolete archives. `placement.py` reads no file and
+writes nothing; `provenance.py` reads only the `docs/` listing and the
+candidate files and reaches Git only through a `StatusReader` port. No
+command reaches either module yet.
+
+- `tools/release_workflow/changelog/provenance.py` (new):
+  - `RECORD` is `docs/CHANGELOG.provenance.json`, `SCHEMA` is 1.
+    `ArchiveEntry(file, sha256)`, `SectionBaseline(version, section_sha256,
+    commit_list_offset, commit_list_lines, commit_list_sha256)` and
+    `ProvenanceRecord(archives, sections)` with the `archive(file)` and
+    `baseline(version)` lookups.
+  - `encode(record)` writes schema 1 with LF lines, one entry per line,
+    archives sorted by path and sections by numeric version.
+  - `read_record(content)`: `None` reads as an empty record. It refuses with
+    status 2, naming the record, the entry and how to recover, bytes that are
+    not UTF-8 (with the byte) or not JSON, a key repeated in one object,
+    another schema (a boolean or a string `"1"` included), a missing or extra
+    key, a value of another type (a boolean is not a line count), a path
+    outside `docs/CHANGELOG.vX.Y.Z-vX.Y.Z.md`, a version that is not a plain
+    `X.Y.Z` or too long to read, and one path or version listed twice. No
+    message shows a digest.
+  - `normalized_sha256(content)` hashes with CRLF read as LF and nothing
+    else changed: it is the section digest, over the exact span.
+    `baseline_of(version, section, span)` takes Step 6's `ComposedSection`
+    and the span `arrange` wrote for it, separator included; it raises
+    `ValueError` for a section without a list position or a span that is not
+    that section (compared without trailing blank lines). It records the
+    span's digest, then the list's offset and count clamped to the span's
+    lines before its separator, and the list's digest over those lines.
+  - `list_candidates(root, declared)` lists `docs/CHANGELOG.v*-v*.md` once and
+    keeps the files that match the naming rule and are not declared.
+    `classify_candidates(root, record, git, *, declared)` reads their states
+    with one `path_status` call (none without a candidate) and returns one
+    `Candidate(file, content, ownership, detail)` each: `SOURCE` (listed,
+    tracked, no staged and no unstaged change, normalized bytes matching),
+    `LOCAL_CHANGES` (untracked, ignored or not, or staged, unstaged or both,
+    read before the bytes), `CHANGED_BY_COMMIT` (tracked and clean, bytes
+    differing by more than line endings) or `UNOWNED` (not listed).
+  - `check_candidates(candidates)` raises one status 2 failure listing every
+    listed archive with local changes or changed by a commit, with the way
+    out for each. `unowned_notices(files, placed, releases)` returns one
+    notice per unowned file, kept, and fails instead, naming file and line,
+    when one of its released sections is also placed or it holds the only
+    copy of an eligible release.
+- `tools/release_workflow/changelog/placement.py` (new):
+  - `ROOT` is `CHANGELOG.md`. `destination(key, settings)` returns the
+    archive whose inclusive range holds the version, else the root when the
+    version is at least `recent-from` or no archive is declared; a version
+    in a gap raises status 2. `check_gaps(history, settings)` stops on the
+    oldest eligible release in a gap, naming its tag, the archive section
+    below (with its `to`), the archive section or `[changelog] recent-from`
+    above, and the remedy.
+  - `NewSection(key, content, kind, origin)` is a section the run writes;
+    `origin` is the file a revision was read from. `place(sections,
+    settings, owned_sources)` groups sections naming a version by file (a
+    curated section naming no version takes no part), refuses an unreleased
+    section read from an archive, and returns `Placement(files, links,
+    created, deleted, kept, notices)`: files in root then range order, the
+    unreleased section first and released ones newest first; the links
+    newest first; the planned files that do not exist yet; the owned sources
+    neither root nor declared; the existing files of empty declared ranges,
+    kept; one notice per empty range. `Placement.moves` lists each section
+    placed in another file than its source or origin.
+  - `is_repartition(current, planned)` is true for a move, a deletion, or a
+    link that goes or appears to a file the run does not create.
+    `preview_lines(current, planned)` writes `create`, `replace` and
+    `delete` rows between `preview: confirmation needed` and
+    `end of preview`, the path column four spaces wider than the longest
+    path. The root's row reports every change of the link block, a link to
+    a created archive included; only `is_repartition` exempts those links.
+  - `assemble(placement, before, *, header, ending)` builds each planned
+    file with Step 3's `root_preamble`, `archive_preamble` and `arrange`, and
+    keeps each kept file's bytes.
+  - `check_assembled(before, after, *, created, revised, context)` parses
+    both sets (the root first, its line ending required of every archive)
+    and lists, in one status 2 failure: a released section repeated, outside
+    its destination, new but not created, changed but not revised, or
+    missing; an unreleased section other than the target's left in the set;
+    the target's unreleased section missing or changed when the run does not
+    rebuild it, or present though neither a source nor created; a rebuilt
+    target missing; released sections not newest first; an unreleased section
+    anywhere but first in the root; a file neither the root nor declared.
+    Then Step 4's `check_agreement` runs on the result, then the root's
+    preamble is compared with the header and the links of the archives that
+    hold sections, and each written archive goes through
+    `check_archive_preamble`. It returns `AssembledChanges(created, revised,
+    moved)`.
+- `tests/unit/tools/release_workflow/repository_simulation.py`:
+  `history.status(path, code, *more)` keeps every record a path prints, in
+  Git's order, so a test declares the `D` record then `!!` of a file removed
+  from the index; `porcelain` writes them all, through `_covers`.
+- `tests/unit/tools/release_workflow/changelog_support.py`:
+  `changelog_settings`, `parsed`, `released_sections` and `release_history`.
+- Tests: `test_changelog_provenance/` (56 tests:
+  `test_ignored_recreation_is_kept` and `test_ignored_parent_directory_is_kept`
+  among them), `test_changelog_placement/` (49 tests).
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 7
+  recorded as fully implemented with its evidence.
+
+Choices the plan leaves open, made here:
+
+- Four signatures differ from the plan's sketch. `check_assembled` takes an
+  `Assembly(settings, header, history, target, at_release)` context, since
+  its history and preamble checks need them, and returns the created,
+  revised and moved sections the plan says are listed apart, instead of
+  `None`. `preview_lines` takes the root's current links beside the
+  placement, which the link block row needs. `classify_candidates` takes the
+  declared archive files, which are never candidates. `baseline_of` takes the
+  span as assembled, which the section digest covers.
+- An empty declared range is judged from the placed sections. Placement runs
+  after the source agreement check, so a released section there always has a
+  release; a file at an empty range holding an untagged section is placed in
+  its own range and then fails the agreement check on the result, as the
+  design's "checked like any other" requires.
+- `check_gaps` reports the oldest release in a gap, the first in version
+  order.
+
+Writer notes: `.reviews/a.changelog-management.step7.journal.md` and
+`.reviews/a.changelog-management.step7.handoff.md`.
+
+### Change summary for step 7 changelog-management (round 2)
+
+Staged paths (11), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `test(release): declare several status records for one path`:
+   `tests/unit/tools/release_workflow/repository_simulation.py`
+2. `feat(release): record changelog provenance and archive ownership`:
+   `tools/release_workflow/changelog/provenance.py`
+3. `test(release): cover the provenance record and archive ownership`:
+   `tests/unit/tools/release_workflow/test_changelog_provenance/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_provenance/test_changelog_provenance_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_provenance/test_changelog_ownership_tdd.py`
+4. `feat(release): place changelog sections and check the assembled set`:
+   `tools/release_workflow/changelog/placement.py`
+5. `test(release): cover placement, repartition and the assembled set`:
+   `tests/unit/tools/release_workflow/changelog_support.py`,
+   `tests/unit/tools/release_workflow/test_changelog_placement/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_placement/test_changelog_placement_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_placement/test_changelog_assembled_tdd.py`
+6. `docs(changelog-management): record step 7 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 2 imports Step 3's `document.same_as_generated`, `headings` and `text`
+and `VersionToken`, with `compose`, `document` and `git` types for
+annotations only; group 3 imports group 2, Step 6's `compose`, the builders
+that existed before this step and group 1's declarations; group 4 imports
+Step 3's `document`, `headings` and `text` and Step 4's `classification`;
+group 5 imports groups 2 and 4 and adds the builders it uses. Every commit
+imports cleanly. The groups and their membership are unchanged since round
+1; the group 2 to 5 messages now describe the repaired behavior. `commit-plan-check.bat --format json` reports the plan ready
+(exit 0).
+
+### Writer response for step 7 changelog-management (round 2)
+
+Writer response:
+
+All three round 1 findings are accepted and repaired in the staged tree; none
+is disputed.
+
+- Exact section digest: `section_digest` and the line trimming are gone. The
+  section digest is `normalized_sha256` of the exact span, CRLF read as LF
+  and nothing else changed. `baseline_of(version, section, span)` takes the
+  span `arrange` wrote, separator included, refuses one that is not the
+  composed section (compared without trailing blank lines), and records the
+  span's digest; the list's offset and count are clamped to the span's lines
+  before its separator, so the list digest stays on its recorded range.
+  Tests: a space-only trailing line, an extra blank line, a dropped
+  separator and a dropped final line ending each change the digest; LF and
+  CRLF agree; a followed and a last section give their own span digests; a
+  foreign span is refused; and a section recorded in the root, then moved by
+  `place` and `assemble` to the end of an archive, keeps its span and its
+  digest (in the assembled-set tests, so the provenance test commit needs no
+  placement module).
+- Target transition: `_unreleased_problems` now takes the target. An
+  unreleased section of another version may go, in either heading form; one
+  left in the assembled set is refused, with or without a target. For the
+  target, `_target_problem` refuses a kept target that is missing or changed,
+  one present though neither a source nor created, and a rebuilt one
+  missing after the run. Tests: an older hash-bearing snapshot replaced by
+  the rebuilt target first in the root, an older form of the target replaced,
+  a snapshot dropped with no target section, a kept target unchanged, four
+  wrong transitions and a snapshot refused without a target.
+- Preview link changes: `_link_change` compares the link sets as they are,
+  links to created archives included, and only `is_repartition` keeps the
+  creation exemption. Tests: releases leaving the root for a created archive
+  show `link block: 0 links, now 1` beside the lost sections, and an
+  unlinked obsolete archive moving to a created one shows the root row
+  `link block: 1 link, now 2`; the creation-only first render is still no
+  repartition.
+
+The validation plan's Step 7 reads Yes again, the reviewer's missing-work
+list removed, and the implementation, coverage, architecture and line-count
+entries updated; `baseline_of` joins the signatures that differ from the
+plan's sketch.
+
+One more correction: `placement.py`, `provenance.py` and the validation plan
+had CRLF line endings in the index, unlike the rest of the repository. All
+three are LF again, so the staged diff of the validation plan shows only its
+edits.
+
+### Reviewer focus for step 7 changelog-management (round 2)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-7-round-2 -->
+
+## Round 2 by reviewer - Step 7
+
+- Recorded: 2026-12-08T21:18:37+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 7
+- Outcome: answer
+
+### Assessed index identity for step 7 changelog-management (exchange 1) (round 2)
+
+Baseline index tree: 4baf5e49e133d172b4156221fb7a2fbe6e4416c2
+
+Assessed index tree: e70640650963f1cea47f6687f1a3e70c0de1cfcc
+
+### Implementation check for step 7 changelog-management (exchange 1) (round 2)
+
+Result:
+
+No. The exact-span digest, byte-preserving move, older-snapshot replacement and preview link changes have regression coverage. The rebuilt target can still have the wrong heading form or survive in both forms.
+
+Validation plan effects:
+
+Updated the Step 7 verdict and missing-work section in docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md.
+
+### Pre-repair mandatory checks and coverage for step 7 changelog-management (exchange 1) (round 2)
+
+The writer reports 9,149 passing tests and 100% measured line coverage of tools. Static review traced the assembly checks through target detection, release agreement and root ordering. The tests cover the expected transitions but omit both invalid heading combinations described below.
+
+### Resolved validation set and sources for step 7 changelog-management (exchange 1) (round 2)
+
+`ghog day --full=speed --whole-suite`, project source. Bound scope is whole-suite.
+
+### Resolver drift and direction for step 7 changelog-management (exchange 1) (round 2)
+
+The current scope command matches the request. No resolver drift.
+
+### Repository state around validation for step 7 changelog-management (exchange 1) (round 2)
+
+The initial index matched 4baf5e49e133d172b4156221fb7a2fbe6e4416c2. The evidence comparison identified only the attributed Step 7 validation-plan edit and the index change. The umbrella digest matched. Assessed tree e70640650963f1cea47f6687f1a3e70c0de1cfcc.
+
+### Repair inventory for step 7 changelog-management (exchange 1) (round 2)
+
+Repairs made:
+
+- Review metadata only. The validation-plan edit was attributed before staging. No substantive or polishing implementation repairs.
+
+Paths staged:
+
+- docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+
+### Commit plan assessment for step 7 changelog-management (exchange 1) (round 2)
+
+Independent checker exit 0. Six valid groups cover all 11 staged paths with no diagnostics. Membership, order, scope and subjects fit.
+
+- test(release): declare several status records for one path
+- feat(release): record changelog provenance and archive ownership
+- test(release): cover the provenance record and archive ownership
+- feat(release): place changelog sections and check the assembled set
+- test(release): cover placement, repartition and the assembled set
+- docs(changelog-management): record step 7 validation
+
+Refresh the final group body after rework. It still says three signature differences while the validation plan records four.
+
+### Findings and boundaries for step 7 changelog-management (exchange 1) (round 2)
+
+Unresolved findings:
+
+- `_unreleased_problems` treats any section with the target key as present. When the key is in `created`, `_target_problem` accepts that result without checking the heading kind. In an ordinary refresh, a released-only section for the untagged target passes because history exempts that target. At release, an unreleased target first in the root followed by a released copy also passes because order and history inspect the two kinds separately. Check the expected target kind and uniqueness for the operation, and cover both status 2 refusals while preserving tagged first render.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 7 changelog-management (exchange 1) (round 2)
+
+Enforce the expected target heading form and uniqueness in the assembled result. Add regression cases for the released-only untagged refresh and the release retaining both forms. Update the Step 7 evidence and final commit-plan body before resubmission.
+
+### Decision rationale for step 7 changelog-management (exchange 1) (round 2)
+
+Identity, bound validation evidence, staging attribution and commit grouping were verified. The missing target-transition guard and its absent regression cases block readiness.
+
+### Final reviewer decision for step 7 changelog-management (exchange 1) (round 2)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-7-round-2 -->
+
+## Round 3 by requestor - Step 7
+
+- Recorded: 2026-12-08T21:28:42+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 7
+- Outcome: request
+
+### Review identity for step 7 changelog-management (round 3)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 7
+Review round: 3
+
+### Code review evidence for step 7 changelog-management (round 3)
+
+request_index_tree: 0a9f28499ae12903dca815671f7143bbac3cd5e8
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: test(release): declare several status records for one path
+group 1 path: tests/unit/tools/release_workflow/repository_simulation.py
+group 2: feat(release): record changelog provenance and archive ownership
+group 2 path: tools/release_workflow/changelog/provenance.py
+group 3: test(release): cover the provenance record and archive ownership
+group 3 path: tests/unit/tools/release_workflow/test_changelog_provenance/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_provenance/test_changelog_provenance_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_provenance/test_changelog_ownership_tdd.py
+group 4: feat(release): place changelog sections and check the assembled set
+group 4 path: tools/release_workflow/changelog/placement.py
+group 5: test(release): cover placement, repartition and the assembled set
+group 5 path: tests/unit/tools/release_workflow/changelog_support.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_placement/__init__.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_placement/test_changelog_placement_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_placement/test_changelog_assembled_tdd.py
+group 6: docs(changelog-management): record step 7 validation
+group 6 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_support.py
+staged path: tests/unit/tools/release_workflow/repository_simulation.py
+staged path: tests/unit/tools/release_workflow/test_changelog_placement/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_placement/test_changelog_assembled_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_placement/test_changelog_placement_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_provenance/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_provenance/test_changelog_ownership_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_provenance/test_changelog_provenance_tdd.py
+staged path: tools/release_workflow/changelog/placement.py
+staged path: tools/release_workflow/changelog/provenance.py
+```
+
+### Validation scope for step 7 changelog-management (round 3)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 7 changelog-management (round 3)
+
+Step 7 is fully implemented: the round 2 finding is repaired with its tests,
+and the validation plan's Step 7 section reads Yes again with updated
+evidence.
+
+- Tests: `ghog day --full=speed --whole-suite --force`, the command
+  `pw scope day --full=speed` resolves for this effort, forced so the proof
+  covers this tree alone, reports 9153 tests passing (4 more than round 2),
+  coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`, `reused=none`) on the staged tree, which no
+  edit touched while it ran; the slowest call is 0.31 s, outside this step.
+- Focused: the two step folders pass 109 tests (56 provenance, 53
+  placement) with every line of `placement.py` and `provenance.py` covered,
+  no pragma.
+- Static checks: ruff, pyright strict and radon (grade B or better after
+  splitting `_kept_problem` out of `_target_problem`) are clean;
+  `markdown-check` and cSpell report nothing on the changed validation plan.
+- Completion grep: `rg -n 'rglob|os\.walk|glob\(' tools/release_workflow/changelog`
+  still matches only the `docs/` listing in `provenance.py`.
+- Architecture: the target rule reads only the parsed result and the
+  `Assembly` context already passed in; no import changes.
+- Commit plan: `commit-plan-check.bat --format json` reports the six groups
+  ready; the final group's body counts four signature differences.
+- Performance: one pass over the result's sections collects the target's,
+  and one pass over the history entries tells a tagged target. Nothing is
+  O(n^2).
+- Line counts: `placement.py` 539 and `provenance.py` 449, above their
+  advisory estimates (360 and 300) and below the 550-line safe line;
+  `test_changelog_assembled_tdd.py` 281, `test_changelog_placement_tdd.py`
+  287 and `test_changelog_provenance_tdd.py` 234 pass their advisory
+  estimates (280, 280 and 220), all below the safe line.
+
+### Implementation report for step 7 changelog-management (round 3)
+
+Step 7 adds placement and provenance: where each section goes, when a run
+needs confirmation, the checks on the assembled set, the provenance record,
+and the ownership of obsolete archives. `placement.py` reads no file and
+writes nothing; `provenance.py` reads only the `docs/` listing and the
+candidate files and reaches Git only through a `StatusReader` port. No
+command reaches either module yet.
+
+- `tools/release_workflow/changelog/provenance.py` (new):
+  - `RECORD` is `docs/CHANGELOG.provenance.json`, `SCHEMA` is 1.
+    `ArchiveEntry(file, sha256)`, `SectionBaseline(version, section_sha256,
+    commit_list_offset, commit_list_lines, commit_list_sha256)` and
+    `ProvenanceRecord(archives, sections)` with the `archive(file)` and
+    `baseline(version)` lookups.
+  - `encode(record)` writes schema 1 with LF lines, one entry per line,
+    archives sorted by path and sections by numeric version.
+  - `read_record(content)`: `None` reads as an empty record. It refuses with
+    status 2, naming the record, the entry and how to recover, bytes that are
+    not UTF-8 (with the byte) or not JSON, a key repeated in one object,
+    another schema (a boolean or a string `"1"` included), a missing or extra
+    key, a value of another type (a boolean is not a line count), a path
+    outside `docs/CHANGELOG.vX.Y.Z-vX.Y.Z.md`, a version that is not a plain
+    `X.Y.Z` or too long to read, and one path or version listed twice. No
+    message shows a digest.
+  - `normalized_sha256(content)` hashes with CRLF read as LF and nothing
+    else changed: it is the section digest, over the exact span.
+    `baseline_of(version, section, span)` takes Step 6's `ComposedSection`
+    and the span `arrange` wrote for it, separator included; it raises
+    `ValueError` for a section without a list position or a span that is not
+    that section (compared without trailing blank lines). It records the
+    span's digest, then the list's offset and count clamped to the span's
+    lines before its separator, and the list's digest over those lines.
+  - `list_candidates(root, declared)` lists `docs/CHANGELOG.v*-v*.md` once and
+    keeps the files that match the naming rule and are not declared.
+    `classify_candidates(root, record, git, *, declared)` reads their states
+    with one `path_status` call (none without a candidate) and returns one
+    `Candidate(file, content, ownership, detail)` each: `SOURCE` (listed,
+    tracked, no staged and no unstaged change, normalized bytes matching),
+    `LOCAL_CHANGES` (untracked, ignored or not, or staged, unstaged or both,
+    read before the bytes), `CHANGED_BY_COMMIT` (tracked and clean, bytes
+    differing by more than line endings) or `UNOWNED` (not listed).
+  - `check_candidates(candidates)` raises one status 2 failure listing every
+    listed archive with local changes or changed by a commit, with the way
+    out for each. `unowned_notices(files, placed, releases)` returns one
+    notice per unowned file, kept, and fails instead, naming file and line,
+    when one of its released sections is also placed or it holds the only
+    copy of an eligible release.
+- `tools/release_workflow/changelog/placement.py` (new):
+  - `ROOT` is `CHANGELOG.md`. `destination(key, settings)` returns the
+    archive whose inclusive range holds the version, else the root when the
+    version is at least `recent-from` or no archive is declared; a version
+    in a gap raises status 2. `check_gaps(history, settings)` stops on the
+    oldest eligible release in a gap, naming its tag, the archive section
+    below (with its `to`), the archive section or `[changelog] recent-from`
+    above, and the remedy.
+  - `NewSection(key, content, kind, origin)` is a section the run writes;
+    `origin` is the file a revision was read from. `place(sections,
+    settings, owned_sources)` groups sections naming a version by file (a
+    curated section naming no version takes no part), refuses an unreleased
+    section read from an archive, and returns `Placement(files, links,
+    created, deleted, kept, notices)`: files in root then range order, the
+    unreleased section first and released ones newest first; the links
+    newest first; the planned files that do not exist yet; the owned sources
+    neither root nor declared; the existing files of empty declared ranges,
+    kept; one notice per empty range. `Placement.moves` lists each section
+    placed in another file than its source or origin.
+  - `is_repartition(current, planned)` is true for a move, a deletion, or a
+    link that goes or appears to a file the run does not create.
+    `preview_lines(current, planned)` writes `create`, `replace` and
+    `delete` rows between `preview: confirmation needed` and
+    `end of preview`, the path column four spaces wider than the longest
+    path. The root's row reports every change of the link block, a link to
+    a created archive included; only `is_repartition` exempts those links.
+  - `assemble(placement, before, *, header, ending)` builds each planned
+    file with Step 3's `root_preamble`, `archive_preamble` and `arrange`, and
+    keeps each kept file's bytes.
+  - `check_assembled(before, after, *, created, revised, context)` parses
+    both sets (the root first, its line ending required of every archive)
+    and lists, in one status 2 failure: a released section repeated, outside
+    its destination, new but not created, changed but not revised, or
+    missing; an unreleased section other than the target's left in the set;
+    the target's unreleased section missing or changed when the run does not
+    rebuild it, or present though neither a source nor created; a rebuilt
+    target missing; the target in two forms; a created target in another form
+    than the run writes, released at release or once a release names it,
+    unreleased otherwise; released sections not newest first; an unreleased section
+    anywhere but first in the root; a file neither the root nor declared.
+    Then Step 4's `check_agreement` runs on the result, then the root's
+    preamble is compared with the header and the links of the archives that
+    hold sections, and each written archive goes through
+    `check_archive_preamble`. It returns `AssembledChanges(created, revised,
+    moved)`.
+- `tests/unit/tools/release_workflow/repository_simulation.py`:
+  `history.status(path, code, *more)` keeps every record a path prints, in
+  Git's order, so a test declares the `D` record then `!!` of a file removed
+  from the index; `porcelain` writes them all, through `_covers`.
+- `tests/unit/tools/release_workflow/changelog_support.py`:
+  `changelog_settings`, `parsed`, `released_sections` and `release_history`.
+- Tests: `test_changelog_provenance/` (56 tests:
+  `test_ignored_recreation_is_kept` and `test_ignored_parent_directory_is_kept`
+  among them), `test_changelog_placement/` (53 tests).
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 7
+  recorded as fully implemented with its evidence.
+
+Choices the plan leaves open, made here:
+
+- Four signatures differ from the plan's sketch. `check_assembled` takes an
+  `Assembly(settings, header, history, target, at_release)` context, since
+  its history and preamble checks need them, and returns the created,
+  revised and moved sections the plan says are listed apart, instead of
+  `None`. `preview_lines` takes the root's current links beside the
+  placement, which the link block row needs. `classify_candidates` takes the
+  declared archive files, which are never candidates. `baseline_of` takes the
+  span as assembled, which the section digest covers.
+- An empty declared range is judged from the placed sections. Placement runs
+  after the source agreement check, so a released section there always has a
+  release; a file at an empty range holding an untagged section is placed in
+  its own range and then fails the agreement check on the result, as the
+  design's "checked like any other" requires.
+- `check_gaps` reports the oldest release in a gap, the first in version
+  order.
+
+Writer notes: `.reviews/a.changelog-management.step7.journal.md` and
+`.reviews/a.changelog-management.step7.handoff.md`.
+
+### Change summary for step 7 changelog-management (round 3)
+
+Staged paths (11), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `test(release): declare several status records for one path`:
+   `tests/unit/tools/release_workflow/repository_simulation.py`
+2. `feat(release): record changelog provenance and archive ownership`:
+   `tools/release_workflow/changelog/provenance.py`
+3. `test(release): cover the provenance record and archive ownership`:
+   `tests/unit/tools/release_workflow/test_changelog_provenance/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_provenance/test_changelog_provenance_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_provenance/test_changelog_ownership_tdd.py`
+4. `feat(release): place changelog sections and check the assembled set`:
+   `tools/release_workflow/changelog/placement.py`
+5. `test(release): cover placement, repartition and the assembled set`:
+   `tests/unit/tools/release_workflow/changelog_support.py`,
+   `tests/unit/tools/release_workflow/test_changelog_placement/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_placement/test_changelog_placement_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_placement/test_changelog_assembled_tdd.py`
+6. `docs(changelog-management): record step 7 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 2 imports Step 3's `document.same_as_generated`, `headings` and `text`
+and `VersionToken`, with `compose`, `document` and `git` types for
+annotations only; group 3 imports group 2, Step 6's `compose`, the builders
+that existed before this step and group 1's declarations; group 4 imports
+Step 3's `document`, `headings` and `text` and Step 4's `classification`;
+group 5 imports groups 2 and 4 and adds the builders it uses. Every commit
+imports cleanly. The groups and their membership are unchanged since round
+1; the group 4 to 6 messages now describe the round 2 repair, and group 6
+counts four signature differences. `commit-plan-check.bat --format json` reports the plan ready
+(exit 0).
+
+### Writer response for step 7 changelog-management (round 3)
+
+Writer response:
+
+The round 2 finding is accepted and repaired in the staged tree; it is not
+disputed.
+
+- Target form and uniqueness: `_unreleased_problems` now takes the whole
+  `Assembly` context and collects every section of the target, whatever its
+  kind. `_target_problem` refuses the target in two forms, such as a release
+  keeping its snapshot beside the released section, with every place named.
+  For a target the run creates, `_created_problem` requires it present and
+  in the form `_written_kind` gives: released at release or once a release
+  in the history names the target, unreleased otherwise. A target the run
+  keeps goes through `_kept_problem`, the round 1 checks unchanged. The split
+  keeps every function at radon grade B or better.
+- Tests: an ordinary refresh writing the untagged target released stops
+  with status 2 naming the line and both forms; at release, the snapshot
+  kept beside the released target stops naming both lines, and a target
+  left unreleased stops too; a tagged target's first render outside a
+  release run writes it released and passes, returning it as created. The
+  release test of round 1, which replaces the snapshot with the released
+  target, still passes.
+
+The validation plan's Step 7 reads Yes again, the reviewer's missing-work
+entry removed and the assembled-set rule, coverage list, evidence and line
+counts updated. The final `a.commit` group now counts four signature
+differences, and groups 4 and 5 describe the new rule and its tests.
+
+### Reviewer focus for step 7 changelog-management (round 3)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-7-round-3 -->
+
+## Round 3 by reviewer - Step 7
+
+- Recorded: 2026-12-08T21:30:30+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 7
+- Outcome: answer
+
+### Assessed index identity for step 7 changelog-management (exchange 1) (round 3)
+
+Baseline index tree: 0a9f28499ae12903dca815671f7143bbac3cd5e8
+
+Assessed index tree: 0a9f28499ae12903dca815671f7143bbac3cd5e8
+
+### Implementation check for step 7 changelog-management (exchange 1) (round 3)
+
+Result:
+
+Yes. The ordinary refresh requires an unreleased heading for a rebuilt untagged target. Release requires a released heading, and mixed copies are refused with both locations. A tagged first render still accepts the released form. The earlier exact-span digest, byte-preserving move, older-snapshot replacement and preview cases retain their regression coverage.
+
+Validation plan effects:
+
+The writer recorded the corrected Step 7 verdict and coverage. Reviewer edits were unnecessary. The umbrella digest matched.
+
+### Pre-repair mandatory checks and coverage for step 7 changelog-management (exchange 1) (round 3)
+
+The writer reports 9,153 passing tests, including 109 focused placement and provenance tests. The recorded whole-suite walk ended with exit 0, 100% measured coverage, zero outliers and zero exclusions. Static assessment of the staged diff and its regression cases found no remaining coverage gap for this step.
+
+### Resolved validation set and sources for step 7 changelog-management (exchange 1) (round 3)
+
+`ghog day --full=speed --whole-suite`, project source. Bound scope is whole-suite.
+
+### Resolver drift and direction for step 7 changelog-management (exchange 1) (round 3)
+
+The current scope command matches the request. No resolver drift.
+
+### Repository state around validation for step 7 changelog-management (exchange 1) (round 3)
+
+The captured and assessed index both match the request tree 0a9f28499ae12903dca815671f7143bbac3cd5e8. Validation-state comparison was acceptable with empty changed-path lists.
+
+### Repair inventory for step 7 changelog-management (exchange 1) (round 3)
+
+Repairs made: None.
+
+Paths staged: None.
+
+### Commit plan assessment for step 7 changelog-management (exchange 1) (round 3)
+
+Independent checker exit 0. Six valid groups cover all 11 staged paths with no diagnostics. The subjects and dependency order fit the staged work, and the final group describes the four signature differences.
+
+- test(release): declare several status records for one path
+- feat(release): record changelog provenance and archive ownership
+- test(release): cover the provenance record and archive ownership
+- feat(release): place changelog sections and check the assembled set
+- test(release): cover placement, repartition and the assembled set
+- docs(changelog-management): record step 7 validation
+
+### Findings and boundaries for step 7 changelog-management (exchange 1) (round 3)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 7 changelog-management (exchange 1) (round 3)
+
+The staged Step 7 changes are ready for the human commit decision.
+
+### Decision rationale for step 7 changelog-management (exchange 1) (round 3)
+
+Round identity, implementation completeness, validation and coverage evidence, staged attribution, resolution of findings and commit grouping all pass. Advisory commit-ready.
+
+### Final reviewer decision for step 7 changelog-management (exchange 1) (round 3)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-7-round-3 -->
+
+## Round 3 by human - Step 7 - human-confirmation
+
+- Recorded: 2026-12-09T00:14:26+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 7
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-3 -->
