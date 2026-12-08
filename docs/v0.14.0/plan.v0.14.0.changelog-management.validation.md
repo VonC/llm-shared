@@ -6,8 +6,10 @@ This document tracks the thirteen steps of the
 [implementation plan](plan.v0.14.0.changelog-management.md) for item 4 of the
 sibling release tooling umbrella. Step 1, the foundation extensions, Step 2,
 the shared managed-file transition, Step 3, the changelog document model,
-Step 4, the version classification and release agreement, and Step 5, the
-fix rules with the legacy conversion and the Perl corpus, are implemented;
+Step 4, the version classification and release agreement, Step 5, the
+fix rules with the legacy conversion and the Perl corpus, and Step 6, the
+git-cliff configuration, rendering and section composition, are
+implemented;
 the rest of the changelog package, the parity recordings, the
 `changelog` and `fixes`
 commands (the first word typed after the engine's launcher, as `changelog` in
@@ -1463,9 +1465,25 @@ each on its line.
 
 ### Analysis of Step 6 implementation state
 
-Not started. Step 6 is not implemented because no engine code chooses,
-checks or copies a `cliff.toml`, runs git-cliff on a selector range or
-composes a section.
+Yes. Step 6 has been fully implemented. The four gaps code review round 1
+found are repaired: the released commit list is followed on the whole
+section, the render output scan skips fenced blocks, nested values are
+checked against the closed key set, and a discovery notice needs a table at
+the whole dotted path. The round 2 gap is repaired too: after each rule,
+every line of the section must end with the set's line ending.
+
+The engine chooses the project's `cliff.toml` or llm-shared's default, names
+each configuration git-cliff would discover as not read, checks the chosen
+bytes against the closed key set recorded for pin 2.14.2, and hands git-cliff
+a private copy of exactly those bytes. The renderer runs one range with the
+design's argument vector, the first render on the preflight's invocation and
+each further one on its own provisioning, reads the commit list and keeps it
+in a cache keyed by the range's commit ids, the configuration's SHA-256 and
+the pin. The composer builds a section from its heading, notes and commit
+list, labels its level-three headings, runs the built-ins and project rules,
+checks that it is still one section with the same heading and the set's
+line ending, and gives a released section its commit-list position for Step 7, followed through
+every rule's matches on the whole section.
 
 ### Goal for Step 6
 
@@ -1490,27 +1508,242 @@ default `cliff.toml` with the `build` parser.
 
 ### What was implemented for Step 6
 
-_(empty — no check has taken place yet.)_.
+- **Closed key set** (`git_cliff/config_keys.py`): `ACCEPTED_KEYS` maps pin
+  `2.14.2` to a `KeySet`. Its `[git]` table accepts 17 keys (the commit-group
+  policy, the three entry lists, the three ordering keys and the four tag
+  patterns) and refuses 6 (`limit_commits`, `limit_tags`, `use_branch_tags`,
+  `include_paths`, `exclude_paths`, `recurse_submodules`), each with its
+  reason and the remedy "express such a policy as commit parsers", 23 keys in
+  all. `[changelog]` accepts `header`, `body`, `footer`, `trim`,
+  `render_always` and `postprocessors` and refuses `output`. The entries of
+  `commit_parsers`, `commit_preprocessors`, `link_parsers` and
+  `postprocessors` hold only their listed keys, and `replace_command` is
+  refused wherever it appears.
+- **Configuration selection** (`changelog/cliff_config.py`):
+  `select_and_validate(root, *, pin)` reads the root `cliff.toml` once, or
+  the default beside the module when the root has none. Notices name
+  `.cliff.toml` and `.config/cliff.toml` when they exist, and the
+  `[tool.git-cliff]` table of `pyproject.toml` and the
+  `[package.metadata.git-cliff]` or `[workspace.metadata.git-cliff]` table
+  of `Cargo.toml` only when the whole dotted path names a table, each "not
+  read" with the file the engine passes; an ordinary manifest, a scalar or
+  an array at that path, or a manifest that is not UTF-8 TOML, gives none.
+  The check refuses, with status 2 and in document order, an unknown table
+  or top-level key, an unknown or refused key, an entry list that is not an
+  array of tables, an unknown entry key, a table at any depth in the value
+  of an accepted key or entry key (named by its dotted key, such as
+  `[git] tag_pattern.extra`), `replace_command` there too, bytes that are
+  not UTF-8 or not TOML, and a pin without a recorded key set, as in
+  `cliff.toml: [git] limit_commits: refused: it truncates the range by
+  count; ...`. `private_copy(config)` writes the validated bytes to
+  a new temporary directory outside the project and removes it when the
+  pass ends, also on failure.
+- **Default configuration** (`changelog/cliff.toml`): dev_workflow's file
+  unchanged below a header note, plus
+  `{ message = "^build", group = "<!-- 99 -->🔨 Build" }`. The tests compare
+  its tables with dev_workflow's: the same parsers apart from the new one,
+  the same other `[git]` keys and the same `[changelog]` table; the `99`
+  prefix sorts after every other group, `striptags` leaves `🔨 Build`, and
+  the first-match parsers skip `wip:` commits.
+- **Rendering** (`changelog/render.py`): `arguments(config_path, root, key)`
+  returns `-c <copy> -w <root> --strip all --tag-pattern ^$ --skip-tags ^$
+  --ignore-tags ^$ --count-tags ^$ -- <baseline>..<target>`, or the target
+  alone, as separate values. `Renderer(starter, preflight_invocation,
+  config_path, cache, *, root, config)` renders a `RenderRequest(range,
+  baseline, target, commits)`: a cached `RenderKey` returns the earlier
+  `RenderedList` and provisions nothing; otherwise the preflight's
+  invocation serves the first render and the starter provisions one per
+  further render, each run under `Policy.ENGINE` in the root with the output
+  captured and `RENDER_SECONDS` (120) as its bound. `changelog_starter` binds
+  item 3's `provision` with the caller name `changelog`; `close` releases an
+  unused preflight. The output is read with CRLF as LF; its first non-blank
+  line is discarded when it is a level-two heading and the rest, without
+  leading and trailing blank lines, is the commit list, empty for empty
+  output. Another level-two line outside fenced blocks fails with status 2
+  naming the configuration, the output line and the range, while a `##`
+  line inside a closed block is kept byte for byte; a block the output
+  leaves open fails with status 2 naming the configuration, the range and
+  its line; a non-zero status, a
+  timeout and output that is not UTF-8 fail with status 1, naming the range,
+  the configuration and git-cliff's error output, and saying to rerun once
+  the cause is fixed.
+- **Composition** (`changelog/compose.py`): `released_heading(version, date,
+  title)` writes `## [vX.Y.Z] - YYYY-MM-DD - <title>` with the core version;
+  the unreleased heading stays `Classification.heading`. `compose(heading,
+  notes, commit_list, *, version, rules, ending, notes_source)` writes the
+  heading, the notes with the set's line ending and without trailing blank
+  lines, then one blank line and the commit list. A level-two heading or an
+  open fence in the notes or the list fails naming its source and line, the
+  notes numbered as lines of `version.txt`, or of the tag message a first
+  render passes, below its first line. Every `###[space]` line outside fences with
+  no `(vX.Y.Z)` label gets `[space](vX.Y.Z)` with the core version before its
+  line ending. The built-ins, then the project rules, run one at a time on
+  the section; after each, a changed heading, a line ending other than the
+  set's (decision Q05: an LF line in a CRLF set, or a CRLF line in an LF
+  set, named by its line in the section), a new level-two heading or a
+  fence left open fails with status 2 naming the rule.
+- **Commit-list position**: for a released section the start of the list
+  is followed through each rule's matches on the whole section, so a rule
+  reading the blank line above the list, by a lookbehind or by matching it,
+  still keeps the position. A match before the start moves it; a match at
+  or after it belongs to the list, an insertion at the start of an empty
+  list included; a match across it keeps the start when the replacement
+  keeps the text before the start, or the list's part of the match,
+  unchanged at its end. `commit_list_offset` is the start's offset in lines
+  from the heading and `commit_list_lines` the line count from there to the
+  end, the empty list pointing at the end with zero lines. A rule erasing
+  the start, or leaving it inside a line, fails with status 2 naming the
+  rule before any section is written, since no line range would hold the
+  list Step 7 records as the baseline. An unreleased section carries no
+  position.
+- **Test side**: `changelog_cliff_fake.py` provides `FakeStarter`, which
+  counts provisions, builds real `GitCliffInvocation` objects over fake
+  guards, plays scripted `Run` outcomes, records each request, the guard it
+  ran on and the bytes at its `-c` path, and runs a `before_child` hook;
+  `output(*lines)` writes the template's output shape.
+- **Line counts** (before, after, advisory estimate): `config_keys.py` 0,
+  82, 90; `cliff_config.py` 0, 219, 260; `render.py` 0, 214, 250;
+  `compose.py` 0, 240, 230; `changelog_cliff_fake.py` 0, 93, 160;
+  `test_changelog_cliff_config_tdd.py` 0, 333, 300;
+  `test_changelog_render_tdd.py` 0, 284, 280;
+  `test_changelog_compose_tdd.py` 0, 239, 300; `cliff.toml` 0, 99;
+  `git_cliff/__init__.py` 64, 69; `changelog/__init__.py` 19, 23.
+- **Validation evidence**: the three new folders pass 94 tests, with 100%
+  line coverage of `config_keys.py`, `cliff_config.py`, `render.py` and
+  `compose.py`; ruff, pyright strict and radon (grade B or better, after
+  splitting `_refuse_headings` out of `_commit_list` and `_run_rules` out of
+  `compose`) are clean. After the round 2 repair, `ghog single` on the
+  three folders and `test_git_cliff_invocation` passes 105 tests. `rg -n '"-c"|"--strip"|"--tag-pattern"'
+  tools/release_workflow/changelog` finds the arguments only in `render.py`;
+  `rg -n 'shell=True|join\(' tools/release_workflow/changelog/render.py`
+  finds nothing. The walk `ghog day --whole-suite` printed by `pw scope day` reports
+  `exit=0`, check green and 77 affected tests passing, after the
+  shipped-default test, which radon first graded C, was split in two; the
+  repaired tree's whole-suite speed walk is the evidence of each review
+  request.
 
 ### New types or classes introduced for Step 6
 
-_(empty — no check has taken place yet.)_.
+- `config_keys.KeySet` (`tables`, `refused`, `entries`), `ACCEPTED_KEYS`,
+  and the constants `GIT`, `CHANGELOG`, `REPLACE_COMMAND` and
+  `REPLACE_COMMAND_REASON`.
+- `cliff_config.ValidatedConfig` (`source`, `content`, `notices`, `sha256`),
+  `select_and_validate`, `private_copy`, and the constants `PROJECT_NAME`,
+  `DEFAULT_CONFIG` and `DEFAULT_NAME`.
+- `render.RenderRequest` (`range`, `baseline`, `target`, `commits`),
+  `RenderKey` (`baseline`, `target`, `config_sha256`, `pin`),
+  `RenderedList` (`key`, `content`, `commits`), the `GitCliffStarter`
+  protocol, `Renderer` (`render`, `close`), `changelog_starter`,
+  `arguments`, and the constants `CALLER` and `RENDER_SECONDS`.
+- `compose.ComposedSection` (`heading`, `content`, `commit_list_offset`,
+  `commit_list_lines`), `compose`, `released_heading`, and the constants
+  `VERSION_NOTES` and `COMMIT_LIST`.
+- Test side: `changelog_cliff_fake.Run`, `FakeStarter`, `output`, `PIN` and
+  `EXECUTABLE`.
 
 ### Architecture check for Step 6
 
-_(empty — no check has taken place yet.)_.
+- **Pure domain and its edges**: `compose.py` reads no file and starts no
+  process; it takes text and rules and returns bytes. `config_keys.py` is a
+  data table beside the manifest and imports nothing from its package.
+  `cliff_config.py` reads only the chosen configuration and the four
+  discovery candidates, and writes only the private copy. `render.py`
+  starts git-cliff only through item 3's `GitCliffInvocation`, reached
+  through the `GitCliffStarter` seam, so every test but one runs on the fake
+  starter.
+- **Imports**: `render.py` imports `headings`, `text`, item 3's `invocation`
+  (`Policy`) and `provisioning` (`provision`), the rest for annotations
+  only; `compose.py` imports `headings`, `rules` and `text`;
+  `cliff_config.py` imports `text` and `config_keys`. None imports an
+  adapter of item 2 or a Git module.
+- **Responsibilities**: what a configuration may hold sits in
+  `config_keys.py`, choosing and checking it in `cliff_config.py`, running
+  git-cliff and reading its output in `render.py`, and building the section
+  in `compose.py`; Step 7 turns the position into a provenance baseline.
+- **Size**: every file stays under 550 lines, the largest at 333.
+
+No, there is nothing that needs fixing: no DDD-Hexagonal violation or smell
+is visible in Step 6.
 
 ### Performance check for Step 6
 
-_(empty — no check has taken place yet.)_.
+- **Configuration**: one read and one `tomllib` parse of the chosen file,
+  one check pass over its tables and entries, and at most two manifest
+  parses for the notices.
+- **Rendering**: one git-cliff run per range not already in the cache, one
+  provisioning per run after the first; reading the output is one pass over
+  its lines, and the slice is taken once.
+- **Composition**: one pass to build the section and its labels, then for
+  each rule one substitution over the section, for a released section one
+  more scan of the matches before the commit list's start, one
+  line-ending pass and one fence pass: linear in the section for each rule,
+  as the rules cost anywhere.
+- No new computation is O(n^2) in the size of a section.
+
+No, there is no performance issue that needs to be addressed for Step 6.
 
 ### Unit test coverage check for Step 6
 
-_(empty — no check has taken place yet.)_.
+The gate measures line coverage of `tools` (`[tool.coverage.run] source`),
+omitting `__init__.py` files, with `fail_under = 100`.
+
+- **`config_keys.py` and `cliff_config.py`**
+  (`test_changelog_cliff_config/`): the root file and the default; each of
+  the five discovery notices, their order and the file named; an ordinary
+  manifest, one that is not TOML, and a scalar or an array at each
+  discovered path; every accepted key; the 23 `[git]`
+  keys of every admitted pin; each refused `[git]` key; `replace_command` in
+  a preprocessor, a postprocessor and a table; `[changelog] output`; an
+  unknown table, top-level key, key and entry key, and two malformed entry
+  lists; six tables nested in accepted values, in a key, in an array, empty,
+  in an entry and in an array-of-tables entry, `replace_command` among
+  them; non-UTF-8 and invalid TOML; an unknown pin; the default's groups,
+  `build` placement and `wip` skip; the private copy's bytes, place and
+  removal, also on failure.
+- **`render.py`** (`test_changelog_render/`): the argument vector with and
+  without a baseline; the request's policy, directory, streams and bound;
+  the captured copy against an edit before the child; the preflight then one
+  provisioning per render; closing an unused preflight; the production
+  starter's caller name; eight output shapes; a second level-two heading
+  with and without a first; a fenced `##` line kept and a real one after the
+  fence refused; a fenced block left open; status, empty error output, timeout and
+  non-UTF-8 failures; cache reuse across renderers and a miss on a changed
+  byte; and the real invocation over item 3's children fake, a timeout
+  included.
+- **`compose.py`** (`test_changelog_compose/`): the snapshot, untagged and
+  released headings; a refused heading; notes with CRLF and trailing blank
+  lines; four empty-part layouts; labels inside and outside fences, already
+  labeled, deeper and indented lines, before CRLF; the rule order; a rule
+  changing the heading, adding a level-two heading or leaving a fence open;
+  a level-two heading or an open fence in the notes, a tag message or the
+  list; a rule writing an LF line in a CRLF set and a CRLF line in an LF
+  set, and a multiline replacement in each set's own ending; the released position with and without line-joining rules, the
+  empty list, an insertion at its point and above it, the unreleased
+  section, two first-line rules reading the blank line above the list, two
+  rules erasing its start; and a rerun.
+
+No, no unit-tested class of Step 6 is below 100%: every line of the four new
+modules is covered. No, no top-level symbol of `changelog_cliff_fake.py` is
+unreferenced.
 
 ### Feature integrity for Step 6
 
-_(empty — no check has taken place yet.)_.
+- **Existing feature behavior**: no existing module changes besides two
+  package docstrings; dev_workflow's `cliff.toml` and the 2.14.2 bundle copy
+  are untouched, and no command reaches the new modules until the later
+  steps wire them in.
+- **Reporting or diagnostics**: configuration refusals carry status 2 and
+  name the file, the table, the key and why; render failures carry status 1
+  and name the range, the configuration and git-cliff's error output;
+  composition failures name the notes' file and line, the commit list or
+  the rule.
+- **Compatibility or rollout note**: the default keeps dev_workflow's groups
+  and skips; its only output change, `build` commits under `### 🔨 Build`
+  after every other group, is the bytes the legacy `sed` produced.
+
+The intended output difference against dev_workflow is none for a commit
+list: the `build` group gets the label `sed` gave it, and the `Wip` relabel
+disappears because those commits are skipped.
 
 ---
 
