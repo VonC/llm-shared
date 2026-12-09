@@ -14,7 +14,13 @@ transition reader of a release (`legacy_rules`). Step 6 adds the git-cliff
 configuration chosen, checked against closed keys and copied privately
 (`cliff_config`, with the default `cliff.toml`), the render of one range
 into a commit list (`render`) and the composition of a generated section
-(`compose`). The package imports nothing
+(`compose`). Step 7 adds placement across the root and archives
+(`placement`) and the provenance record (`provenance`); Step 8 the first
+render of missing history (`first_render`) and the explicit revision
+(`revision`). Step 9 adds curated validation and the read-only lookup
+(`curated`), with the blocks of a curated file as CommonMark reads them
+(`curated_blocks`) and the links they render (`curated_links`). The
+package imports nothing
 at load time, so configuration loading pays for it only when a changelog
 value or archive is declared.
 """
