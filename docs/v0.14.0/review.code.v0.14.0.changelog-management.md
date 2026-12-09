@@ -7117,3 +7117,729 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-3 -->
+
+## Round 1 by requestor - Step 8
+
+- Recorded: 2026-12-09T10:06:13+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 8
+- Outcome: request
+
+### Review identity for step 8 changelog-management (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 8
+Review round: 1
+
+### Code review evidence for step 8 changelog-management (round 1)
+
+request_index_tree: 7a9c5e565a11d5bb2fcdabdb73b125822dcf02b5
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: test(release): add tag alias builders
+group 1 path: tests/unit/tools/release_workflow/changelog_history_support.py
+group 2: feat(release): render missing releases from tags
+group 2 path: tools/release_workflow/changelog/first_render.py
+group 3: test(release): cover the first render from tags
+group 3 path: tests/unit/tools/release_workflow/test_changelog_first_render/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_first_render/test_changelog_first_render_tdd.py
+group 4: feat(release): revise a section's commit list
+group 4 path: tools/release_workflow/changelog/revision.py
+group 5: test(release): cover revisions and suggested ranges
+group 5 path: tests/unit/tools/release_workflow/test_changelog_revision/__init__.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_revision/test_changelog_revision_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_revision/test_changelog_revision_candidates_tdd.py
+group 6: docs(changelog-management): record step 8 validation
+group 6 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_history_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_first_render/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_first_render/test_changelog_first_render_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_revision/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_revision/test_changelog_revision_candidates_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_revision/test_changelog_revision_tdd.py
+staged path: tools/release_workflow/changelog/first_render.py
+staged path: tools/release_workflow/changelog/revision.py
+```
+
+### Validation scope for step 8 changelog-management (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 8 changelog-management (round 1)
+
+Step 8 is fully implemented: every deliverable the plan lists for it is in the
+staged work, and the validation plan's Step 8 section records it with its
+evidence and the differences from the plan's sketch.
+
+- Tests: `ghog day --full=speed --whole-suite`, the speed level of the
+  command `pw scope day` resolves for this effort, reports 9239 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`, check and affected reused from the walk just
+  before) on the staged tree; the slowest call is 0.31 s, outside this step.
+  Before it, `ghog single` on the two new folders passed 86 tests, and
+  `ghog day --whole-suite` reported `exit=0` with 147 affected tests.
+- Plan-named test: `test_notice_dates_are_local_and_labelled` passes the
+  fixed `-05:00` zone; the older of two distinct tag objects, tagged
+  2026-10-06 00:30 +02:00, shows as 2026-10-05 17:30:00 -05:00 labelled
+  with its alias, the title and notes are labelled with the naming alias,
+  and the heading keeps 2026-10-06. `test_notices_without_dates_gain_none`
+  covers one instant, a lightweight alias and a shared tag object.
+- Completion grep: `rg -n 'sha256' tools/release_workflow/changelog/revision.py`
+  shows every digest taken through `provenance.normalized_sha256`, the
+  other matches being the baseline's field names.
+- Static checks: ruff, pyright strict and radon (grade B or better) are
+  clean on the new modules and tests, as is the walk's `ghog check`;
+  `markdown-check` and cSpell report nothing on the changed validation
+  plan.
+- Coverage: every line of `first_render.py` and `revision.py` is covered by
+  the step's own test folders, with no pragma.
+- Architecture: neither module reads a file, starts a process or writes;
+  `first_render.py` builds Step 6's `RenderRequest` value, and `revision.py`
+  uses Step 7's `is_repartition`, `baseline_of` and `normalized_sha256`;
+  neither imports an adapter, the Git port or the other.
+- Performance: the first render is linear in sections and releases, with at
+  most two aliases per release; locating a matching section hashes it and
+  its list once; line differences trim the common start and end in one
+  pass each. The candidate search of a changed section scans it once per
+  recorded list length, O(n x k), the bound the plan's complexity section
+  states for it, and runs only on a refused revision.
+- Feature integrity: no existing production module changes; the history
+  support only gains builders.
+- Line counts: `first_render.py` 230 and `revision.py` 332, at and slightly
+  above their advisory estimates (230 and 320) and below the 550-line safe
+  line; every test file and the history support (+36 against +40) stay
+  below their estimates.
+
+### Implementation report for step 8 changelog-management (round 1)
+
+Step 8 adds the first render of missing history (`first_render.py`) and the
+explicit revision of a released section's commit list (`revision.py`). Both
+modules read no file, start no process and write nothing; they take the
+release history, parsed sections, provenance baselines and bytes. No command
+reaches either module yet: Steps 10, 11 and 13 wire them in.
+
+- `tools/release_workflow/changelog/first_render.py` (new):
+  - `missing_releases(history, sections)` keeps each eligible release HEAD
+    reaches that no source file holds as a released section, newest first.
+    `render_requests(history, releases)` gives one Step 6 `RenderRequest`
+    per release over its selector range, the baseline release's commit and
+    the target's commit as peeled ids, `None` for the oldest release.
+  - `release_metadata(entry, *, local_zone=None)` returns
+    `ReleaseMetadata(title, date, notes, notices, source)`. The date is the
+    calendar day, in its own recorded offset, of the annotated alias with
+    the oldest tagger instant, the naming alias on a tie (design Q27). The
+    title is the whole first line of the naming alias's message when that
+    alias is annotated, otherwise of the annotated alias (design Q32); the
+    notes are that message below its first line. `source` is
+    `tag <name>`, so `compose(..., notes_source=metadata.source)` numbers
+    the notes as lines of that tag's message. `ReleaseMetadata.heading`
+    goes through Step 6's `released_heading`, always with `v`.
+  - `trim_terminal_metadata(body)` removes a `Release tooling:` trailer that
+    is the last nonempty line, or the last but one before a final `[valid]`
+    line, with that line and the lines after it (design Q14). Lines are read
+    with `str.splitlines`, as the tag classifier reads annotations, and the
+    trailer test is the classifier's: the prefix and a nonempty value.
+  - Alias notices: a lightweight alias beside an annotated one gives a
+    notice that the release mixes the annotated tag with the lightweight
+    one, which has no date or message, and that its date, title and notes
+    come from the annotated tag. Two annotated aliases with equal message and tagger date,
+    two refs to one tag object included, give none. Otherwise the notice
+    names both and says where the date and where the title and notes come
+    from; it shows dates only when the two instants differ, each formatted
+    `%Y-%m-%d %H:%M:%S %:z` after `astimezone(local_zone)`, so `None` uses
+    the running computer's zone with the offset in effect at that instant
+    (plan decision Q11). Equal instants say `tagged at the same instant`;
+    an annotated alias whose tagger date Git reports empty gives no date.
+  - Stops, status 2: every alias lightweight, or no annotated alias with a
+    tagger date, each naming the tags and the way out.
+- `tools/release_workflow/changelog/revision.py` (new):
+  - `CommitListRegion(path, start, end)`: lines of the file holding the
+    section, start included, end excluded.
+  - `locate(section, baseline, fresh, *, lines=None)`: the author's region
+    when `lines` is given, checked to lie below the heading within the
+    section; otherwise, while `normalized_sha256(section.span)` equals the
+    baseline's section digest and the recorded run's digest equals the list
+    digest, the recorded run. Any other case raises
+    `RevisionNeedsRegionError` (a `ChangelogError`, status 2) with
+    `RegionCandidate(region, reason, differences)` values: for a changed
+    section or a stale list digest, the recorded position clamped to the
+    section's content, then each run of the recorded length matching the
+    list digest, merged by range; a recorded empty list is not searched
+    for. For a section without a baseline, the run from the first
+    level-three heading outside fenced blocks whose text a group heading of
+    the fresh list also has, to the end of the content. The message names
+    the file and heading line, the reason, the option, and each range with
+    its line differences, and shows no digest.
+  - `parse_lines_option(text)`: `([1-9][0-9]{0,8}):([1-9][0-9]{0,8})` with
+    the start not after the end, else status 2 with the expected form.
+  - `fresh_list(composed)` cuts the commit list of a section composed from
+    the fresh rendering; `replace_region(section, region, fresh)` keeps
+    every other byte and ends a last unterminated line before an insertion;
+    `line_differences(old, new, *, first)` trims the common first and last
+    lines and numbers the rest as lines of the file.
+  - `new_baseline(section, region, fresh, span)` builds a `ComposedSection`
+    of the revised bytes with the region's offset and the fresh line count
+    and calls Step 7's `baseline_of(version, composed, span)`, which refuses
+    a span that is not the revised section as assembled.
+  - `check_no_repartition(current, planned, version)` refuses with status 2
+    when Step 7's `is_repartition` is true (design Q16).
+- `tests/unit/tools/release_workflow/changelog_history_support.py`: adds
+  `annotated`, `lightweight`, `message` and `release_entry`.
+- New tests: `test_changelog_first_render/test_changelog_first_render_tdd.py`
+  (the plan-named `test_notice_dates_are_local_and_labelled` included),
+  `test_changelog_revision/test_changelog_revision_tdd.py` and
+  `test_changelog_revision/test_changelog_revision_candidates_tdd.py`.
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 8
+  reads Yes, with the differences from the plan's sketch and their reasons.
+
+Differences from the plan's sketch, each recorded in the validation plan:
+`trim_terminal_metadata` works on text, since the annotation and the notes
+`compose` takes are text; `ReleaseMetadata` adds `source`; `locate` takes the
+author's region as a keyword; the exception is `RevisionNeedsRegionError`
+because ruff's N818 asks for the `Error` suffix and no module of the project
+suppresses it; `render_requests`, `fresh_list` and `check_no_repartition`
+name the helpers the plan's tests imply.
+
+Writer notes: `.reviews/a.changelog-management.step8.journal.md` and
+`.reviews/a.changelog-management.step8.handoff.md`.
+
+### Change summary for step 8 changelog-management (round 1)
+
+Staged paths (9), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `test(release): add tag alias builders`:
+   `tests/unit/tools/release_workflow/changelog_history_support.py`
+2. `feat(release): render missing releases from tags`:
+   `tools/release_workflow/changelog/first_render.py`
+3. `test(release): cover the first render from tags`:
+   `tests/unit/tools/release_workflow/test_changelog_first_render/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_first_render/test_changelog_first_render_tdd.py`
+4. `feat(release): revise a section's commit list`:
+   `tools/release_workflow/changelog/revision.py`
+5. `test(release): cover revisions and suggested ranges`:
+   `tests/unit/tools/release_workflow/test_changelog_revision/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_revision/test_changelog_revision_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_revision/test_changelog_revision_candidates_tdd.py`
+6. `docs(changelog-management): record step 8 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 1 imports only existing modules; group 2 imports Step 6's `compose`
+and `render` and Step 3's `headings` and `text`; group 3 imports group 1,
+group 2, and Step 3, 6 and 7 modules; group 4 imports Step 6's `compose`,
+Step 7's `placement` and `provenance`, and Step 3's `text`; group 5 imports
+group 4 and Step 3, 6 and 7 modules, but neither group 1 nor group 2. Every
+commit imports cleanly. Every staged path is LF in the index.
+`commit-plan-check.bat --format json` reports the plan ready (exit 0).
+
+### Writer response for step 8 changelog-management (round 1)
+
+Writer response:
+
+First round of this exchange: no earlier feedback to accept or dispute.
+
+### Reviewer focus for step 8 changelog-management (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-8-round-1 -->
+
+## Round 1 by reviewer - Step 8
+
+- Recorded: 2026-12-09T10:12:10+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 8
+- Outcome: answer
+
+### Assessed index identity for step 8 changelog-management (exchange 1) (round 1)
+
+Baseline index tree: 7a9c5e565a11d5bb2fcdabdb73b125822dcf02b5
+
+Assessed index tree: efc6763e1bbe07107330972cd425cd68727e7453
+
+### Implementation check for step 8 changelog-management (exchange 1) (round 1)
+
+Result:
+
+No. Step 8 has NOT been fully implemented.
+
+First render follows the planned alias, date and history rules. Four revision cases remain open. The staged tests cover the ordinary LF and CRLF cases, while the missing tests concern how two revisions compose and where a generated line ends.
+
+Validation plan effects:
+
+Updated and staged only the step 8 assessment, missing-work list and coverage discussion in the validation plan.
+
+### Pre-repair mandatory checks and coverage for step 8 changelog-management (exchange 1) (round 1)
+
+The requestor reports 9,239 tests passed under the whole-suite speed walk with full line coverage of tools. The reviewer assessed the staged code and tests statically.
+
+### Resolved validation set and sources for step 8 changelog-management (exchange 1) (round 1)
+
+`ghog day --full=speed --whole-suite` (project). The checkout uses the built-in speed default and `pw scope day` selects the whole suite.
+
+### Resolver drift and direction for step 8 changelog-management (exchange 1) (round 1)
+
+No drift.
+
+### Repository state around validation for step 8 changelog-management (exchange 1) (round 1)
+
+The request and baseline index trees matched. The comparison flagged the validation plan and index after staging the attributable step 8 review metadata. All other assessed paths and the umbrella digest matched.
+
+### Repair inventory for step 8 changelog-management (exchange 1) (round 1)
+
+Repairs made:
+
+- Polishing-only review metadata. Recorded the step 8 assessment and missing work.
+
+Paths staged:
+
+- docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+
+### Commit plan assessment for step 8 changelog-management (exchange 1) (round 1)
+
+Independent checker on receipt returned exit 0, state valid, ready true, with all nine staged paths and no diagnostics. Ordered groups:
+
+1. test(release): add tag alias builders (tests/unit/tools/release_workflow/changelog_history_support.py)
+2. feat(release): render missing releases from tags (tools/release_workflow/changelog/first_render.py)
+3. test(release): cover the first render from tags (`tests/unit/tools/release_workflow/test_changelog_first_render/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_first_render/test_changelog_first_render_tdd.py`)
+4. feat(release): revise a section's commit list (tools/release_workflow/changelog/revision.py)
+5. test(release): cover revisions and suggested ranges (`tests/unit/tools/release_workflow/test_changelog_revision/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_revision/test_changelog_revision_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_revision/test_changelog_revision_candidates_tdd.py`)
+6. docs(changelog-management): record step 8 validation (docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md)
+
+Refresh the validation group's body after rework because the current step verdict is No.
+
+### Findings and boundaries for step 8 changelog-management (exchange 1) (round 1)
+
+Unresolved findings:
+
+- `revision.py`, `new_baseline`. Removing the final list leaves its preceding blank line intact. `baseline_of` trims that blank line before bounding the recorded offset, so the next revision reinserts before the blank line. Preserve the insertion point across removal and reinsertion.
+- `revision.py`, `replace_region`. A valid project fix can strip the fresh list's final line ending. With editorial text after the selected region, direct concatenation merges the last bullet and that text. A later baseline then owns the editorial text. Delimit the list at the suffix boundary and verify the next revision preserves that paragraph.
+- `revision.py`, `replace_region`. A heading-only final section can have no terminator in a CRLF file. The LF fallback introduces mixed endings on insertion. Use the actual file ending and verify the assembled file reparses.
+- `revision.py`, `locate`. The provenance reader accepts nonnegative offsets and counts. Slicing silently truncates a recorded run extending past EOF. A correct digest of the final list still matches when its recorded count is inflated. Check the range is below the heading and entirely in the section before accepting the digest, and keep suggested ranges valid on refusal.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 8 changelog-management (exchange 1) (round 1)
+
+Fix each case in the step 8 validation plan. Add round-trip tests for deletion and reinsertion and for replacement before editorial text, a CRLF heading-only insertion test, and invalid recorded-range tests. Refresh the validation plan, group description and validation evidence for the replacement round.
+
+### Decision rationale for step 8 changelog-management (exchange 1) (round 1)
+
+Recommend changes requested. Request identity and staged scope passed. The index matched the request and all planned paths appear in the six groups. Revision completeness and behavioral coverage remain open because of the four findings. No implementation or test repair was made.
+
+### Final reviewer decision for step 8 changelog-management (exchange 1) (round 1)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-8-round-1 -->
+
+## Round 2 by requestor - Step 8
+
+- Recorded: 2026-12-09T10:52:10+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 8
+- Outcome: request
+
+### Review identity for step 8 changelog-management (round 2)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 8
+Review round: 2
+
+### Code review evidence for step 8 changelog-management (round 2)
+
+request_index_tree: 68ddb7fabc080b35e6264871eb6bcd81b35b22e3
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: test(release): add tag alias builders
+group 1 path: tests/unit/tools/release_workflow/changelog_history_support.py
+group 2: feat(release): render missing releases from tags
+group 2 path: tools/release_workflow/changelog/first_render.py
+group 3: test(release): cover the first render from tags
+group 3 path: tests/unit/tools/release_workflow/test_changelog_first_render/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_first_render/test_changelog_first_render_tdd.py
+group 4: feat(release): revise a section's commit list
+group 4 path: tools/release_workflow/changelog/revision.py
+group 5: test(release): cover revisions and suggested ranges
+group 5 path: tests/unit/tools/release_workflow/test_changelog_revision/__init__.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_revision/test_changelog_revision_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_revision/test_changelog_revision_candidates_tdd.py
+group 6: docs(changelog-management): record step 8 validation
+group 6 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_history_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_first_render/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_first_render/test_changelog_first_render_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_revision/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_revision/test_changelog_revision_candidates_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_revision/test_changelog_revision_tdd.py
+staged path: tools/release_workflow/changelog/first_render.py
+staged path: tools/release_workflow/changelog/revision.py
+```
+
+### Validation scope for step 8 changelog-management (round 2)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 8 changelog-management (round 2)
+
+Step 8 is fully implemented: every deliverable the plan lists for it is in the
+staged work, the four round 1 findings are repaired with tests, and the
+validation plan's Step 8 section reads Yes again with the repairs recorded and
+its missing-work list removed.
+
+- Tests: `ghog day --full=speed --whole-suite`, the speed level of the
+  command `pw scope day` resolves for this effort, reports 9250 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`, nothing reused) on the staged tree; the slowest
+  call is 0.31 s, outside this step. Before it, `ghog single` on the two new
+  folders passed 97 tests, 11 of them added for the repairs. An earlier walk
+  stopped at the check gate on the two MD050 transcript lines the writer
+  response describes; it ran no test.
+- Repairs: `new_baseline` counts the list's offset over every line of the
+  revised span, so a removed list keeps its insertion point;
+  `replace_region` and `new_baseline` take the file's line ending and end
+  an unended fresh list before the lines after it; `locate` checks that the
+  recorded run lies below the heading within the section before trusting
+  its digest, with suggested ranges inside the section on refusal.
+- Plan-named test: `test_notice_dates_are_local_and_labelled` passes the
+  fixed `-05:00` zone, as in round 1.
+- Completion grep: `rg -n 'sha256' tools/release_workflow/changelog/revision.py`
+  shows every digest taken through `provenance.normalized_sha256`, the
+  other matches being the baseline's field names.
+- Static checks: ruff, pyright strict and radon (grade B or better) are
+  clean, as is the walk's `ghog check`; `markdown-check` and cSpell report
+  nothing on the changed validation plan, and `markdown-check` passes over
+  the repository, transcript included.
+- Coverage: every line of `first_render.py` and `revision.py` is covered by
+  the step's own test folders, with no pragma.
+- Architecture: neither module reads a file, starts a process or writes;
+  `revision.py` now imports Step 3's `same_as_generated` and Step 7's
+  `SectionBaseline` instead of `baseline_of`, and no adapter, Git port or
+  each other.
+- Performance: unchanged from round 1; the new run check is constant time
+  and the candidate search scans every line of the section, still once per
+  recorded list length, O(n x k) as the plan states.
+- Feature integrity: no existing production module changes.
+- Line counts: `first_render.py` 230 and `revision.py` 370, against advisory
+  estimates of 230 and 320, below the 550-line safe line; the revision tests
+  are 320 and 224 lines.
+
+### Implementation report for step 8 changelog-management (round 2)
+
+Step 8 adds the first render of missing history (`first_render.py`) and the
+explicit revision of a released section's commit list (`revision.py`). Both
+modules read no file, start no process and write nothing; they take the
+release history, parsed sections, provenance baselines and bytes. No command
+reaches either module yet: Steps 10, 11 and 13 wire them in.
+
+- `tools/release_workflow/changelog/first_render.py` (new):
+  - `missing_releases(history, sections)` keeps each eligible release HEAD
+    reaches that no source file holds as a released section, newest first.
+    `render_requests(history, releases)` gives one Step 6 `RenderRequest`
+    per release over its selector range, the baseline release's commit and
+    the target's commit as peeled ids, `None` for the oldest release.
+  - `release_metadata(entry, *, local_zone=None)` returns
+    `ReleaseMetadata(title, date, notes, notices, source)`. The date is the
+    calendar day, in its own recorded offset, of the annotated alias with
+    the oldest tagger instant, the naming alias on a tie (design Q27). The
+    title is the whole first line of the naming alias's message when that
+    alias is annotated, otherwise of the annotated alias (design Q32); the
+    notes are that message below its first line. `source` is
+    `tag <name>`, so `compose(..., notes_source=metadata.source)` numbers
+    the notes as lines of that tag's message. `ReleaseMetadata.heading`
+    goes through Step 6's `released_heading`, always with `v`.
+  - `trim_terminal_metadata(body)` removes a `Release tooling:` trailer that
+    is the last nonempty line, or the last but one before a final `[valid]`
+    line, with that line and the lines after it (design Q14). Lines are read
+    with `str.splitlines`, as the tag classifier reads annotations, and the
+    trailer test is the classifier's: the prefix and a nonempty value.
+  - Alias notices: a lightweight alias beside an annotated one gives a
+    notice that the release mixes the annotated tag with the lightweight
+    one, which has no date or message, and that its date, title and notes
+    come from the annotated tag. Two annotated aliases with equal message and tagger date,
+    two refs to one tag object included, give none. Otherwise the notice
+    names both and says where the date and where the title and notes come
+    from; it shows dates only when the two instants differ, each formatted
+    `%Y-%m-%d %H:%M:%S %:z` after `astimezone(local_zone)`, so `None` uses
+    the running computer's zone with the offset in effect at that instant
+    (plan decision Q11). Equal instants say `tagged at the same instant`;
+    an annotated alias whose tagger date Git reports empty gives no date.
+  - Stops, status 2: every alias lightweight, or no annotated alias with a
+    tagger date, each naming the tags and the way out.
+- `tools/release_workflow/changelog/revision.py` (new):
+  - `CommitListRegion(path, start, end)`: lines of the file holding the
+    section, start included, end excluded.
+  - `locate(section, baseline, fresh, *, lines=None)`: the author's region
+    when `lines` is given, checked to lie below the heading within the
+    section; otherwise, while `normalized_sha256(section.span)` equals the
+    baseline's section digest, the recorded run starts at 1 or later and
+    ends within the section's lines, and its digest equals the list digest,
+    the recorded run. Any other case raises `RevisionNeedsRegionError` (a
+    `ChangelogError`, status 2) with `RegionCandidate` values (region,
+    reason, differences): for a changed section, a recorded run outside an
+    unchanged section or a stale list digest, the recorded position brought
+    below the heading within the section, then each run of the recorded
+    length matching the list digest over every line of the section, merged
+    by range; a recorded empty list is not searched for. For a section
+    without a baseline, the run from the first
+    level-three heading outside fenced blocks whose text a group heading of
+    the fresh list also has, to the end of the content. The message names
+    the file and heading line, the reason, the option, and each range with
+    its line differences, and shows no digest.
+  - `parse_lines_option(text)`: `([1-9][0-9]{0,8}):([1-9][0-9]{0,8})` with
+    the start not after the end, else status 2 with the expected form.
+  - `fresh_list(composed)` cuts the commit list of a section composed from
+    the fresh rendering;
+    `replace_region(section, region, fresh, *, ending)` keeps every other
+    byte, ends a last unterminated line before an insertion in the file's
+    line ending, and ends an unended fresh list before the lines after it,
+    or whenever the section ends with a line ending;
+    `line_differences(old, new, *, first)` trims the common first and last
+    lines and numbers the rest as lines of the file.
+  - `new_baseline(section, region, fresh, span, *, ending)` refuses a span
+    that is not the revised section as assembled (`same_as_generated`), then
+    records the span's digest, the region's offset and the fresh line count,
+    both counted over every line of the span, trailing blank lines included,
+    and the digest of those lines, every digest through
+    `normalized_sha256`.
+  - `check_no_repartition(current, planned, version)` refuses with status 2
+    when Step 7's `is_repartition` is true (design Q16).
+- `tests/unit/tools/release_workflow/changelog_history_support.py`: adds
+  `annotated`, `lightweight`, `message` and `release_entry`.
+- New tests: `test_changelog_first_render/test_changelog_first_render_tdd.py`
+  (the plan-named `test_notice_dates_are_local_and_labelled` included),
+  `test_changelog_revision/test_changelog_revision_tdd.py` and
+  `test_changelog_revision/test_changelog_revision_candidates_tdd.py`.
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 8
+  reads Yes, with the differences from the plan's sketch and their reasons.
+
+Differences from the plan's sketch, each recorded in the validation plan:
+`trim_terminal_metadata` works on text, since the annotation and the notes
+`compose` takes are text; `ReleaseMetadata` adds `source`; `locate` takes the
+author's region as a keyword; the exception is `RevisionNeedsRegionError`
+because ruff's N818 asks for the `Error` suffix and no module of the project
+suppresses it; `replace_region` and `new_baseline` take the file's line
+ending; `new_baseline` counts over every line of the span rather than
+through `baseline_of`; `render_requests`, `fresh_list` and
+`check_no_repartition` name the helpers the plan's tests imply.
+
+Writer notes: `.reviews/a.changelog-management.step8.journal.md` and
+`.reviews/a.changelog-management.step8.handoff.md`.
+
+### Change summary for step 8 changelog-management (round 2)
+
+Staged paths (9), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `test(release): add tag alias builders`:
+   `tests/unit/tools/release_workflow/changelog_history_support.py`
+2. `feat(release): render missing releases from tags`:
+   `tools/release_workflow/changelog/first_render.py`
+3. `test(release): cover the first render from tags`:
+   `tests/unit/tools/release_workflow/test_changelog_first_render/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_first_render/test_changelog_first_render_tdd.py`
+4. `feat(release): revise a section's commit list`:
+   `tools/release_workflow/changelog/revision.py`
+5. `test(release): cover revisions and suggested ranges`:
+   `tests/unit/tools/release_workflow/test_changelog_revision/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_revision/test_changelog_revision_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_revision/test_changelog_revision_candidates_tdd.py`
+6. `docs(changelog-management): record step 8 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 1 imports only existing modules; group 2 imports Step 6's `compose`
+and `render` and Step 3's `headings` and `text`; group 3 imports group 1,
+group 2, and Step 3, 6 and 7 modules; group 4 imports Step 6's `compose`,
+Step 7's `placement` and `provenance`, and Step 3's `text`; group 5 imports
+group 4 and Step 3, 6 and 7 modules, but neither group 1 nor group 2. Every
+commit imports cleanly. Every staged path is LF in the index.
+`commit-plan-check.bat --format json` reports the plan ready (exit 0).
+
+### Writer response for step 8 changelog-management (round 2)
+
+Writer response:
+
+All four round 1 findings are accepted and repaired in `revision.py`, each
+with tests in both line endings where the case has a line ending to choose:
+
+- Insertion point of a removed list: `new_baseline` no longer goes through
+  Step 7's `baseline_of`, which counts the offset over the lines before the
+  separator. It records the offset and line count over every line of the
+  revised span, trailing blank lines included, after checking the span is
+  the revised section. `test_a_removed_list_goes_back_where_it_was` removes
+  the list after its blank line, as the last section and before another
+  section, records the result, renders the list again through that
+  baseline, and gets the original bytes back; the recorded offset is 4 with
+  0 lines.
+- A fresh list left without a final line ending: `replace_region` ends it in
+  the file's line ending before any line after the region, or whenever the
+  section itself ends with a line ending, and leaves it unended only when it
+  becomes the end of a section that had no final line ending.
+  `test_a_list_left_unended_by_a_rule_stays_off_the_paragraph_after_it`
+  composes the fresh list with a real project rule that removes the
+  section's final line ending, replaces the list before an editorial
+  paragraph, records the baseline, locates the list again without the
+  paragraph, and revises it again with the paragraph kept.
+- Line ending after a heading alone: `replace_region` and `new_baseline` now
+  take the file's line ending as a keyword, `ending`, used wherever the
+  revision ends a line; the section alone cannot tell it when its only line
+  has none. `test_an_insertion_after_a_heading_alone_keeps_the_file_line_ending`
+  inserts after an unended heading in LF and CRLF files and parses the whole
+  file again.
+- Recorded run outside the section: `locate` checks that the recorded run
+  starts below the heading and ends within the section's lines before it
+  compares the list digest; otherwise it refuses with status 2 and a new
+  reason, the recorded position not lying below the heading within the
+  section. Suggested ranges are brought within the section, below the
+  heading, for every refusal. `test_a_recorded_run_outside_the_section_is_refused_with_ranges_inside_it`
+  covers a count stretched past the last list, an empty list past the end
+  and an offset on the heading, each with the digest a cut-short slice would
+  match.
+
+One note on the transcript: the round 1 answer's commit plan assessment
+listed the test paths without code spans, so the two `__init__.py` paths read
+as strong emphasis and `markdown-check` reported MD050 at those two
+transcript lines, which stopped the walk's check gate. With the human's
+authorization, those two lines now hold their paths in code spans, and no
+other byte of the transcript changed. Please keep file paths inside code
+spans in later answers.
+
+### Reviewer focus for step 8 changelog-management (round 2)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-8-round-2 -->
+
+## Round 2 by reviewer - Step 8
+
+- Recorded: 2026-12-09T10:55:08+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 8
+- Outcome: answer
+
+### Assessed index identity for step 8 changelog-management (exchange 1) (round 2)
+
+Baseline index tree: 68ddb7fabc080b35e6264871eb6bcd81b35b22e3
+
+Assessed index tree: 68ddb7fabc080b35e6264871eb6bcd81b35b22e3
+
+### Implementation check for step 8 changelog-management (exchange 1) (round 2)
+
+Result:
+
+Yes. Step 8 has been fully implemented.
+
+The first render resolves missing releases and tag metadata as specified. The revised list operations preserve the insertion point across removal and reinsertion in LF and CRLF, including when another section follows. The tests exercise an unterminated fresh list produced by a project rule, a second revision beside editorial text, and insertion after an unterminated heading. The range checks reject all three invalid stored positions before accepting their slice digests. These changes close the four findings from round 1.
+
+Validation plan effects:
+
+The staged step 8 assessment already records the repairs, the eleven regression cases, the Yes verdict and the removal of the earlier missing-work list. The reviewer made no edits this round.
+
+### Pre-repair mandatory checks and coverage for step 8 changelog-management (exchange 1) (round 2)
+
+The requestor reports a fresh whole-suite speed walk on the staged tree with 9,250 tests passing, 100% measured line coverage of `tools` and no duration exclusions. The two step-specific folders passed 97 cases. The reviewer checked the assertions and the production control flow statically.
+
+### Resolved validation set and sources for step 8 changelog-management (exchange 1) (round 2)
+
+`ghog day --full=speed --whole-suite` (project). The built-in speed default and the whole-suite selector from `pw scope day` agree with the request.
+
+### Resolver drift and direction for step 8 changelog-management (exchange 1) (round 2)
+
+No drift.
+
+### Repository state around validation for step 8 changelog-management (exchange 1) (round 2)
+
+The request tree, baseline and assessed tree all match. The validation-state comparison passed with zero changed paths, and the umbrella digest matched.
+
+### Repair inventory for step 8 changelog-management (exchange 1) (round 2)
+
+Repairs made: None.
+
+Paths staged: None.
+
+### Commit plan assessment for step 8 changelog-management (exchange 1) (round 2)
+
+The independent checker returned exit 0, state `valid`, ready `true`, and zero diagnostics. The nine staged paths have one group each. The order follows the dependencies in the code and tests.
+
+1. `test(release): add tag alias builders` covers `tests/unit/tools/release_workflow/changelog_history_support.py`.
+2. `feat(release): render missing releases from tags` covers `tools/release_workflow/changelog/first_render.py`.
+3. `test(release): cover the first render from tags` covers `tests/unit/tools/release_workflow/test_changelog_first_render/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_first_render/test_changelog_first_render_tdd.py`.
+4. `feat(release): revise a section's commit list` covers `tools/release_workflow/changelog/revision.py`.
+5. `test(release): cover revisions and suggested ranges` covers `tests/unit/tools/release_workflow/test_changelog_revision/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_revision/test_changelog_revision_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_revision/test_changelog_revision_candidates_tdd.py`.
+6. `docs(changelog-management): record step 8 validation` covers `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`.
+
+### Findings and boundaries for step 8 changelog-management (exchange 1) (round 2)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 8 changelog-management (exchange 1) (round 2)
+
+The staged step is ready for the human commit decision.
+
+### Decision rationale for step 8 changelog-management (exchange 1) (round 2)
+
+Recommend commit-ready. The document, step and round match the request. The implementation and tests address the plan and all four carried findings. The requestor provided green validation evidence, the staged changes match the planned scope, and the commit plan passed its independent check.
+
+### Final reviewer decision for step 8 changelog-management (exchange 1) (round 2)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-8-round-2 -->
+
+## Round 2 by human - Step 8 - human-confirmation
+
+- Recorded: 2026-12-09T11:33:40+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 8
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-2 -->
