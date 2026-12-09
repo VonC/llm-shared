@@ -2052,8 +2052,42 @@ step plans.
 
 ### Analysis of Step 8 implementation state
 
-Not started. Step 8 is not implemented because a missing root cannot be
-rebuilt from tags and a released section cannot be revised.
+Yes. Step 8 has been fully implemented.
+
+The four gaps code review round 1 found are repaired: a list removed after
+its blank line keeps that insertion point in its new baseline, so a later
+revision puts it back byte for byte; a fresh list a project rule left
+without a final line ending is ended before the lines after it, so an
+editorial paragraph never joins the last bullet; an insertion after a last
+line without line ending, a heading alone included, uses the file's line
+ending; and a recorded run that does not lie below the heading within the
+section is refused before its digest is trusted, with suggested ranges
+inside the section.
+
+The engine can now rebuild a missing release's section from its tags and
+revise a released section's commit list in place. `first_render.py` finds
+each eligible release no source file holds, gives one render per such release
+over its selector range, and reads its date, title, notes and alias notices
+from its tag aliases, as design Q14, Q27 and Q32 and plan decision Q11 decide;
+an all-lightweight release stops the run naming its tags. `revision.py`
+locates the commit list from the provenance baseline while the section digest
+matches, refuses with status 2 and suggested ranges otherwise, reads
+`--commit-list-lines`, replaces the region, records the new baseline, and
+refuses a revision while a repartition is pending. Every behavior the plan's
+tests list is covered, and the walk printed by `pw scope day` reports
+`exit=0`. Some signatures differ from the plan's sketch, each for a reason
+the code it meets imposes: `trim_terminal_metadata` takes and returns text,
+since the tag annotation and the notes `compose` takes are text;
+`ReleaseMetadata` also names the tag its title and notes come from, so
+`compose` numbers the notes as lines of that tag's message; `locate` takes
+the author's region as an optional `lines` argument; the exception is
+`RevisionNeedsRegionError`, since the project's lint rules ask for the
+`Error` suffix; `replace_region` and `new_baseline` take the file's line
+ending, and `new_baseline` takes the section, region, fresh list and span as
+assembled and counts the list's offset over every line of that span, where
+Step 7's `baseline_of` counts only the lines before the separator; and the
+helpers the plan leaves open are `render_requests`, `fresh_list` and
+`check_no_repartition`.
 
 ### Goal for Step 8
 
@@ -2078,27 +2112,224 @@ section, the `--commit-list-lines` region and the new baseline.
 
 ### What was implemented for Step 8
 
-_(empty — no check has taken place yet.)_.
+- **Missing releases and their renders** (`changelog/first_render.py`):
+  `missing_releases(history, sections)` keeps each eligible release HEAD
+  reaches that no source file holds as a released section, newest first.
+  `render_requests(history, releases)` gives one `RenderRequest` per release
+  over its selector range, its baseline release and its target as peeled
+  commit ids, the oldest release without a baseline.
+- **Release metadata**: `release_metadata(entry, *, local_zone=None)` reads
+  the release's aliases, at most one `vX.Y.Z` and one `X.Y.Z`. The date is
+  the calendar day, in its own recorded offset, of the annotated alias tagged
+  first, compared as instants, the naming alias on a tie. The title is the
+  whole first line of the naming alias's message when that alias is
+  annotated, otherwise of the annotated alias, and the notes are that
+  message below its first line, through `trim_terminal_metadata`.
+  `ReleaseMetadata.heading` writes the heading through Step 6's
+  `released_heading`, with `v` even for an unprefixed tag, so llm-shared's
+  `v0.14.0` gives
+  `## [v0.14.0] - 2026-11-12 - 2026-11-12 -- Groundhog Shares the Stopwatch`.
+- **Terminal metadata**: `trim_terminal_metadata(body)` removes a
+  `Release tooling:` trailer that is the last nonempty line, or the last but
+  one before a final `[valid]` line, with that line. Lines are read as the
+  tag classifier reads them; a `[valid]` in prose, a final `[valid]` without
+  trailer, a trailer before prose and a trailer without value stay.
+- **Alias notices**: a lightweight alias beside an annotated one gives a
+  notice naming both, the annotated one giving every field. Two tag objects
+  whose messages or tagger dates differ give a notice naming both, where the
+  date comes from and where the title and notes come from. Two refs to one
+  tag object, or two objects with one message and one date, give none. Only
+  a notice for two different instants shows dates, each a readable local
+  time with its offset in `local_zone`, by default the running computer's
+  zone at that instant, labelled with its alias: release v0.13.0 has two
+  different annotated tags, 0.13.0 and v0.13.0: its date comes from 0.13.0,
+  tagged first, at 2026-10-05 17:30:00 -05:00, while v0.13.0 was tagged at
+  2026-12-01 04:00:00 -05:00; its title and notes come from v0.13.0, the tag
+  that names the release. The heading keeps 2026-10-06. Equal instants are
+  said to be the same instant; an annotated alias Git reports without a
+  tagger date gives no date and gets none.
+- **Stops**: a release whose aliases are all lightweight, or whose annotated
+  aliases carry no tagger date, stops with status 2, naming its tags and the
+  way out: re-create one as an annotated tag on the same commit, or write
+  the section by hand.
+- **Locating the list** (`changelog/revision.py`):
+  `locate(section, baseline, fresh, *, lines=None)` returns a
+  `CommitListRegion` of lines of the file holding the section, start
+  included and end excluded. While the section's `normalized_sha256` matches
+  the baseline, the region is the recorded offset and line count, also after
+  a byte-preserving move, once the recorded run is known to lie below the
+  heading, wholly within the section, and its lines match the list digest.
+  Otherwise it raises `RevisionNeedsRegionError`, status 2, with its
+  `RegionCandidate` values. For a changed section, a recorded run outside an
+  unchanged section, such as a count stretched past its last line, an empty
+  list past its end or an offset on its heading, or a recorded list digest
+  that does not match, these are the lines at the recorded position, brought
+  below the heading within the section, and every run of the recorded
+  length matching the list digest, one candidate per range with its reasons
+  joined; a recorded empty list is never searched for. For a
+  section without a baseline, there is one candidate from the first
+  level-three heading outside fenced blocks that matches a group heading of
+  the fresh list to the end of the content, or none. The message names the
+  file and heading line, the reason, the option and each range with the
+  line differences replacing it would make, and shows no digest.
+- **Author's region**: `parse_lines_option(text)` reads `<start>:<end>`,
+  two numbers from 1 of at most nine digits, the start not after the end,
+  and refuses any other spelling with status 2; `locate` refuses a region
+  that does not lie below the heading within the section, naming the lines
+  it may use.
+- **Replacement and preview**: `fresh_list(composed)` cuts the commit list
+  out of a section composed from the fresh rendering, labeled and passed
+  through the rules, and refuses an unreleased one.
+  `replace_region(section, region, fresh, *, ending)` keeps every byte
+  outside the region and uses the file's line ending wherever it ends a
+  line: a last line without line ending that the list follows, the heading
+  alone included, is ended first, and a list a project rule left without a
+  final line ending is ended before the lines after it, or whenever the
+  section itself ends with a line ending. An identical list gives the
+  section's own bytes.
+  `line_differences(old, new, *, first)` gives each removed line, then each
+  added one, with its line number in the file, between the lines both share
+  at their start and end.
+- **New baseline and repartition**:
+  `new_baseline(section, region, fresh, span, *, ending)` records the
+  revised span as assembled, the list at the region's offset with its line
+  count, both counted over every line of the span, trailing blank lines
+  included, so a list removed after its blank line keeps that insertion
+  point; it refuses a span that is not the revised section.
+  `check_no_repartition(current, planned, version)` refuses with status 2
+  while Step 7's `is_repartition` reports a pending repartition, asking for
+  an ordinary run first.
+- **Test side**: `changelog_history_support.py` gains `annotated`, a tag with
+  its own tag object at a chosen instant and offset, `lightweight`,
+  `message`, the title, the body, then the trailer and `[valid]` when
+  validated, and `release_entry`, one eligible release read through
+  `release_history`; `aliases` keeps declaring two refs to one tag object.
+- **Line counts** (before, after, advisory estimate): `first_render.py` 0,
+  230, 230; `revision.py` 0, 370, 320; `changelog_history_support.py` 114,
+  150, +40; `test_changelog_first_render_tdd.py` 0, 310, 360;
+  `test_changelog_revision_tdd.py` 0, 320, 300;
+  `test_changelog_revision_candidates_tdd.py` 0, 224, 280. Every file stays
+  below the 550-line safe line.
+- **Validation evidence**: the two new folders pass 97 tests (`ghog single`,
+  exit 0), 11 of them added for the round 1 repairs; ruff, pyright strict
+  and radon (grade B or better) are clean.
+  `rg -n 'sha256' tools/release_workflow/changelog/revision.py` shows every
+  digest taken through `provenance.normalized_sha256`. The walk
+  `ghog day --whole-suite` printed by `pw scope day` reports `exit=0`, check
+  green, with its 147 affected tests passing.
 
 ### New types or classes introduced for Step 8
 
-_(empty — no check has taken place yet.)_.
+- `first_render.ReleaseMetadata` (`title`, `date`, `notes`, `notices`,
+  `source`, `heading`), and the functions `missing_releases`,
+  `render_requests`, `release_metadata` and `trim_terminal_metadata`.
+- `revision.CommitListRegion` (`path`, `start`, `end`), `RegionCandidate`
+  (`region`, `reason`, `differences`), `RevisionNeedsRegionError` (status 2,
+  `candidates`), and the functions `parse_lines_option`, `fresh_list`,
+  `locate`, `replace_region`, `line_differences`, `new_baseline` and
+  `check_no_repartition`.
+- Test side: `changelog_history_support.annotated`, `lightweight`, `message`
+  and `release_entry`.
 
 ### Architecture check for Step 8
 
-_(empty — no check has taken place yet.)_.
+- **Pure domain**: neither module reads a file, starts a process or writes;
+  they take the release history, parsed sections, baselines and bytes, and
+  return metadata, render requests, regions, bytes and verdicts.
+- **Imports**: `first_render.py` imports Step 6's `released_heading` and the
+  `RenderRequest` value it builds, Step 3's `headings` and `text`, and the
+  history, section, tag record and version types for annotations only.
+  `revision.py` imports `re`, Step 3's `same_as_generated` and `text`, Step
+  7's `is_repartition`, `RECORD`, `SectionBaseline` and `normalized_sha256`,
+  and `VersionToken`, with the composed section, section, placement,
+  settings and line-ending types for annotations only. Neither imports an adapter or the Git
+  port, and neither imports the other.
+- **Responsibilities**: which releases a first render creates and what their
+  tags say sits in `first_render.py`; where a revised list is and what
+  replaces it sits in `revision.py`. Rendering stays with Step 6's
+  `Renderer`, placement and provenance with Step 7, and the plan and the
+  writes with Steps 10 and 11.
+- **Existing features**: only the test support gains builders; no existing
+  module changes.
+
+No, there is nothing that needs fixing: no DDD-Hexagonal violation or smell
+is visible in Step 8.
 
 ### Performance check for Step 8
 
-_(empty — no check has taken place yet.)_.
+- **First render**: one pass over the sections for the versions present,
+  one over the releases, one dictionary of release commits for the render
+  requests, and at most two aliases per release.
+- **Revision**: locating a matching section hashes the section and the list
+  once; the line differences trim the common start and end in one pass each;
+  the baseline-free candidate follows the fences once and looks each heading
+  up in a set of fresh group headings. The candidate search of a changed
+  section scans it once per recorded list length, O(n x k) for a section of
+  n lines and a list of k lines, the bound the plan's complexity section
+  states for it, and it runs only on a refused revision of one section.
+- No other new computation is O(n^2) or O(n log n) in sections, releases or
+  lines.
+
+No, there is no performance issue that needs to be addressed for Step 8.
 
 ### Unit test coverage check for Step 8
 
-_(empty — no check has taken place yet.)_.
+The gate measures line coverage of `tools` (`[tool.coverage.run] source`),
+omitting `__init__.py` files, with `fail_under = 100`.
+
+- **`first_render.py`** (`test_changelog_first_render/`): the dated subject
+  as title for a prefixed and an unprefixed tag; the calendar day at +02:00
+  and -08:00; nine trimming cases; notes without restored headings,
+  composed; notes numbered as lines of their tag message; two refs to one
+  tag object and two equal tag objects; the Q27 pair;
+  `test_notice_dates_are_local_and_labelled` with the fixed -05:00 zone; the
+  computer's zone without one; notices without dates for one instant, a
+  lightweight alias and a shared object; equal instants in both declaration
+  orders; messages differing at one instant; an annotated alias without
+  tagger date on either side; a mixed release in both orders; four stops;
+  missing releases with their renders, and none; and a created v0.8.5
+  inserted into an archive in LF and CRLF, every existing byte kept.
+- **`revision.py`** (`test_changelog_revision/`): a renamed group in LF and
+  CRLF with its line differences; a byte-preserving move; blank lines and a
+  repeated bullet; an empty fresh list; an identical list; the new baseline
+  located again, and a wrong span refused; `40:40` on a section with an
+  empty list; four regions outside the section; three readings and ten
+  refused spellings of the option; the pending repartition and its absence;
+  `fresh_list` for a released and an unreleased section; five line
+  differences; an insertion after a last line without line ending; a list
+  removed after its blank line and put back byte for byte, last and before
+  another section, in LF and CRLF; a list a project rule leaves unended
+  before an editorial paragraph, located again and revised again; an
+  insertion after a heading alone in both line endings, the file parsed
+  again; then the candidates of an editorial bullet with the whole message,
+  a quoted old list, an editorial heading then its named region, an edit
+  that shifts nothing, a stale list digest, a recorded empty list, a shrunk
+  section, three recorded runs outside an unchanged section, and a section
+  without baseline with and without a matching group heading.
+
+No, no unit-tested class of Step 8 is below 100%: every line of the two new
+modules is reached by these tests.
 
 ### Feature integrity for Step 8
 
-_(empty — no check has taken place yet.)_.
+- **Existing feature behavior**: no existing module changes; the history
+  builders keep their signatures and the affected tests of the whole suite
+  pass. No command reaches the new modules until Steps 10, 11 and 13 wire
+  them in.
+- **Reporting or diagnostics**: every refusal carries status 2 and names the
+  release and its tags, or the file, the section's heading line and the
+  ranges to choose from with their line differences, with the way out; no
+  message shows a digest or a raw tagger date.
+- **Compatibility or rollout note**: sections dev_workflow wrote have no
+  baseline, so their first revision always proposes a range and needs
+  `--commit-list-lines`; a section the engine writes gets one once Step 11
+  writes the provenance record. `new_baseline` takes the revised span as
+  assembled: placing a revised section's bytes as revised, trailing blank
+  lines included, keeps the insertion point of a removed list, which a
+  layout dropping those blank lines would move.
+
+The intended output difference is none until Step 11 writes what these
+modules plan.
 
 ---
 
