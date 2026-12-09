@@ -6,6 +6,82 @@ release. The groundhog test loop (ghog), the prompt-workflow cycle (pw),
 and the commit and changelog helpers are mutualized across sibling
 projects.
 
+## [v0.15.1-SNAPSHOT unreleased] Return to Sender's Pane - 710211fbdfebc90e884a02e1938cd32d78ad3bbe
+
+A saved resume goes back to the Claude or Codex pane that paused it.
+
+- The Receipt Came Late
+  -- Both Windows lab panes resumed after the 100-second deadline.
+- Let Sleeping Waiters Wait
+  -- A surviving review waiter keeps its reviewer pending after hibernation.
+
+The bulk launcher now recognizes installed Claude and Codex editors. It checks
+for an empty input line before typing, reserves the send for that prompt and
+validates the marked command in the target checkout. A draft, an ambiguous
+editor or a mismatched pane identity keeps the launcher from proceeding.
+
+In the Windows lab, Claude and Codex both consumed their prompts after the
+launcher had exited with status 1. Their matching receipts explained the late
+success. A repeat launch skipped both prompts and preserved all 11 checked
+files. Confirmation within the deadline remains an open live check.
+
+### Key changes (v0.15.1)
+
+- **Protect work already in the pane.** A bulk launch skips a prompt with
+  a recorded manual attempt. A dispatch reservation prevents an automatic
+  resend when the first delivery is uncertain.
+
+- **Check for a live reviewer.** The launcher looks for shared review waiters
+  in the checkout. A surviving waiter or an unavailable process check keeps
+  reviewer activation pending. Hibernation alone cannot prove a fresh boot.
+
+- **Distinguish a timeout from a late receipt.** The disposable Windows lab
+  records the launch result and checks the receipt against the saved prompt
+  and pane. An operator can verify consumption even after a timeout.
+
+### 🚀 Features (v0.15.1)
+
+- *(resume)* Detect live checkout review waiters
+- *(resume)* Bind terminal delivery to the pane
+- *(resume)* Deliver paused sessions to saved panes
+
+### 🐛 Bug Fixes (v0.15.1)
+
+- *(resume-paused)* Leave unproved boots unresolved
+- *(resume-paused)* Limit history only on true boot
+- *(resume)* Register manual attempts before consent
+- *(resume)* Recognize an earlier Claude clear
+- *(resume-paused)* Detect Codex prompts and waiters
+- *(resume-session)* Validate in the target checkout
+
+### 🚜 Refactor (v0.15.1)
+
+- *(resume-paused)* Move generation checks
+
+### 📚 Documentation (v0.15.1)
+
+- *(resume-paused)* Record step 1 validation
+- *(resume-paused)* Retain Q28=A review exchange
+- *(resume)* Record rollout and acceptance gaps
+- *(resume)* Record acceptance checks and results
+- *(resume-paused)* Record step 8 validation
+- *(review)* Record the Step 8 follow-up
+- *(resume)* Explain late acceptance receipts
+
+### ⚡ Performance (v0.15.1)
+
+- *(tests)* Check malformed audit marks directly
+
+### 🧪 Testing (v0.15.1)
+
+- *(resume-paused)* Never reuse a clean recheck
+- *(resume)* Add an isolated tuitp guest lab
+- *(resume)* Cover delivery and recovery refusals
+
+### 🔨 Build (v0.15.1)
+
+- *(release)* Include psutil for waiter checks
+
 ## [v0.15.0] - 2026-11-24 - One Command, Every Waiting Pane
 
 resume_paused types each saved resume into the pane that paused it.

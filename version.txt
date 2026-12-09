@@ -1,46 +1,32 @@
-0.15.0 -- One Command, Every Waiting Pane
+0.15.1-SNAPSHOT -- Return to Sender's Pane
 
-resume_paused types each saved resume into the pane that paused it.
+A saved resume goes back to the Claude or Codex pane that paused it.
 
-- The Marker Carries the Consent
-  -- A launch-bound --resume-paused marker replaces repeated role questions.
-- Proof Before Keystrokes
-  -- No pane gets input until its identity, prompt and takeover check out.
+- The Receipt Came Late
+  -- Both Windows lab panes resumed after the 100-second deadline.
+- Let Sleeping Waiters Wait
+  -- A surviving review waiter keeps its reviewer pending after hibernation.
 
-Release 0.15.0 adds `resume_paused`, a human-only command that resumes every
-checkout whose pause prompt is still unused, in the Claude or Codex TUIOS pane
-named by its saved routing. Each pause now records that routing as one
-`resume-paused-routing` JSON block. The command plans each checkout without
-writes, skips duplicates and protected panes, and types one marked resume
-command per pane through a shell-free transport. The receiving
-`resume-session` or `review-resume` validates the marker against its own
-latest input before treating it as consent, then writes a schema 3 receipt or
-a marked claim. A saved reviewer is activated only after the requestor's
-takeover is proved. Until the live host matrix pins a Claude and a Codex
-profile, real panes report `duplicate-uncertain` and receive no input.
+The bulk launcher now recognizes installed Claude and Codex editors. It checks
+for an empty input line before typing, reserves the send for that prompt and
+validates the marked command in the target checkout. A draft, an ambiguous
+editor or a mismatched pane identity keeps the launcher from proceeding.
 
-Claude requestors now start every `wait-answer` in the background, so a
-resumed reviewer can prove the requestor holds no other waiting work.
-Copy-conversation can append each export to a dated daily journal under
-`JOURNAL_MISSION`, with an exclusive file lock and rollback on a failed write;
-new tests cover its Windows and POSIX openers. Commit gates add recommended
-spelling words before asking, and review summaries keep relative paths.
+In the Windows lab, Claude and Codex both consumed their prompts after the
+launcher had exited with status 1. Their matching receipts explained the late
+success. A repeat launch skipped both prompts and preserved all 11 checked
+files. Confirmation within the deadline remains an open live check.
 
 ### Key changes
 
-- **Resume every waiting pane at once**: Run `bin\resume_paused.bat` from a
-  terminal, with `--dry-run`, `--clear`, `--except NAME` or
-  `--switch-roles NAME`. It refuses every launch from a recognized agent pane,
-  preview included, and prints one `PLAN`, `PENDING`, `DONE` or `ERROR` line
-  per checkout with the saved routing and validation result of each target.
+- **Protect work already in the pane.** A bulk launch skips a prompt with
+  a recorded manual attempt. A dispatch reservation prevents an automatic
+  resend when the first delivery is uncertain.
 
-- **Carry the launch consent, not a capability**: Each marker binds the prompt
-  SHA-256, receiving pane, host, role and exchange. `resume_paused_validate`
-  proves the marked command is the pane's latest input before any receipt,
-  journal write or review claim; a mismatch stops without consuming the
-  prompt. Schema 3 receipts add the launch id, pane and assignment binding.
+- **Check for a live reviewer.** The launcher looks for shared review waiters
+  in the checkout. A surviving waiter or an unavailable process check keeps
+  reviewer activation pending. Hibernation alone cannot prove a fresh boot.
 
-- **Journal conversations by mission day**: Set `JOURNAL_MISSION` to an
-  absolute `YYYYMM-NAME` folder and copy-conversation appends each export to
-  `<name>YYYYMMDD.txt`, where the day starts at 06:00. A new file opens with a
-  French date heading; existing bytes and non-UTF-8 files are never rewritten.
+- **Distinguish a timeout from a late receipt.** The disposable Windows lab
+  records the launch result and checks the receipt against the saved prompt
+  and pane. An operator can verify consumption even after a timeout.
