@@ -17,7 +17,8 @@ fenced blocks"; decisions Q05 and Q06):
   or tabs, closes. A backtick fence whose info string holds a backtick is an
   inline code span, not a fence. The lines of a block, its fences included,
   are never headings or links. A block still open at the end of the file
-  fails naming its opening line and the fence that would close it.
+  fails naming its opening line and the fence that would close it, worded by
+  `fence_never_closes`, which curated reading shares (Step 9).
 - `ChangelogError` carries the status, 2 unless stated; `located` starts its
   message with the file and the line it names. `line_text` decodes one line
   for a grammar check, failing on bytes that are not UTF-8; `shown` renders a
@@ -154,6 +155,12 @@ def _closes(text: bytes, run: bytes) -> bool:
     return fence[:1] == run[:1] and len(fence) >= len(run) and _CLOSING_TAIL.fullmatch(match[2]) is not None
 
 
+def fence_never_closes(path: str, index: int, run: str) -> str:
+    """Word the failure of a block still open at the end: its opening line, 0-based, and the fence that would close it."""
+    detail = f"a fenced code block opens here and never closes, hiding every heading after it; close it with a line {run!r}"
+    return located(path, index + 1, detail)
+
+
 class FenceTracker:
     """Which lines of a file sit inside a fenced code block, its fences included, computed once."""
 
@@ -173,9 +180,7 @@ class FenceTracker:
                 inside.append(True)
                 opened = None if _closes(text, opened[1]) else opened
         if opened is not None:
-            closing = opened[1].decode("ascii")
-            detail = f"a fenced code block opens here and never closes, hiding every heading after it; close it with a line {closing!r}"
-            raise ChangelogError(located(path, opened[0] + 1, detail))
+            raise ChangelogError(fence_never_closes(path, opened[0], opened[1].decode("ascii")))
         self._inside = tuple(inside)
 
     def inside(self, index: int) -> bool:

@@ -12,7 +12,13 @@ Q21):
   and accepts only the generated heading forms. A curated file is never
   written: it keeps its first line ending, reads a heading naming no version
   as a plain boundary and refuses a versioned-looking heading outside its
-  forms. A fence left open fails in both modes.
+  forms. A fence left open fails in both modes. Step 9 adds
+  `read_curated_file`, curated validation's lenient read: it names every
+  heading outside the curated forms, in file order, reads each as a boundary
+  naming no version, and, above a fence left open, still reads every line
+  before it, returning the fence's failure beside them. Its fences are those
+  `curated_blocks` reads, inside list items and block quotes too, so its
+  headings and the links curated validation reads agree on them.
 - The root preamble is the header of `changelog-header.md`, its endings
   normalized and its trailing blank lines removed, one empty line, then,
   when an archive is linked, `Older releases:`, one empty line, one link per
@@ -45,6 +51,7 @@ from difflib import SequenceMatcher
 from itertools import zip_longest
 from typing import TYPE_CHECKING
 
+from tools.release_workflow.changelog.curated_blocks import read_blocks
 from tools.release_workflow.changelog.headings import (
     HeadingError,
     SectionKind,
@@ -71,6 +78,8 @@ from tools.release_workflow.sources.model import VersionToken
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
+
+    from tools.release_workflow.changelog.curated_blocks import Blocks
 
 type _Classify = Callable[[str, int, bytes], tuple[SectionKind, VersionKey | None]]
 
@@ -107,19 +116,37 @@ class ParsedFile:
 
 
 @dataclass(frozen=True)
+class CuratedRead:
+    """A curated file as validation reads it: the lines parsed, each heading refused, a fence left open, its blocks."""
+
+    parsed: ParsedFile
+    refused: tuple[str, ...]
+    unclosed: str | None
+    blocks: Blocks
+
+
+@dataclass(frozen=True)
 class Generated:
     """Newly generated section bytes in the set's line ending, which `arrange` lays out canonically."""
 
     content: bytes
 
 
-def _parse(path: str, content: bytes, lines: tuple[bytes, ...], ending: LineEnding, classify: _Classify) -> ParsedFile:
-    """Cut the content at each level-two heading outside fenced blocks, classifying each heading."""
-    fences = FenceTracker(path, lines)
+def _parse(path: str, lines: Sequence[bytes], ending: LineEnding, classify: _Classify,
+           fenced: Sequence[bool] | None = None) -> ParsedFile:
+    """Cut the lines, which join back to the content, at each level-two heading outside fenced blocks, classifying each.
+
+    `fenced` tells, per line, whether a fenced block holds it, as curated reading finds them; without it,
+    `FenceTracker` finds them.
+    """
+    content = b"".join(lines)
+    if fenced is None:
+        fences = FenceTracker(path, lines)
+        fenced = [fences.inside(index) for index in range(len(lines))]
     starts: list[tuple[int, int, SectionKind, VersionKey | None]] = []
     offset = 0
     for index, line in enumerate(lines):
-        if not fences.inside(index) and is_level_two(line):
+        if not fenced[index] and is_level_two(line):
             starts.append((offset, index + 1, *classify(path, index + 1, line)))
         offset += len(line)
     bounds = [start[0] for start in starts] + [len(content)]
@@ -151,14 +178,48 @@ def _curated(path: str, number: int, line: bytes) -> tuple[SectionKind, VersionK
 def parse_generated_file(path: str, content: bytes, ending: LineEnding | None = None) -> ParsedFile:
     """Parse a generated root or archive; `ending` is the set's, the root's, when the file must use it."""
     lines = split_lines(content)
-    return _parse(path, content, lines, line_ending(path, lines, ending), _generated)
+    return _parse(path, lines, line_ending(path, lines, ending), _generated)
+
+
+def _first_ending(lines: Sequence[bytes]) -> LineEnding:
+    """Return the ending of the first terminated line, LF without one."""
+    return next((found for found in map(ending_of, lines) if found is not None), LineEnding.LF)
 
 
 def parse_curated_file(path: str, content: bytes) -> ParsedFile:
     """Parse a curated root or archive, keeping its first line ending, LF without one."""
     lines = split_lines(content)
-    ending = next((found for found in map(ending_of, lines) if found is not None), LineEnding.LF)
-    return _parse(path, content, lines, ending, _curated)
+    return _parse(path, lines, _first_ending(lines), _curated)
+
+
+def read_curated_file(path: str, content: bytes) -> CuratedRead:
+    """Parse a curated root or archive, reading each heading outside the curated forms as a boundary naming no version.
+
+    Curated validation names every such heading at once, where `parse_curated_file` stops at the first. Fenced
+    blocks are those `curated_blocks.read_blocks` reads, inside list items and block quotes too. One left open hides
+    every line from its opening fence: the lines before it are still parsed, the last section ending there, and the
+    failure is returned beside them rather than raised.
+
+    Returns:
+        The file parsed, up to a fence left open; the refusal of each heading outside the forms, in file order, as
+        `parse_curated_file` words it; the failure of the fence left open, or `None`; and the blocks read.
+    """
+    lines = split_lines(content)
+    ending = _first_ending(lines)
+    blocks = read_blocks(path, lines)
+    if blocks.unclosed is not None:
+        lines = lines[:blocks.unclosed[0]]
+    refused: list[str] = []
+
+    def lenient(file: str, number: int, line: bytes) -> tuple[SectionKind, VersionKey | None]:
+        try:
+            return _curated(file, number, line)
+        except ChangelogError as error:
+            refused.append(str(error))
+            return SectionKind.NO_VERSION, None
+
+    parsed = _parse(path, lines, ending, lenient, blocks.fenced)
+    return CuratedRead(parsed, tuple(refused), None if blocks.unclosed is None else blocks.unclosed[1], blocks)
 
 
 def _header_lines(header: bytes) -> list[bytes]:

@@ -10,7 +10,8 @@ or LF. Backtick and tilde fences of three or more, indented up to three
 spaces, hide their lines, fences included, until a fence of the same
 character, at least as long and followed only by spaces or tabs, closes them;
 a backtick fence whose info string holds a backtick is inline code. A fence
-still open at the end fails naming its opening line and the closing fence. A
+still open at the end fails naming its opening line and the closing fence,
+worded by `fence_never_closes`, which curated reading shares (Step 9). A
 heading line that is not UTF-8 fails naming its line; every failure has
 status 2 unless stated.
 """
@@ -24,6 +25,7 @@ from tools.release_workflow.changelog.text import (
     FenceTracker,
     LineEnding,
     ending_of,
+    fence_never_closes,
     line_ending,
     line_text,
     located,
@@ -182,6 +184,12 @@ def test_a_fence_open_at_the_end_fails_naming_its_opening_line() -> None:
     assert str(caught.value) == ("CHANGELOG.md:3: a fenced code block opens here and never closes, hiding every "
                                  "heading after it; close it with a line '````'")
     assert caught.value.exit_code == _INVALID
+
+
+def test_the_open_fence_failure_is_worded_from_its_line_and_run() -> None:
+    """Step 9: the 0-based opening line, named 1-based, and the fence that would close it, as `FenceTracker` words it."""
+    assert fence_never_closes("docs/a.md", 6, "~~~") == ("docs/a.md:7: a fenced code block opens here and never "
+                                                       "closes, hiding every heading after it; close it with a line '~~~'")
 
 
 def test_a_crlf_fence_is_tracked_like_an_lf_one() -> None:

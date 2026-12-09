@@ -19,6 +19,14 @@ ending that must be followed is refused naming its file and last line; a
 generated section ends with one empty line before another section and with
 its last line ending at the end of a file. A present span equals generated
 content when both match without their trailing blank lines.
+
+Step 9 adds the lenient read of curated validation: every heading outside the
+curated forms is named, in file order, and read as a boundary naming no
+version; above a fence left open, every line before it is still read, the
+fence's failure given beside them. Its fences are those the link reading
+finds (round 2 of code review): `- ~~~` and an indented closing fence hold
+the indented heading between them, and a fence a list item leaves open at
+the end of the file fails.
 """
 
 from __future__ import annotations
@@ -44,6 +52,7 @@ from tools.release_workflow.changelog.document import (
     arrange,
     parse_curated_file,
     parse_generated_file,
+    read_curated_file,
     same_as_generated,
 )
 from tools.release_workflow.changelog.headings import SectionKind
@@ -166,6 +175,49 @@ def test_a_curated_heading_outside_the_forms_fails_naming_its_line() -> None:
         parse_curated_file(_ROOT, b"# Changelog\n\n## [0.0.25 notes\n")
     assert str(caught.value).startswith(f"{_ROOT}:3: '## [0.0.25 notes': looks versioned but fits none of ")
     assert caught.value.exit_code == _INVALID
+
+
+def test_reading_a_curated_file_names_every_heading_outside_the_forms() -> None:
+    """Step 9: lines 3 and 7 are named in order and read as boundaries naming no version; the parse names line 3."""
+    content = b"# Changelog\n\n## [0.0.25 notes\n\n## 0.0.24\n\n## v0.0.23]\n"
+    read = read_curated_file(_ROOT, content)
+    parsed, refused = read.parsed, read.refused
+    assert read.unclosed is None
+    assert [(section.line, section.kind, section.key) for section in parsed.sections] == [
+        (3, SectionKind.NO_VERSION, None), (5, SectionKind.CURATED, (0, 0, 24)), (7, SectionKind.NO_VERSION, None)]
+    assert [problem.split(": ", 2)[:2] for problem in refused] == [[f"{_ROOT}:3", "'## [0.0.25 notes'"],
+                                                                   [f"{_ROOT}:7", "'## v0.0.23]'"]]
+    assert parsed.preamble + b"".join(section.span for section in parsed.sections) == content
+    with pytest.raises(ChangelogError) as caught:
+        parse_curated_file(_ROOT, content)
+    assert str(caught.value) == refused[0]
+
+
+def test_a_heading_inside_a_list_items_fence_names_no_section() -> None:
+    """Round 2: the indented `## 0.0.25` sits in the item's fenced block; `## 0.0.24` after it is the only section."""
+    read = read_curated_file(_ROOT, b"# Title\n\n- ~~~\n  ## 0.0.25\n  ~~~\n\n## 0.0.24\n")
+    assert ([(section.line, section.key) for section in read.parsed.sections], read.unclosed) == ([(7, (0, 0, 24))], None)
+
+
+def test_a_fence_a_list_item_leaves_open_stops_the_read() -> None:
+    """Round 2: the item's fence still open at the end hides the indented heading; the section above it is read."""
+    read = read_curated_file(_ROOT, b"# Title\n\n## 0.0.25\n\n- ~~~\n  ## 0.0.24\n")
+    assert [(section.line, section.key) for section in read.parsed.sections] == [(3, (0, 0, 25))]
+    assert read.unclosed == (f"{_ROOT}:5: a fenced code block opens here and never closes, hiding every heading after "
+                             "it; close it with a line '~~~'")
+
+
+@pytest.mark.parametrize("ending", list(LineEnding))
+def test_reading_a_curated_file_stops_at_an_open_fence_and_names_it(ending: LineEnding) -> None:
+    """Step 9: the headings above the fence are read and named, the last section ending at the fence; then its failure."""
+    content = encoded("# Title\n\n## [0.0.26 notes\n\n## 0.0.25\n\n~~~\n## 0.0.24\n", ending)
+    read = read_curated_file(_ROOT, content)
+    end = ending.terminator
+    assert [(section.line, section.key, section.span) for section in read.parsed.sections] == [
+        (3, None, b"## [0.0.26 notes" + end + end), (5, (0, 0, 25), b"## 0.0.25" + end + end)]
+    assert (read.parsed.ending, [problem.split(": ", 1)[0] for problem in read.refused]) == (ending, [f"{_ROOT}:3"])
+    assert read.unclosed == (f"{_ROOT}:7: a fenced code block opens here and never closes, hiding every heading after "
+                             "it; close it with a line '~~~'")
 
 
 def test_a_curated_file_may_mix_endings() -> None:
