@@ -55,8 +55,8 @@ name is a syntax error, exit status 2, before any discovery.
 4. Takes a per-checkout guard without waiting; a guard another launch holds
    skips that checkout.
 5. Re-checks every target immediately before each send, types the marked
-   command as one shell-free argument, and proves its acceptance within a
-   100-second budget. Only tool-owned, unsubmitted Codex input may get one
+   command as one shell-free argument, and waits up to 100 seconds for
+   evidence of acceptance. Only tool-owned, unsubmitted Codex input may get one
    recovery Enter; uncertain input is never retyped.
 6. For a requestor, observes for at most 120 seconds that its receiver
    consumed the prompt and holds the current marked claim, then activates the
@@ -121,6 +121,12 @@ omitted 3 pane(s) without a prompt-bearing target
 | 2 | Invalid command-line syntax. |
 
 A dry run applies the same classification and name-validation failures.
+
+An `acceptance-unproved` result means the launcher reached its deadline
+without confirming the input and exited with status 1. The pane can still
+consume the prompt afterward. A matching schema 3 receipt confirms that
+consumption. For a single-agent resume, a later launch then reports
+`SKIP` with reason `already-used` and leaves the pane alone.
 
 ## The limits=claude-wait-scope code
 
