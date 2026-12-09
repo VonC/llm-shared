@@ -26,6 +26,12 @@ generated-mode archives and `recent-from`, `parsed` parses a file written
 with `encoded`, `released_sections` writes the sections of several versions
 newest first, and `release_history` observes one eligible `v<version>` tag
 per commit through the repository simulation.
+
+Step 9 adds the curated project: `curated_settings` declares curated-mode
+archives and `recent-from`, `write_project` writes `version.txt` and the
+changelog files under a folder, and `curated_inputs` writes a
+`CuratedProject`, declares its tags (workspace-halo's by default, HEAD one
+commit after `v0.0.24`) and reads its inputs as curated mode does.
 """
 
 from __future__ import annotations
@@ -33,9 +39,15 @@ from __future__ import annotations
 import hashlib
 import sys
 from contextlib import contextmanager
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
-from tests.unit.tools.release_workflow.changelog_history_support import Tag, repository
+from tests.unit.tools.release_workflow.changelog_history_support import (
+    WORKSPACE_HALO,
+    Tag,
+    repository,
+)
+from tools.release_workflow.changelog.curated import read_inputs
 from tools.release_workflow.changelog.document import parse_generated_file
 from tools.release_workflow.changelog.settings import (
     ArchiveRange,
@@ -46,10 +58,11 @@ from tools.release_workflow.changelog.text import LineEnding
 from tools.release_workflow.sources.model import VersionToken
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Sequence
+    from collections.abc import Generator, Mapping, Sequence
     from pathlib import Path
 
     from tests.unit.tools.release_workflow.git_test_support import GitSandbox
+    from tools.release_workflow.changelog.curated import CuratedInputs
     from tools.release_workflow.changelog.document import ParsedFile
     from tools.release_workflow.tags import ReleaseHistoryResult
 
@@ -146,6 +159,40 @@ def release_history(sandbox: GitSandbox, cwd: Path, versions: Sequence[str]) -> 
     declared = [Tag(f"v{version}", f"c{number}") for number, version in enumerate(versions, 1)]
     history, _ = repository(sandbox, cwd, len(versions) + 1, declared).observe(VersionToken.parse("99.0.0"))
     return history
+
+
+def curated_settings(*ranges: tuple[str, str], recent_from: str | None = None) -> ChangelogSettings:
+    """Declare curated-mode settings: the archives of the ranges and `recent-from`."""
+    return replace(changelog_settings(*ranges, recent_from=recent_from), mode=Mode.CURATED)
+
+
+def write_project(root: Path, files: Mapping[str, str], *, version: str, ending: LineEnding = LineEnding.LF) -> None:
+    """Write `version.txt` with the version and a title, then each file's LF text in the line ending, folders created."""
+    (root / "version.txt").write_bytes(f"{version} -- Next Steps\n".encode())
+    for path, text in files.items():
+        target = root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(encoded(text, ending))
+
+
+@dataclass(frozen=True)
+class CuratedProject:
+    """A curated project to write: its files, settings, `version.txt` version, tags and history length."""
+
+    files: Mapping[str, str]
+    settings: ChangelogSettings = field(default_factory=curated_settings)
+    version: str = "0.0.25-SNAPSHOT"
+    declared: Sequence[Tag] = WORKSPACE_HALO
+    length: int = 6
+    side: Mapping[str, str] | None = None
+    ending: LineEnding = LineEnding.LF
+
+
+def curated_inputs(sandbox: GitSandbox, root: Path, project: CuratedProject) -> CuratedInputs:
+    """Write the project under `root`, declare its history, then read its inputs as curated mode does."""
+    write_project(root, project.files, version=project.version, ending=project.ending)
+    git = repository(sandbox, root, project.length, project.declared, side=project.side).git
+    return read_inputs(root, project.settings, git)
 
 
 # eof
