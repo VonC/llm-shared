@@ -2337,8 +2337,17 @@ modules plan.
 
 ### Analysis of Step 9 implementation state
 
-Not started. Step 9 is not implemented because a hand-written changelog has
-no validation and no lookup.
+Yes. Step 9 has been fully implemented.
+
+Rounds 1 to 3 of the code review found ten gaps, each now repaired and
+covered. A missing root or a fenced block left open no longer hides any
+failure the rest of the files establish, a section no release names
+included. The headings and the links of a curated file are read through one
+reading of its blocks (`curated_blocks.py`), so both agree on every fenced
+block, and the links follow the blocks and inline content CommonMark
+renders (`curated_links.py`). The link reading left `curated.py` as the
+plan's split guidance asks once it would pass 550 lines, in two modules so
+each stays below that line.
 
 ### Goal for Step 9
 
@@ -2356,27 +2365,317 @@ read-only release validation.
 
 ### What was implemented for Step 9
 
-_(empty — no check has taken place yet.)_.
+- **Reading** (`changelog/curated.py`): `read_inputs(root, settings, git)`
+  reads `version.txt` through version-sources' `read_document`, the changelog
+  files through `read_files`, then the release history and the reservation of
+  the version.txt version through the shared selector
+  (`tags.release_history`, `tags.version_reservation`).
+  `read_files(root, settings, view)` reads the root and each declared archive
+  that exists through one `FileView`, and nothing else. Neither writes.
+- **Validation**: `validate(inputs, *, release_version=None)` reads each file
+  once with `document.read_curated_file`, its headings and its blocks, then
+  builds its blocks of failures in the design's order. First, a missing root
+  and each fenced block left open, which hides the rest of its file, under
+  one lead saying no release is said to lack a section, then the headings
+  outside the four forms, each named with its file, line and the forms, then
+  each version named in several sections, with every place and the file
+  `.release.ini` gives it, or the gap it lies in. Second, Step 4's
+  `check_agreement` in curated mode, the forthcoming target's section
+  accepted without a tag; when a file is not read whole, Step 4's
+  `check_released_sections` instead names each section shown that no
+  release names, the target's still exempt, and no release is said to lack
+  a section. Third, each section outside its destination, or in a gap, named
+  through Step 7's `placement.destination`. Fourth, each version section
+  that comes after an older one in its file. Fifth, the missing links, none
+  required from a file missing or cut short by an open fence. Sixth, the
+  classification of the version.txt version through Step 4's `classify` and
+  `refusal`: a reserved or ambiguous version fails. The checks after the
+  first run on the lines read, so one run names a refused heading above an
+  archive's open fence, a reversed readable root, an untagged section shown
+  and a reserved target together. A heading outside the forms reads as a
+  boundary naming no version, so a fenced `## 0.0.25` or `## [0.0.25 notes`
+  satisfies no release check, and an empty `## Unreleased` is kept and not
+  counted. At release, `release_version` replaces the sixth check and is the
+  version `check_agreement` requires, even from a snapshot `version.txt`.
+  Success returns the number of version sections checked and Step 4's
+  `notice`: a release below HEAD, or the target's section still to write.
+- **Blocks** (`changelog/curated_blocks.py`, split from the link reading):
+  `read_blocks(path, lines)` reads a file's blocks as CommonMark reads them,
+  one line at a time: block quotes and lazy paragraph lines, list items and
+  the column their content starts at, at most 32 deep, ATX and setext
+  headings, thematic breaks, fenced blocks inside their container, the seven
+  kinds of HTML block, and indented code. A fence inside a list item or a
+  block quote ends with its container and closes with a fence indented from
+  the container's content column, so `- ~~~`, an indented body line and a
+  `~~~` indented two spaces make one block. Each line of a fenced or HTML
+  block is stripped of exactly its container's block quote markers and list
+  item indentation before its end is looked for, so `> ~~~` inside a
+  top-level fence, or an extra quote marker inside a quoted one, is a line
+  of code, and an HTML block ends with its block quote or list item. It
+  returns the paragraphs and headings links
+  render in, the link reference definitions, which lines a fenced block
+  holds, and a fenced block still open at the end of the file with its
+  failure. Definitions are read from the start of each paragraph when it
+  ends: a label, possibly over two lines, a colon, the destination on the
+  same line or the next, and an optional title on either, a title followed
+  by text dropping out; one never interrupts a paragraph, and the first
+  definition of a label wins, labels matched without case or extra
+  whitespace. A destination loses its angle brackets, and its backslash
+  escapes and character references (decimal, hexadecimal and HTML5 names)
+  are decoded in one pass, an unknown name kept and an invalid code point
+  replaced.
+- **Links** (`changelog/curated_links.py`, split from `curated.py`):
+  `block_links(blocks)` reads each paragraph or heading once: backslash
+  escapes, code spans paired by backtick run length, a backslash staying
+  literal inside one, so the backtick after it can close the span while an
+  escaped backtick opens none; raw HTML (comments, processing instructions,
+  declarations, CDATA, open tags with their attributes and closing tags) and
+  autolinks, whose text renders no link, an unclosed one being plain text;
+  then the brackets: inline links, and full, collapsed and shortcut
+  reference links whose label is defined. A link inside an image description
+  is alternative text, kept only when the image never closes, and a linked
+  image is a link; a link's text holds no other link.
+  `working_links(path, content)` reads the blocks from bytes, failing on a
+  fenced block left open, then their links. `resolve(path, destination)`
+  refuses a scheme (an absolute URL or a drive such as `C:`), a leading `/`
+  or a backslash, removes the `#` fragment, percent-decodes the rest and
+  resolves it from the linking file's directory. The root needs a working
+  link to each declared archive that exists or whose range holds a release
+  or a version section, and each existing archive one back; each missing
+  link is named with one to add, the link back written from the archive's
+  folder.
+- **Lookup**: `lookup(files, version)` searches the root, then the version's
+  destination archive (the root alone for a version in a gap), and returns
+  the first section naming the version with CRLF turned to LF, a lone
+  carriage return and every other byte kept. A missing section fails with
+  status 2 naming the files searched, an absent one as absent, and a fenced
+  block left open in a file searched fails naming its line. It runs no other
+  check: a heading outside the forms is a plain boundary there.
+- **Document reading** (`changelog/document.py`):
+  `read_curated_file(path, content)` returns a `CuratedRead`: the file parsed
+  as `parse_curated_file` does, every refused heading with its message
+  instead of stopping at the first, the failure of a fenced block left open,
+  if any, and the blocks read. Its fenced blocks are those `read_blocks`
+  finds, so a heading inside a list item's fence is no section. Above a
+  fence left open, the lines before it are parsed as the whole file: their
+  headings are named and the last section ends at the fence.
+  `parse_curated_file` keeps its behavior; both share the new `_first_ending`
+  helper, and `_parse` takes the lines and, from the curated reader, the
+  fenced lines.
+- **Agreement** (`changelog/classification.py`):
+  `check_released_sections(sections, history, *, target, mode)` runs the
+  direction of `check_agreement` the sections shown establish alone: each
+  released section no eligible release names, the target's aside, worded as
+  `check_agreement` words it. `check_agreement` keeps its behavior.
+- **Fences** (`changelog/text.py`): `fence_never_closes(path, index, run)`
+  words the failure of a fence still open at the end, for `FenceTracker` and
+  `read_blocks` alike. `FenceTracker` keeps its behavior.
+- **Package docstring** (`changelog/__init__.py`): lists the modules of
+  Steps 7 to 9, `curated_blocks` and `curated_links` included; the file
+  keeps its CRLF line endings.
+- **Test side**: `changelog_support.py` gains `curated_settings`,
+  `write_project`, which writes `version.txt` and the files in a chosen line
+  ending, `CuratedProject`, the files, settings, version and tags of a test
+  project, and `curated_inputs`, which writes that project into a Git sandbox
+  with its tags and reads it through `read_inputs`.
+- **Line counts** (before, after, advisory estimate): `curated.py` 0, 356,
+  420; `curated_blocks.py` 0, 368, none; `curated_links.py` 0, 321, none;
+  `document.py` 396, 457; `classification.py` 289, 308; `text.py` 186, 191;
+  `test_changelog_curated_tdd.py` 0, 403, 300;
+  `test_changelog_curated_links_tdd.py` 0, 419, 240;
+  `test_changelog_curated_links_pbt.py` 0, 46, none; `changelog_support.py`
+  151, 198; `test_changelog_document_tdd.py` 249, 301;
+  `test_changelog_text_tdd.py` 194, 202; `test_changelog_agreement_tdd.py`
+  249, 265. Every file stays below the 550-line safe line. The block and
+  inline reading of the review rounds would have taken `curated.py` past
+  550, so its link parser and resolver moved out, as the plan's split
+  guidance asks, into `curated_links.py` and, for the blocks the curated
+  reader shares, `curated_blocks.py`. The two curated test files pass their
+  estimates by 103 and 179 lines, for the partial-reading, block, inline,
+  definition and container cases of the review rounds.
+- **Validation evidence**: `ghog single` on `test_changelog_curated`,
+  `test_changelog_document`, `test_changelog_text` and
+  `test_changelog_classification`: 466 tests, exit 0. Branch coverage of
+  `curated.py`, `curated_blocks.py`, `curated_links.py`, `document.py`,
+  `classification.py` and `text.py`, measured with pytest-cov on those four
+  folders: 100%. ruff, pyright strict and radon (grade B or better) are
+  clean. `rg -n 'import'` on `curated.py`, `curated_blocks.py` and
+  `curated_links.py` shows no import of `render`, `rules`, `legacy_rules`,
+  `cliff_config` or a git-cliff module, and none comes through `placement`,
+  `classification`, `document` or `text`. The resolved validation set,
+  `ghog day --full=speed --whole-suite`, reports `exit=0`, check green, with
+  the whole suite passing.
 
 ### New types or classes introduced for Step 9
 
-_(empty — no check has taken place yet.)_.
+- `curated.CuratedFiles` (`settings`, `contents`), `CuratedInputs` (`files`,
+  `token`, `history`, `reservations`), `CuratedReport` (`checked`,
+  `notices`), and the functions `validate`, `lookup`, `read_files` and
+  `read_inputs`.
+- `curated_blocks.Blocks` (`paragraphs`, `definitions`, `fenced`,
+  `unclosed`), and the functions `read_blocks`, `normal_label` and `decoded`
+  with the patterns `ANGLED` and `TITLE` and the bound `LABEL_LIMIT`, which
+  `curated_links` shares.
+- `curated_links.Link` (`line`, `destination`), and the functions
+  `block_links`, `working_links` and `resolve`.
+- `document.CuratedRead` (`parsed`, `refused`, `unclosed`, `blocks`) and
+  `document.read_curated_file`.
+- `classification.check_released_sections` and `text.fence_never_closes`.
+- Test side: `changelog_support.curated_settings`, `write_project`,
+  `CuratedProject` and `curated_inputs`.
 
 ### Architecture check for Step 9
 
-_(empty — no check has taken place yet.)_.
+- **Rules apart from reading**: `validate`, `read_blocks`, `block_links`,
+  `working_links`, `resolve`, `lookup`, `read_curated_file`,
+  `check_released_sections` and `fence_never_closes` take values (settings,
+  bytes, lines, the version token, the release history) and return values or
+  raise; they read no file and start no process. Only `read_files` and
+  `read_inputs` read, through the ports the release workflow already
+  defines, `FileView` and the Git execution context passed in, as
+  version-sources' `read_document` does, and nothing in the modules writes.
+- **Imports**: `curated.py` imports `posixpath`, `dataclass` and `pairwise`
+  from the standard library; `curated_links`; Step 3's `document`, `headings`
+  and `text`; Step 4's `classification`; Step 7's `placement`; Step 1's
+  `Mode`; the shared `tags` selector; and version-sources' `read_document`,
+  `FileView` and `VersionToken`, with the settings, sections, blocks, history
+  and Git context types for annotations only. `curated_links.py` imports
+  `posixpath`, `re`, `dataclass`, `field` and `unquote` from the standard
+  library, `curated_blocks` and Step 3's `text`; `curated_blocks.py` imports
+  `re`, `dataclass`, `field` and `html5` and Step 3's `text` alone;
+  `document.py` gains `curated_blocks` for its curated reader. None imports
+  an adapter, a renderer, a rules module or a git-cliff module, and the
+  imports form no cycle.
+- **Responsibilities**: how a curated file's blocks read, its fences
+  included, sits in `curated_blocks.py`; which links those blocks render and
+  where they lead in `curated_links.py`; what a curated changelog must
+  satisfy and where a version's section is in `curated.py`. How a curated
+  heading reads stays with Step 3, what the history and the version.txt
+  version say with Step 4, and where a version belongs with Step 7. The
+  command that prints the report, its notices and the history warnings comes
+  with Step 13.
+- **Existing features**: `document.py` gains a lenient reader beside the
+  strict one, `classification.py` a check beside `check_agreement`, and
+  `text.py` the wording `FenceTracker` already used; each existing function
+  keeps its behavior, and the test support gains builders.
+
+No, there is nothing that needs fixing: no DDD-Hexagonal violation or smell
+is visible in Step 9.
 
 ### Performance check for Step 9
 
-_(empty — no check has taken place yet.)_.
+- **Reading**: each file is read once, and its blocks and headings parsed
+  once, up to a fence left open; the history and the reservation are read
+  once.
+- **Checks**: duplicates group sections in one dictionary; placement asks
+  `destination` once per section, O(S x A) for S sections and A archives, as
+  in Step 7; order compares neighbors in one pass per file; the link targets
+  are one set per file.
+- **Blocks**: each line is classified once against a container stack at
+  most 32 list items deep; a line inside a fenced or HTML block has its
+  container's prefix, at most its quote depth of markers, read once more;
+  each paragraph's definitions are matched once from its start.
+- **Links**: each paragraph or heading is tokenized once; code spans pair
+  through pointers per run length that only move forward; the end of a
+  comment, instruction, declaration or CDATA is searched forward from where
+  the previous search of that marker ended, and a tag's quoted values, which
+  no two tags share, are each scanned once; each bracket is pushed and popped
+  once, and the tokens a link or raw HTML consumes are skipped forward, never
+  visited again. The links found inside image descriptions are handed down
+  as nested lists, never copied, and flattened once without recursion. The
+  patterns use possessive quantifiers, so a failed match does not backtrack,
+  and a label longer than CommonMark's 999 characters is refused before it
+  is copied, so 5000 nested brackets (`test_deeply_nested_brackets_stay_linear`),
+  40 nested list markers and thousands of unclosed tags, comments,
+  instructions, declarations and quoted values
+  (`test_unclosed_raw_html_stays_linear`) stay linear.
+- **Lookup**: at most two files parsed once each.
+- No new computation is O(n^2) or O(n log n) in lines, sections, links or
+  releases.
+
+No, there is no performance issue that needs to be addressed for Step 9.
 
 ### Unit test coverage check for Step 9
 
-_(empty — no check has taken place yet.)_.
+The gate measures line coverage of `tools` (`[tool.coverage.run] source`),
+omitting `__init__.py` files, with `fail_under = 100`.
+
+- **`curated.py`** (`test_changelog_curated/`): the snapshot target's notice
+  in both line endings with an empty `## Unreleased` kept; a written target
+  without tag; a release below HEAD as a notice; a version tagged elsewhere,
+  reserved or ambiguous; a fenced heading beside the real one and alone; a
+  malformed bracket; duplicates with their expected file and in a gap;
+  sections out of order; a section in a gap; every failure in the design's
+  order; release validation from a snapshot, written or not; workspace-halo
+  naming `0.0.19` to `0.0.1` with every file intact; a missing root, with and
+  without a reserved target; an archive's open fence with a refused heading
+  above it, a reversed root and a reserved target in one failure; an
+  archive's open fence beside the root's untagged `0.0.19`, named with its
+  placement while the target's `0.0.25` stays exempt and no release is said
+  to lack a section; a root's open fence, after which only the archive's
+  link back is checked; a top-level sample fence holding `> ~~~`, a sample
+  `## 0.0.24` and an archive link, then the real archive link and sections,
+  passing, the lookup printing the real `0.0.24`; the lookup in both line
+  endings, with a lone
+  carriage return, from the destination archive, without other check,
+  failing on an open fence, and four missing-section cases; and the
+  isolation test, which records every open and lists the tree before and
+  after.
+- **`curated_blocks.py` and `curated_links.py`** (`test_changelog_curated/`):
+  24 link cases, 44 block cases, 22 inline cases (code spans closed after a
+  backslash, escaped backticks, tags and attributes over lines, unquoted and
+  self-closing, raw HTML in link text, instructions, declarations, CDATA, an
+  empty comment, unclosed HTML, autolinks) and 11 definition and list-fence
+  cases and 7 container-prefix cases (`> ~~~` in a top-level fence or a
+  list item's, an extra quote marker in a quoted fence, a lone `>` in an HTML
+  block, HTML blocks ending with their quote or item), each in both line
+  endings; 7 character-reference destinations, bytes that are not UTF-8, an
+  open fence at the top level and in a quote whose extra marker closes
+  nothing, 5000 nested brackets, thousands of
+  unclosed raw HTML constructs, 14 destinations to resolve, 32 root and
+  archive link cases through curated validation, among them each reviewed
+  route that must fail and the link or definition beside it that must pass,
+  with a complete root holding a list item's fence and a dummy link inside
+  it, 3 empty-range cases and the link back from an archive beside the root;
+  two property-based tests over link, code, fence, list, quote, HTML and
+  reference characters check that the scan's lines lie within the file and
+  that a tilde fence renders no link.
+- **`document.py`** (`test_changelog_document/`): four tests of
+  `read_curated_file`: every heading outside the forms named; in both line
+  endings, the lines above an open fence read with the fence's failure
+  beside them; an indented heading inside a list item's fence naming no
+  section; and a list item's fence left open stopping the read. The existing
+  tests keep covering the strict reader.
+- **`classification.py`** (`test_changelog_classification/`):
+  `check_released_sections` names an untagged section, exempts the target's
+  and says no release lacks a section; the existing tests keep covering
+  `check_agreement`.
+- **`text.py`** (`test_changelog_text/`): `fence_never_closes` words the
+  failure from its line and run; the existing tests keep covering
+  `FenceTracker`.
+
+Measured with pytest-cov on the four folders, the six files reach 100% of
+their lines and branches.
+
+No, no unit-tested class of Step 9 is below 100%.
 
 ### Feature integrity for Step 9
 
-_(empty — no check has taken place yet.)_.
+- **Existing feature behavior**: `parse_curated_file`, `FenceTracker` and
+  `check_agreement` keep their behavior and their tests; the whole suite
+  passes. Nothing reaches the curated modules until Step 11's release entry
+  point and Step 13's commands call them.
+- **Reporting or diagnostics**: every failure carries status 2 and names the
+  file and line, the version, its expected file, or the link to add; one run
+  lists every failed check the lines read can establish, in the design's
+  order, and says when no release could be said to lack a section. No
+  message shows a digest.
+- **Compatibility or rollout note**: workspace-halo fails as the design
+  expects, naming `0.0.19` to `0.0.1`, until its own effort settles that
+  history; nothing is written to its files.
+
+The intended output difference is none until Steps 11 and 13 call curated
+validation and the lookup.
 
 ---
 
