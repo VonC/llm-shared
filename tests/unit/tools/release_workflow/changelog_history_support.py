@@ -22,6 +22,15 @@ answers rather than on hand-built results:
   returns the release history and the reservation of a version.
 - `WORKSPACE_HALO` holds workspace-halo's tags: `v0.0.20`, `0.0.21`,
   `0.0.22`, `v0.0.23` and `v0.0.24`, the older ones unprefixed.
+
+Step 8 adds what the first render reads from tags. `aliases` already
+declares two refs to one tag object; `annotated` declares a tag with its
+own tag object made at a chosen instant in a chosen offset, so two of them
+on one commit are distinct tag objects; `lightweight` declares a ref to the
+commit itself; `message` writes a tag message as item 5 does, the title
+line, an empty line and the body, then the engine trailer and `[valid]`
+when validated; `release_entry` observes the history and returns one
+eligible release with its aliases.
 """
 
 from __future__ import annotations
@@ -36,6 +45,7 @@ from tests.unit.tools.release_workflow.version_support import (
     chain,
 )
 from tools.release_workflow import tags
+from tools.release_workflow.sources.model import VersionToken
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -46,8 +56,11 @@ if TYPE_CHECKING:
         ReleaseHistory,
         RepositoryObservations,
     )
-    from tools.release_workflow.sources.model import VersionToken
-    from tools.release_workflow.tags import ReleaseHistoryResult, Reservation
+    from tools.release_workflow.tags import (
+        ReleaseEntry,
+        ReleaseHistoryResult,
+        Reservation,
+    )
 
 HISTORICAL = annotation()
 VALID = annotation(trailer=True, valid=True)
@@ -80,6 +93,22 @@ def aliases(names: Sequence[str], commit: str, text: str = HISTORICAL, *, date: 
     return tuple(Tag(name, commit, text, date, tag_object) for name in names)
 
 
+def annotated(name: str, commit: str, text: str, moment: str, offset_hours: int = 1) -> Tag:
+    """Declare an annotated tag with its own tag object, made at `moment` (`YYYY-MM-DDTHH:MM`) in the tagger's offset."""
+    return Tag(name, commit, text, tagger(moment, offset_hours))
+
+
+def lightweight(name: str, commit: str) -> Tag:
+    """Declare a lightweight tag: a ref to the commit itself, with no message, tagger date or tag object."""
+    return Tag(name, commit, None)
+
+
+def message(title: str, body: str = "", *, validated: bool = False) -> str:
+    """Write a tag message: the title line, an empty line and the body, then the trailer and `[valid]` when validated."""
+    text = f"{title}\n\n{body}" if body else f"{title}\n"
+    return text + (f"{ENGINE_TRAILER}\n[valid]\n" if validated else "")
+
+
 @dataclass(frozen=True)
 class Repository:
     """A declared repository and the folder the selector runs in."""
@@ -105,6 +134,13 @@ def repository(sandbox: GitSandbox, cwd: Path, length: int, declared: Sequence[T
     for tag in declared:
         history.tag(tag.name, tag.commit, tag.annotation, tagger=tag.tagger, tag_object=tag.tag_object)
     return Repository(git, history, cwd)
+
+
+def release_entry(sandbox: GitSandbox, cwd: Path, declared: Sequence[Tag], version: str, length: int = 3) -> ReleaseEntry:
+    """Declare `c1 <- ... <- c<length>` with the tags, read the release history, and return the release of `version`."""
+    found = tags.release_history(repository(sandbox, cwd, length, declared).git, cwd=cwd)
+    key = VersionToken.parse(version).key
+    return next(entry for entry in found.entries if entry.boundary.version.key == key)
 
 
 WORKSPACE_HALO = (Tag("v0.0.20", "c1"), Tag("0.0.21", "c2", None), Tag("0.0.22", "c3", None), Tag("v0.0.23", "c4"),
