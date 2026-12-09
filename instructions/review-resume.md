@@ -11,6 +11,15 @@ isolation from `instructions/review-requestor.md` throughout this workflow.
 
 ## Inspect the interrupted review
 
+For a directly invoked unmarked Windows review resume, record the attempt
+before inspection or a role question. From the checkout run
+`& "<LLM_SHARED_DIR>\bin\resume_paused_manual.bat" --command 'review-resume' --host <claude or codex>`.
+When the invocation selects a single role, pass `'review-resume reviewer'`
+or `'review-resume requestor'` as the command. Leave ambiguous selections
+unqualified. A reviewer-only continuation leaves a non-reviewer pause
+available. Stop on a helper failure. A role restored from a parent
+`resume-session` uses that parent's attempt or marked reservation.
+
 Read [`../rules/run_commands.md`](../rules/run_commands.md), then run the
 shared launcher from the caller repository:
 
@@ -156,15 +165,25 @@ role conflict for that role, the valid marker authorizes `--override` for
 this attempt only; pass it to both `resume-inspect` and `claim`.
 
 Run the migration check and `resume-inspect` as above with the marker's role.
-Immediately before `claim`, run the read-only validator from the checkout root
-with the complete command exactly as typed:
+Record the absolute receiving checkout before entering the artifact home.
+Immediately before `claim`, validate the command received in this pane with
+that checkout. For a reviewer, use the matching host line below. Preserve
+the leading slash in Claude and the literal dollar sign and namespace in Codex.
+For a requestor routed here by a marked `resume-session`, use the original
+[`resume-session` validator command](resume-session.md#resume-from-a-marked-bulk-launch).
 
 ```powershell
-& "<LLM_SHARED_DIR>\bin\resume_paused_validate.bat" --command "<complete typed command>" --host <claude or codex>
+# Claude
+& "<LLM_SHARED_DIR>\bin\resume_paused_validate.bat" --command '/review-resume --resume-paused <marker>' --host claude --project-root '<receiving-checkout>'
+
+# Codex
+& "<LLM_SHARED_DIR>\bin\resume_paused_validate.bat" --command '$llm-shared:review-resume --resume-paused <marker>' --host codex --project-root '<receiving-checkout>'
 ```
 
-On exit 0, claim with the marker and, for Codex, the identity carried from the
-first validation:
+On exit 0, claim with the marker. For Codex, keep the TUIOS pane UUID and launch
+ID from the first validation. Repeat the same validation with the same receiving
+checkout and append `--carried-session <session_id> --carried-launch-id <launch_id>`.
+Pass those values to the claim as well.
 
 ```powershell
 & "<LLM_SHARED_DIR>\bin\review_exchange.bat" claim --document <document> --role <role> --round <round> --occurrence <occurrence> --resume-paused-marker <marker> --carried-session <session_id> --carried-launch-id <launch_id>
@@ -172,8 +191,7 @@ first validation:
 
 Under the transition lock, the claim rebuilds the assignment from the current
 prompt, routing and locked exchange, requires the receipt that consumed the
-prompt, and records the marked binding with the generation it issues. A
-reviewer claims only after the requestor's receipt exists. Any change refuses
+prompt, and matches the receiver pane and exact dispatch to the preceding ownership generation. A counterpart needs its requestor's receipt. A reviewer resuming its own saved prompt needs its own receipt. The claim records the marked binding with its new generation. Any change refuses
 before a write. On a refusal of either command, print
 `resume-paused <launch_id> failed` first, then the reasons, and stop without a
 fallback consent question. On success, keep the capability in the session,

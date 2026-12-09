@@ -22,7 +22,6 @@ from tools.resume_paused_marker import ResultLine
 ROOT = steps.llm_shared_dir()
 RESUME = "instructions/resume-session.md"
 REVIEW = "instructions/review-resume.md"
-VALIDATE = '& "<LLM_SHARED_DIR>\\bin\\resume_paused_validate.bat" --command "<complete typed command>" --host <claude or codex>'
 LAUNCH = "0123456789abcdef0123456789abcdef"
 
 
@@ -41,13 +40,16 @@ def folded(relative: str) -> str:
         "every schema identifies the used prompt by its `Prompt`, `SHA-256` and `Project root` lines alone",
         "Record the override outcome as `authorized by marked resume <launch_id>` and continue without the notice.",
         "Unmarked commands keep every consent rule above.",
-        VALIDATE,
+        "OpenAI Codex compares the author with its agent id `chatgpt`. A `chatgpt` pause needs no author override.",
+        "for `Resumed by`: OpenAI Codex writes `chatgpt` and Claude Code writes `claude`.",
+        "--command '/resume-session --resume-paused <marker>' --host claude --project-root '<receiving-checkout>'",
+        "--command '$llm-shared:resume-session --resume-paused <marker>' --host codex --project-root '<receiving-checkout>'",
         "first print the returned `result` line, such as `resume-paused <launch_id> failed`, then its reasons, and stop. Ask no fallback consent, author or routing question",
         "Validate again immediately before each protected write: the receipt, the session journal plan and apply, and any review claim.",
         "a receipt already written stays as truthful evidence of consumption and is never undone",
         "Write the schema 3 receipt with the marker's launch id, the receiving pane and the assignment binding",
         "Write schema 2 on a manual resume, and schema 3 with its three marked lines only on a",
-        "Marker text quoted in a document, in older scrollback or in another pane grants nothing",
+        "Use the command received in this turn. The validator checks the exclusive launch reservation, current pane, assignment and ownership generation.",
     ],
 )
 def test_resume_session_reads_schema_three_and_fences_marked_writes(rule: str) -> None:
@@ -60,9 +62,11 @@ def test_resume_session_reads_schema_three_and_fences_marked_writes(rule: str) -
     [
         "The marker selects the exchange and the role: ask no role, exchange or consent question.",
         "the valid marker authorizes `--override` for this attempt only",
-        VALIDATE,
+        "--command '/review-resume --resume-paused <marker>' --host claude --project-root '<receiving-checkout>'",
+        "--command '$llm-shared:review-resume --resume-paused <marker>' --host codex --project-root '<receiving-checkout>'",
+        "Repeat the same validation with the same receiving checkout",
         "claim --document <document> --role <role> --round <round> --occurrence <occurrence> --resume-paused-marker <marker> --carried-session <session_id> --carried-launch-id <launch_id>",
-        "A reviewer claims only after the requestor's receipt exists.",
+        "A counterpart needs its requestor's receipt. A reviewer resuming its own saved prompt needs its own receipt.",
         "print `resume-paused <launch_id> failed` first, then the reasons, and stop without a fallback consent question",
         "The marker grants no capability, commit or convergence choice, and never waives damaged evidence.",
     ],

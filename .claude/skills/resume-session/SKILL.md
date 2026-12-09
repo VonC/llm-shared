@@ -4,4 +4,4 @@ description: "Read and reconcile the latest private session prompt once, record 
 user-invocable: true
 ---
 
-Read and follow [the canonical instruction](../../../instructions/resume-session.md).
+# Resolve `${CLAUDE_SKILL_DIR}` through any junction or symbolic link, then read and follow [the canonical instruction](../../../instructions/resume-session.md) from that physical directory

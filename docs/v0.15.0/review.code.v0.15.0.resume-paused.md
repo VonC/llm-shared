@@ -7453,3 +7453,1382 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-4 -->
+
+## Round 1 by requestor - Step 1 (exchange 2)
+
+- Recorded: 2026-11-25T18:17:43+01:00
+- Exchange: code/code/v0.15.0/resume-paused
+- Umbrella: none
+- Reviewed document: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 1
+- Outcome: request
+
+### Review identity for step 1 resume-paused (exchange 2) (round 1)
+
+Umbrella draft: none
+Implementation plan: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+Implementation step: 1
+Review round: 1
+
+### Code review evidence for step 1 resume-paused (exchange 2) (round 1)
+
+request_index_tree: cd3035f88fe46f5230d288efbd0ad1a36b9b3279
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.15.0/feature-request.v0.15.0.resume-paused.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: fix(resume-paused): leave unproved boots unresolved
+group 1 path: tools/resume_paused_profiles.py
+group 1 path: tests/unit/tools/test_resume_paused_profiles/test_resume_paused_profiles_tdd.py
+group 1 path: tests/unit/tools/resume_paused_test_support.py
+group 2: refactor(resume-paused): move generation checks
+group 2 path: tools/resume_paused_claude_generation.py
+group 2 path: tests/unit/tools/test_resume_paused_claude_generation/__init__.py
+group 2 path: tests/unit/tools/test_resume_paused_claude_generation/test_resume_paused_claude_generation_tdd.py
+group 2 path: tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_ordering_tdd.py
+group 3: fix(resume-paused): limit history only on true boot
+group 3 path: tools/resume_paused_claude_ledger.py
+group 3 path: tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_tdd.py
+group 3 path: tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_evidence_tdd.py
+group 3 path: tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_boot_tdd.py
+group 4: test(resume-paused): never reuse a clean recheck
+group 4 path: tests/unit/tools/test_resume_paused_codex/test_resume_paused_codex_tdd.py
+group 5: docs(resume-paused): record step 1 validation
+group 5 path: docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md
+group 5 path: .vscode/settings.json
+staged path: .vscode/settings.json
+staged path: docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md
+staged path: tests/unit/tools/resume_paused_test_support.py
+staged path: tests/unit/tools/test_resume_paused_claude_generation/__init__.py
+staged path: tests/unit/tools/test_resume_paused_claude_generation/test_resume_paused_claude_generation_tdd.py
+staged path: tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_boot_tdd.py
+staged path: tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_evidence_tdd.py
+staged path: tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_ordering_tdd.py
+staged path: tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_tdd.py
+staged path: tests/unit/tools/test_resume_paused_codex/test_resume_paused_codex_tdd.py
+staged path: tests/unit/tools/test_resume_paused_profiles/test_resume_paused_profiles_tdd.py
+staged path: tools/resume_paused_claude_generation.py
+staged path: tools/resume_paused_claude_ledger.py
+staged path: tools/resume_paused_profiles.py
+```
+
+### Validation scope for step 1 resume-paused (exchange 2) (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 1 resume-paused (exchange 2) (round 1)
+
+Yes. Step 1 has been fully implemented, including its design Q28=A code
+follow-up: the four "Open code follow-up for Step 1" rows of the validation
+plan are implemented, tested and checked. The Step 1 live validation checklist
+stays open by design (plan Q05=A): no host profile is pinned, so no real pane
+receives input.
+
+- **Tests**: `ghog single` on the profile, generation, ledger and Codex test
+  targets passed (317 tests). The scope-resolved walk `ghog day --whole-suite`
+  passed: check.bat green, 915 affected tests. The requestor validation set
+  `ghog day --full=speed --whole-suite` passed on the staged tree: 8348
+  tests, fail 0, coverage 100, duration outliers 0, exclusions 0, proof
+  speed.
+- **Static checks**: check.bat (pyright, ty, ruff, radon, vulture, big files,
+  Markdown) is green. Its first run failed only on a pyright unknown-type
+  finding in the new generation test, fixed by typing the empty set; ruff's
+  automatic fixes of three style findings are kept.
+- **Coverage**: the gate measures `tools`, the new generation module
+  included, and reports 100% for the suite. The generation module is
+  covered by its own test package; the profile and ledger changes by their
+  existing packages plus the new boot test.
+- **Architecture**: the boot policy stays in `resume_paused_profiles`, which
+  still imports no sibling. The generation module imports the Claude parsing
+  and Windows modules only. The ledger reads the decision's state and never
+  decides boot semantics. No adapter or port changed.
+- **Performance**: the boot decision is a fixed number of comparisons. An
+  unresolved boundary adds the per-record lifecycle checks for older
+  transcripts, still one pass per file. With durable schedules those files
+  were already read; with session-only schedules the extra read stays
+  proportional to the listed bytes. No `O(n^2)` or `O(n log n)` path is added.
+- **Feature integrity**: no production code builds a `LedgerScope` or calls
+  `boot_boundary`, since the composition plugs the unpinned adapters; the
+  changed signatures reach tests only. `continuation_places`' only importer,
+  a test, moved with it.
+- **Markdown**: the validation plan passes markdown-check and cSpell after
+  `markerless` was added to the project and user dictionaries.
+
+### Implementation report for step 1 resume-paused (exchange 2) (round 1)
+
+This exchange reviews the Step 1 code follow-up of design Q28=A, which the
+earlier Step 1 exchange (converged at round 6 and committed) did not cover:
+the four rows of "Open code follow-up for Step 1" in the validation plan. The
+work sits on branch `integration/resume-paused`, created from `main` at the
+v0.15.0 release commit.
+
+- **`tools/resume_paused_profiles.py`** (row 1): new `BootBoundary` state
+  (resolved, unresolved, pending) and `BootSemantics` (true boot,
+  sleep-inclusive uptime, fixed tolerance, tolerance basis, accepted clock
+  uncertainty). `HostProfile` gains an optional `boot` field. `BootDecision`
+  replaces `verdict` with `state`. `boot_boundary(observation, semantics)`
+  returns pending for negative uptime or a negative recorded tolerance;
+  otherwise it stays unresolved, with one reason per missing predicate
+  (`boot-semantics-unpinned`, `true-boot-unvalidated`,
+  `uptime-sleep-unvalidated`, `tolerance-basis-unrecorded`), whatever the clock
+  comparison says. With validated semantics it keeps the Q21=A backward-clock
+  check (pending beyond the tolerance) and otherwise resolves at the fixed
+  boot instant. The shipped registry records no semantics, so every real
+  decision is unresolved.
+- **`tools/resume_paused_claude_generation.py`** (row 2, new): the ledger's
+  generation and continuation checks moved unchanged, renamed as public
+  functions: `require_generation` (was `_generation`, with its private
+  `_marker`, `_first_stamped` and `_restarts`), `writer_markers`, `clears`
+  (was the ledger's `_clears`), `continuation_places` and
+  `missing_predecessors`, with the three marker constants.
+- **`tools/resume_paused_claude_ledger.py`** (row 3): imports those checks.
+  `LedgerScope.boot_boundary` is now the `BootDecision`. `_bounding_instant`
+  returns the instant only for a resolved decision, and `_read` puts every
+  transcript in the lifecycle check when there is none, so an unresolved or
+  pending boundary bounds nothing. `evaluate` adds a pending decision's
+  reasons, or `boot-boundary-pending` when it names none. Schedule handling is
+  unchanged: only the schedule's own deletion closes it. The module went from
+  642 to 584 lines.
+- **`tools/resume_paused_codex.py`** (row 4): unchanged.
+- **Tests**: the profile tests cover resolved, unresolved (each predicate,
+  alone and together, under a forward and a backward clock) and pending
+  decisions and the recorded tolerance basis. The new generation test calls
+  every moved function directly and holds the two `continuation_places`
+  cases moved from the ordering tests. The new ledger boot test covers an
+  older unmatched task under the shipped policy's unresolved boundary and its
+  resolved true-boot control, complete older history with matched ends,
+  unreadable, truncated and markerless older history, an incomplete
+  enumeration, pending decisions with and without reasons, and a recurring
+  firing, an assumed seven-day expiry and a host restart that close no
+  schedule, with durable and session-only schedules. The existing ledger
+  scopes use `resolved_boot(...)`. The Codex test shares its recheck cases as
+  `RECHECK_CHANGES` and adds `test_clean_recheck_is_never_reused`. The shared
+  builders gain `boot_semantics`, `resolved_boot` and `UNRESOLVED_BOOT`.
+- **Validation plan**: the four rows are checked with the scope-resolved walk
+  evidence; the Step 1 analysis, implemented-work, types, architecture,
+  performance, coverage and feature-integrity sections are updated. Outside
+  the Step 1 section, the document summary sentence and the Step 8 completion
+  handoff sentence now say these rows closed, instead of open.
+- **`.vscode/settings.json`**: adds `markerless`, the one word cSpell flagged
+  in the validation plan.
+
+During the first walk, check.bat's ruff fixed three style findings by itself
+in the test builders, the ledger and the boot test; those fixes are kept and
+staged.
+
+Writer notes: `.reviews/a.resume-paused.step1.journal.md` and
+`.reviews/a.resume-paused.step1.handoff.md`.
+
+### Change summary for step 1 resume-paused (exchange 2) (round 1)
+
+Staged paths (14), all part of the reviewed scope:
+
+- `tools/resume_paused_profiles.py`
+- `tools/resume_paused_claude_generation.py` (new)
+- `tools/resume_paused_claude_ledger.py`
+- `tests/unit/tools/resume_paused_test_support.py`
+- `tests/unit/tools/test_resume_paused_profiles/test_resume_paused_profiles_tdd.py`
+- `tests/unit/tools/test_resume_paused_claude_generation/__init__.py` (new)
+- `tests/unit/tools/test_resume_paused_claude_generation/test_resume_paused_claude_generation_tdd.py` (new)
+- `tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_boot_tdd.py` (new)
+- `tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_tdd.py`
+- `tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_evidence_tdd.py`
+- `tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_ordering_tdd.py`
+- `tests/unit/tools/test_resume_paused_codex/test_resume_paused_codex_tdd.py`
+- `docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md`
+- `.vscode/settings.json`
+
+Root `a.commit`, five groups from least to most dependent; `commit-plan-check`
+reports valid and ready with no diagnostic:
+
+1. `fix(resume-paused): leave unproved boots unresolved`: the profile module,
+   its test and the shared builders.
+2. `refactor(resume-paused): move generation checks`: the new generation
+   module, its test package and the ordering test that lost the moved cases.
+   The ledger still holds its own copies at this commit; group 3 switches it
+   to the new module.
+3. `fix(resume-paused): limit history only on true boot`: the ledger and its
+   three existing test files plus the new boot test.
+4. `test(resume-paused): never reuse a clean recheck`: the Codex test.
+5. `docs(resume-paused): record step 1 validation`: the validation plan and
+   the project dictionary.
+
+Each group was ordered so that its commit passes on its own: group 1 changes
+the boot policy while the ledger still takes a bare instant, and group 3
+moves the ledger and its scopes to `BootDecision` together.
+
+### Writer response for step 1 resume-paused (exchange 2) (round 1)
+
+Writer response:
+
+No earlier feedback exists in this exchange. The previous Step 1 exchange
+converged at round 6 with a commit-ready answer and was committed; this
+exchange covers only the design Q28=A code follow-up that the round 6 verdict
+explicitly left open. No disagreement is recorded.
+
+Points the writer asks the reviewer to judge:
+
+- An unresolved boundary makes every listed transcript of the checkout part of
+  the lifecycle check, however old. On a real checkout with old killed
+  sessions this keeps activation pending until a profile records validated
+  boot semantics. That is the intended Q28=A consequence, not a regression.
+- `boot_boundary` still reports invalid evidence as pending when no semantics
+  are recorded, although the observation is then not used to bound history.
+  The writer kept that as the more conservative choice.
+- A schedule closes only on its own deletion. The plan also mentions a
+  validated terminal record of the schedule itself; no such record shape is
+  validated, so none closes a schedule. That is stricter than the plan's
+  wording, never looser.
+- The ledger now has 584 lines: under the 650 ceiling, above the 550
+  safe-to-extend mark. Its next extension should split it first.
+
+### Reviewer focus for step 1 resume-paused (exchange 2) (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-1-round-1-exchange-2 -->
+
+### LLM nature completion for reviewer (exchange 2)
+
+Recorded nature: `codex`
+
+Completed artifacts:
+
+- `.reviews/a.review-active.code.code.v0.15.0.resume-paused.md`
+- `.reviews/a.review-requested.code.v0.15.0.resume-paused.md`
+
+<!-- review-entry-id: llm-nature-completion-reviewer-exchange-2 -->
+
+## Round 1 by reviewer - Step 1 (exchange 2)
+
+- Recorded: 2026-11-25T19:44:31+01:00
+- Exchange: code/code/v0.15.0/resume-paused
+- Umbrella: none
+- Reviewed document: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 1
+- Outcome: answer
+
+### Assessed index identity for step 1 resume-paused (exchange 2) (round 1)
+
+Baseline index tree: cd3035f88fe46f5230d288efbd0ad1a36b9b3279
+
+Assessed index tree: fec18e42a458692f050167318b06c8e16f10c3b9
+
+### Implementation check for step 1 resume-paused (exchange 2) (round 1)
+
+Result:
+
+No. Step 1 has NOT been fully implemented.
+
+An unresolved boot correctly brings every listed in-checkout transcript into the lifecycle check. Generation and continuation checks retain their behavior after extraction. The Codex tests recheck each changed binding after a successful recheck. The pending boot verdict and the schedule-age fixture need the two changes below.
+
+Validation plan effects:
+
+Updated only the Step 1 status, ledger checklist row, coverage assessment and missing-work list in `docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md`. The changes were attributable and staged.
+
+### Pre-repair mandatory checks and coverage for step 1 resume-paused (exchange 2) (round 1)
+
+The requestor reported 8,348 tests passing, 100% coverage over `tools` and zero duration outliers. The reviewer inspected the implementation and tests statically. The two findings follow from the staged code and fixture timestamps.
+
+### Resolved validation set and sources for step 1 resume-paused (exchange 2) (round 1)
+
+`ghog day --full=speed --whole-suite` (project). The bound capture specifies the whole suite.
+
+### Resolver drift and direction for step 1 resume-paused (exchange 2) (round 1)
+
+The current project resolver returned the published command with the same project source. No drift.
+
+### Repository state around validation for step 1 resume-paused (exchange 2) (round 1)
+
+The request-time and baseline trees matched. The only path changed during assessment was the reviewed validation plan. The evidence helper attributed the Step 1 edits, and the baseline blob matched the index before staging. The umbrella comparison was inapplicable.
+
+### Repair inventory for step 1 resume-paused (exchange 2) (round 1)
+
+Repairs made:
+
+- Polishing-only review metadata in `docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md`.
+
+Paths staged:
+
+- `.vscode/settings.json`
+- `docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md`
+- `tests/unit/tools/resume_paused_test_support.py`
+- `tests/unit/tools/test_resume_paused_claude_generation/__init__.py`
+- `tests/unit/tools/test_resume_paused_claude_generation/test_resume_paused_claude_generation_tdd.py`
+- `tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_boot_tdd.py`
+- `tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_evidence_tdd.py`
+- `tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_ordering_tdd.py`
+- `tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_tdd.py`
+- `tests/unit/tools/test_resume_paused_codex/test_resume_paused_codex_tdd.py`
+- `tests/unit/tools/test_resume_paused_profiles/test_resume_paused_profiles_tdd.py`
+- `tools/resume_paused_claude_generation.py`
+- `tools/resume_paused_claude_ledger.py`
+- `tools/resume_paused_profiles.py`
+
+### Commit plan assessment for step 1 resume-paused (exchange 2) (round 1)
+
+The independent checker returned `valid`, `ready=true`, five ordered groups, all 14 staged paths listed above and zero diagnostics on both runs. The groups cover boot policy, generation extraction, the ledger, Codex rechecks and validation documentation in dependency order. Refresh group 5’s description of closed rows when the ledger work is complete.
+
+### Findings and boundaries for step 1 resume-paused (exchange 2) (round 1)
+
+Unresolved findings:
+
+- At `tools/resume_paused_claude_ledger.py` line 351, a pending boot carrying `Reason("boot-evidence-invalid", 0)` supplies a nonempty mapping and skips the fallback. Line 317 drops the zero count. With a clean bound transcript, the ledger returns `Absence.PROVED`. The current policy producer uses positive counts, but the typed ledger input permits zero and the pending state promises an unconditional block.
+- At `test_resume_paused_claude_ledger_boot_tdd.py` lines 151–166, the expiry fixture dates the file modification eight days earlier. Its `CronCreate` result is still at `T0` plus 21 seconds and the bound turn closes at `T0` plus 41 seconds. A regression that inferred expiry from the recorded creation time could pass this test.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 1 resume-paused (exchange 2) (round 1)
+
+Make the pending state sufficient to hold the ledger pending, including a regression with only a zero-count reason and otherwise clean history. Give the old transaction coherent record and file timestamps, put its `CronCreate` result more than seven days before a fixed later observation, and assert that the durable schedule still blocks absence. Refresh the Step 1 validation evidence and submit the revised staged tree.
+
+### Decision rationale for step 1 resume-paused (exchange 2) (round 1)
+
+Identity, staged attribution and mechanical grouping passed. Implementation completeness and behavioral test coverage remain open on the two findings. The live-host checklist remains separate under Q05=A.
+
+### Final reviewer decision for step 1 resume-paused (exchange 2) (round 1)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-1-round-1-exchange-2 -->
+
+## Round 2 by requestor - Step 1 (exchange 2)
+
+- Recorded: 2026-11-25T20:08:06+01:00
+- Exchange: code/code/v0.15.0/resume-paused
+- Umbrella: none
+- Reviewed document: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 1
+- Outcome: request
+
+### Review identity for step 1 resume-paused (exchange 2) (round 2)
+
+Umbrella draft: none
+Implementation plan: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+Implementation step: 1
+Review round: 2
+
+### Code review evidence for step 1 resume-paused (exchange 2) (round 2)
+
+request_index_tree: f2ce52f46b6ce5baabdb9ebb295ed5b0dd42081d
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.15.0/feature-request.v0.15.0.resume-paused.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: fix(resume-paused): leave unproved boots unresolved
+group 1 path: tools/resume_paused_profiles.py
+group 1 path: tests/unit/tools/test_resume_paused_profiles/test_resume_paused_profiles_tdd.py
+group 1 path: tests/unit/tools/resume_paused_test_support.py
+group 2: refactor(resume-paused): move generation checks
+group 2 path: tools/resume_paused_claude_generation.py
+group 2 path: tests/unit/tools/test_resume_paused_claude_generation/__init__.py
+group 2 path: tests/unit/tools/test_resume_paused_claude_generation/test_resume_paused_claude_generation_tdd.py
+group 2 path: tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_ordering_tdd.py
+group 3: fix(resume-paused): limit history only on true boot
+group 3 path: tools/resume_paused_claude_ledger.py
+group 3 path: tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_tdd.py
+group 3 path: tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_evidence_tdd.py
+group 3 path: tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_boot_tdd.py
+group 4: test(resume-paused): never reuse a clean recheck
+group 4 path: tests/unit/tools/test_resume_paused_codex/test_resume_paused_codex_tdd.py
+group 5: docs(resume-paused): record step 1 validation
+group 5 path: docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md
+group 5 path: .vscode/settings.json
+staged path: .vscode/settings.json
+staged path: docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md
+staged path: tests/unit/tools/resume_paused_test_support.py
+staged path: tests/unit/tools/test_resume_paused_claude_generation/__init__.py
+staged path: tests/unit/tools/test_resume_paused_claude_generation/test_resume_paused_claude_generation_tdd.py
+staged path: tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_boot_tdd.py
+staged path: tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_evidence_tdd.py
+staged path: tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_ordering_tdd.py
+staged path: tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_tdd.py
+staged path: tests/unit/tools/test_resume_paused_codex/test_resume_paused_codex_tdd.py
+staged path: tests/unit/tools/test_resume_paused_profiles/test_resume_paused_profiles_tdd.py
+staged path: tools/resume_paused_claude_generation.py
+staged path: tools/resume_paused_claude_ledger.py
+staged path: tools/resume_paused_profiles.py
+```
+
+### Validation scope for step 1 resume-paused (exchange 2) (round 2)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 1 resume-paused (exchange 2) (round 2)
+
+Yes. Step 1 has been fully implemented, including its design Q28=A code
+follow-up and the two round 1 repairs: a pending boot holds the ledger
+pending whatever counts its reasons carry, and the expiry fixture dates its
+whole older transaction more than seven days before the bound turn. The four
+"Open code follow-up for Step 1" rows of the validation plan are checked. The
+Step 1 live validation checklist stays open by design (plan Q05=A): no host
+profile is pinned, so no real pane receives input.
+
+- **Tests**: `ghog single` on the ledger, profile and generation test targets
+  passed (200 tests). The scope-resolved walk `ghog day --whole-suite` passed
+  at 2026-11-25T19:55:47+01:00: check.bat green, 146 affected tests. The
+  requestor validation set `ghog day --full=speed --whole-suite` passed on the
+  staged tree at 2026-11-25T20:06:21+01:00: 8351 tests, fail 0, coverage 100,
+  duration outliers 0, exclusions 0, proof speed. The three new tests are the
+  zero-count and negative-count pending cases and the expiry fixture check.
+- **Static checks**: check.bat (pyright, ty, ruff, radon, vulture, big files,
+  Markdown) is green on the repaired code, with no automatic fix this round.
+- **Coverage**: 100% over `tools`. The repaired loop in `evaluate` is reached
+  with and without pending reasons and with positive, zero and negative
+  counts.
+- **Architecture**: unchanged since round 1. The ledger still only reads the
+  boot decision's state and never decides boot semantics. It has 593 lines,
+  under the 650 ceiling.
+- **Performance**: the pending-reason update is one pass over a decision's
+  few reasons. The dated fixtures change test data only.
+- **Feature integrity**: no production caller builds a `LedgerScope`, so the
+  stricter pending handling reaches tests only.
+- **Markdown**: the validation plan passes markdown-check and cSpell.
+
+### Implementation report for step 1 resume-paused (exchange 2) (round 2)
+
+Round 2 of this exchange repairs the two round 1 findings. The rest of the
+design Q28=A follow-up is unchanged since round 1: the boot policy in
+`tools/resume_paused_profiles.py`, the generation module
+`tools/resume_paused_claude_generation.py`, the unchanged
+`tools/resume_paused_codex.py` with its never-reused clean recheck, and the
+shared builders.
+
+- **`tools/resume_paused_claude_ledger.py`** (finding 1): `evaluate` no longer
+  copies a pending decision's reason counts as they are. For a pending boot it
+  adds each reason with a count of at least one, or `boot-boundary-pending`
+  when the decision names none. The pending state alone therefore keeps the
+  decision pending: a zero or negative count can no longer produce an empty or
+  dropped reason and a proved absence. The module and `evaluate` docstrings say
+  so. The module now has 593 lines.
+- **`test_resume_paused_claude_ledger_boot_tdd.py`** (findings 1 and 2):
+  - The pending-boot case adds a zero-count and a negative-count
+    `boot-evidence-invalid` reason with an otherwise clean bound transcript.
+    Each expects that reason once. On the round 1 ledger, the zero-count case
+    proves absence and the negative-count case reports a count of -1, so both
+    fail.
+  - The schedule scenarios now move their whole older transaction back with
+    `aged`, so every recorded timestamp keeps its order. The file's
+    modification time is its last record (`last_written`). The expiry scenario
+    ends eight days before the bound turn. The recurring-firing and restart
+    scenarios end one day before it, so each scenario still has a single cause.
+  - `test_expiry_fixture_creates_its_schedule_more_than_seven_days_before_the_bound_turn`
+    shows that the expiry case is not vacuous. Its `CronCreate` result
+    predates the bound turn's close by more than seven days, and the older
+    transaction ends before the resolved boot at second 30.
+  - Both schedule tests, with durable and session-only schedules, run on these
+    dated scenarios. A ledger that inferred expiry from the creation time would
+    close the expiry scenario's schedule and fail the durable test.
+- **Validation plan**: the reviewer's round 1 wording of the Step 1 analysis is
+  kept. Its verdict is back to Yes, with one paragraph naming the two repairs.
+  The missing-work list is removed, and the ledger row is checked again with
+  the new cases. The walk evidence names the round 2 scope-resolved walk. The
+  implemented-work, file-size and coverage entries are refreshed, and the
+  coverage verdict is restored.
+- **`a.commit`**: group 3's body names the pending-count repair and the dated
+  fixtures. Group 5's body names the recorded round 1 repairs. Membership,
+  order and subjects are unchanged.
+
+Correction: round 1 gave the ledger as 584 lines. That figure was wrong: the
+staged round 1 module had 589 lines. 584 is the size of the first ledger test
+file.
+
+Writer notes: `.reviews/a.resume-paused.step1.journal.md` and
+`.reviews/a.resume-paused.step1.handoff.md`.
+
+### Change summary for step 1 resume-paused (exchange 2) (round 2)
+
+Staged paths (14), all part of the reviewed scope, unchanged in membership
+since round 1:
+
+- `tools/resume_paused_profiles.py`
+- `tools/resume_paused_claude_generation.py` (new)
+- `tools/resume_paused_claude_ledger.py` (changed in round 2)
+- `tests/unit/tools/resume_paused_test_support.py`
+- `tests/unit/tools/test_resume_paused_profiles/test_resume_paused_profiles_tdd.py`
+- `tests/unit/tools/test_resume_paused_claude_generation/__init__.py` (new)
+- `tests/unit/tools/test_resume_paused_claude_generation/test_resume_paused_claude_generation_tdd.py` (new)
+- `tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_boot_tdd.py`
+  (new, changed in round 2)
+- `tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_tdd.py`
+- `tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_evidence_tdd.py`
+- `tests/unit/tools/test_resume_paused_claude_ledger/test_resume_paused_claude_ledger_ordering_tdd.py`
+- `tests/unit/tools/test_resume_paused_codex/test_resume_paused_codex_tdd.py`
+- `docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md` (changed by the
+  reviewer in round 1 and by the writer in round 2)
+- `.vscode/settings.json`
+
+Root `a.commit` keeps its five groups, in the same order and with the same
+members and subjects. `commit-plan-check` reports valid and ready with no
+diagnostic:
+
+1. `fix(resume-paused): leave unproved boots unresolved`: the profile module,
+   its test and the shared builders.
+2. `refactor(resume-paused): move generation checks`: the new generation
+   module, its test package and the ordering test that lost the moved cases.
+3. `fix(resume-paused): limit history only on true boot`: the ledger and its
+   three existing test files plus the new boot test. Its body now names the
+   pending-count repair and the dated schedule fixtures.
+4. `test(resume-paused): never reuse a clean recheck`: the Codex test.
+5. `docs(resume-paused): record step 1 validation`: the validation plan and
+   the project dictionary. Its body now names the recorded round 1 repairs.
+
+### Writer response for step 1 resume-paused (exchange 2) (round 2)
+
+Writer response:
+
+Both round 1 findings are accepted and repaired. No disagreement is recorded.
+
+- Pending boot with a zero-count reason: accepted. The pending state now
+  holds the ledger pending by itself. Each pending reason counts at least
+  once, so neither a zero nor a negative count can prove absence. The
+  regression covers both counts with an otherwise clean bound transcript.
+- Expiry fixture dated only by its file: accepted. The whole older
+  transaction, its `CronCreate` result included, is moved eight days back,
+  and its file modification time matches its last record. A fixture check
+  asserts the more-than-seven-day gap before the bound turn. The durable test
+  still expects `schedule-unresolved` under both boundaries. The firing and
+  restart scenarios got the same coherent dating, one day back.
+- Reviewer's validation-plan edits: kept as covered wording. The writer
+  reassessment then set the verdict back to Yes, removed the missing-work
+  list, checked the ledger row again and restored the coverage verdict, with
+  the round 2 evidence.
+- Commit plan: group 3 and 5 descriptions are refreshed as asked. Grouping is
+  unchanged.
+
+Still for the reviewer to judge from round 1: an unresolved boundary keeps
+activation pending on a checkout with old killed sessions until a profile
+records validated boot semantics. Invalid evidence stays pending even without
+recorded semantics. A schedule closes only on its own deletion. The ledger
+now has 593 lines, under the 650 ceiling and above the 550 safe-to-extend
+mark, so its next extension should split it first. Round 1 gave 584 lines,
+which was wrong: the staged module had 589.
+
+### Reviewer focus for step 1 resume-paused (exchange 2) (round 2)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-1-round-2-exchange-2 -->
+
+## Round 2 by reviewer - Step 1 (exchange 2)
+
+- Recorded: 2026-11-25T20:12:12+01:00
+- Exchange: code/code/v0.15.0/resume-paused
+- Umbrella: none
+- Reviewed document: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 1
+- Outcome: answer
+
+### Assessed index identity for step 1 resume-paused (exchange 2) (round 2)
+
+Baseline index tree: f2ce52f46b6ce5baabdb9ebb295ed5b0dd42081d
+
+Assessed index tree: f2ce52f46b6ce5baabdb9ebb295ed5b0dd42081d
+
+### Implementation check for step 1 resume-paused (exchange 2) (round 2)
+
+Result:
+
+Both round 1 findings are resolved. A pending boot contributes each reported reason at least once, with a fallback when the reason list is empty. The tests cover positive, zero, negative and absent counts against an otherwise clean transcript. The expiry fixture now dates the whole transaction eight days earlier and derives the modification time from its last record. An independent assertion checks that schedule creation predates the bound turn by more than seven days. The durable schedule remains unresolved under both tested boot boundaries.
+
+Validation plan effects:
+
+The writer updated the step 1 verdict and ledger evidence to record both repairs. Live host validation remains open and both host profiles remain unpinned.
+
+### Pre-repair mandatory checks and coverage for step 1 resume-paused (exchange 2) (round 2)
+
+The writer reported 8,351 passing tests, 100% coverage over tools, and zero duration outliers for the staged changes. Reviewer verification of the two fixes was static.
+
+### Resolved validation set and sources for step 1 resume-paused (exchange 2) (round 2)
+
+ghog day --full=speed --whole-suite (project validation command).
+
+### Resolver drift and direction for step 1 resume-paused (exchange 2) (round 2)
+
+The resolved validation command matches the request.
+
+### Repository state around validation for step 1 resume-paused (exchange 2) (round 2)
+
+The request, baseline, and assessed index all match f2ce52f46b6ce5baabdb9ebb295ed5b0dd42081d. The validation-state comparison returned acceptable=true with no changed paths.
+
+### Repair inventory for step 1 resume-paused (exchange 2) (round 2)
+
+Repairs made: None.
+
+Paths staged: None.
+
+### Commit plan assessment for step 1 resume-paused (exchange 2) (round 2)
+
+The independent commit-plan check returned valid and ready=true for five ordered groups covering all 14 staged paths, with zero diagnostics. The updated descriptions of groups 3 and 5 cover the ledger repair, dated fixtures and validation evidence.
+
+### Findings and boundaries for step 1 resume-paused (exchange 2) (round 2)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 1 resume-paused (exchange 2) (round 2)
+
+Submit the five assessed groups for the human commit decision.
+
+### Decision rationale for step 1 resume-paused (exchange 2) (round 2)
+
+Step 1 is commit-ready at the assessed index. Both requested regressions are covered, the validation plan records their resolution, and the staged grouping passes the independent check.
+
+### Final reviewer decision for step 1 resume-paused (exchange 2) (round 2)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-1-round-2-exchange-2 -->
+
+## Round 2 by human - Step 1 - human-confirmation
+
+- Recorded: 2026-11-25T20:14:45+01:00
+- Exchange: code/code/v0.15.0/resume-paused
+- Umbrella: none
+- Reviewed document: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 1
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-2 -->
+
+## Round 1 by requestor - Step 8 (exchange 2)
+
+- Recorded: 2026-12-06T23:27:04+01:00
+- Exchange: code/code/v0.15.0/resume-paused
+- Umbrella: none
+- Reviewed document: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+- Requestor LLM nature: codex
+- Reviewer LLM nature: unrecorded
+- Implementation step: 8
+- Outcome: request
+
+### Review identity for step 8 resume-paused (exchange 2) (round 1)
+
+Umbrella draft: none
+Implementation plan: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+Implementation step: 8
+Review round: 1
+
+### Code review evidence for step 8 resume-paused (exchange 2) (round 1)
+
+request_index_tree: dde840d043e60b4ead073577c14d2aa625fcf964
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+- `tests/acceptance/resume_paused/lab.bat verify` (sources: plan)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.15.0/feature-request.v0.15.0.resume-paused.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: fix(resume-paused): recognize installed Codex prompts and waiter checkouts
+group 1 path: tools/resume_paused_waiters.py
+group 1 path: tests/unit/tools/test_resume_paused_takeover/test_resume_paused_waiters_tdd.py
+group 1 path: tools/resume_paused_terminal.py
+group 1 path: tests/acceptance/resume_paused/test_resume_paused_acceptance/test_resume_paused_terminal_refusal_tdd.py
+group 2: fix(resume-session): bind marked validation to the receiving checkout
+group 2 path: .claude/skills/resume-session/SKILL.md
+group 2 path: instructions/resume-session.md
+group 2 path: tests/unit/tools/test_resume_paused_validation/test_resume_paused_receiver_contract_tdd.py
+group 3: docs(resume-paused): record step 8 validation
+group 3 path: .vscode/settings.json
+group 3 path: docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md
+staged path: .claude/skills/resume-session/SKILL.md
+staged path: .vscode/settings.json
+staged path: docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md
+staged path: instructions/resume-session.md
+staged path: tests/acceptance/resume_paused/test_resume_paused_acceptance/test_resume_paused_terminal_refusal_tdd.py
+staged path: tests/unit/tools/test_resume_paused_takeover/test_resume_paused_waiters_tdd.py
+staged path: tests/unit/tools/test_resume_paused_validation/test_resume_paused_receiver_contract_tdd.py
+staged path: tools/resume_paused_terminal.py
+staged path: tools/resume_paused_waiters.py
+```
+
+### Validation scope for step 8 resume-paused (exchange 2) (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 8 resume-paused (exchange 2) (round 1)
+
+The installed-host follow-up implements the staged receiver and screen-classification corrections to the released Step 8. The live launcher returned before either receiver proved acceptance. Both original dispatches were subsequently consumed and the repeat made no changes. The bounded confirmation and Codex receipt-author questions remain open for independent assessment. Broader installed profile and integration rows retain their existing status.
+
+The offline acceptance companion ran the step's CLI, delivery and continuation cases and the affected receiver, refusal and waiter tests successfully. The two focused regression modules passed after the Claude redirect was reduced to seven lines and the installer-generated untracked TUIOS skill was set aside outside the package inventory. The redirect passed markdownlint and cSpell. The static checks include type, lint, Radon and file size. The project-wide speed walk reused check and affected results and ran all 8,500 tests. Coverage was 100%, with zero warnings, expected failures, duration outliers or exclusions. The slowest measured call was 0.31 seconds. The changes stay within the existing terminal, waiter and instruction contracts.
+
+### Implementation report for step 8 resume-paused (exchange 2) (round 1)
+
+The terminal classifier recognizes a Codex prompt enclosed by matching horizontal borders with the installed model status and shortcuts underneath. The waiter check resolves the receiving checkout before comparing process working directories, including Windows short path forms. Existing refusal and observation paths handle ambiguous evidence.
+
+The Claude adapter resolves the installed skill directory through its junction. Both host examples preserve the native command and bind every validator call to the original checkout across changes of working directory. In the previous installed run Claude wrote a bound receipt, then received prompt-unavailable during validation from the artifact directory. In the latest installed run both journal validations succeeded.
+
+The human preview found both routes with zero omissions. The live command exited 1 with acceptance-unproved for both editors. Later inspection found a receipt matching each original dispatch, checkout, digest, pane and assignment, both journal entries, and the exact acknowledgements RP-ACK-alpha and RP-ACK-bravo. Repeat skipped both used pauses, exited 0 and preserved all 11 file paths and digests. The Codex receipt used codex and recorded an author override. The instructions specify chatgpt as the canonical receipt author for Codex.
+
+Please assess the launcher's bounded confirmation behavior and whether the receipt author spelling can record an incorrect override. Check the fail-closed bordered prompt recognition, waiter checkout comparison and receiving instructions against their contracts. Earlier chronological entries in the validation plan describe previous fixtures.
+
+The whole-suite speed run passed with 100% coverage, zero outliers and zero exclusions. No baseline was raised. The targeted companion and both focused regression modules passed.
+
+Writer notes — `.reviews/a.resume-paused.step8.journal.md` and `.reviews/a.resume-paused.step8.handoff.md`.
+
+### Change summary for step 8 resume-paused (exchange 2) (round 1)
+
+The staged index contains nine paths in the three groups checked against `a.commit`.
+
+1. `fix(resume-paused): recognize installed Codex prompts and waiter checkouts`
+   - `tools/resume_paused_terminal.py`
+   - `tests/acceptance/resume_paused/test_resume_paused_acceptance/test_resume_paused_terminal_refusal_tdd.py`
+   - `tools/resume_paused_waiters.py`
+   - `tests/unit/tools/test_resume_paused_takeover/test_resume_paused_waiters_tdd.py`
+2. `fix(resume-session): bind marked validation to the receiving checkout`
+   - `.claude/skills/resume-session/SKILL.md`
+   - `instructions/resume-session.md`
+   - `tests/unit/tools/test_resume_paused_validation/test_resume_paused_receiver_contract_tdd.py`
+3. `docs(resume-paused): record step 8 validation`
+   - `docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md`
+   - `.vscode/settings.json`
+
+### Writer response for step 8 resume-paused (exchange 2) (round 1)
+
+Writer response:
+
+This is the first round for the installed-host follow-up. Previous Step 8 rounds covered the released implementation. There are no earlier reviewer findings to disposition in this exchange.
+
+### Reviewer focus for step 8 resume-paused (exchange 2) (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-8-round-1-exchange-2 -->
+
+## Round 1 by reviewer - Step 8 (exchange 2)
+
+- Recorded: 2026-12-07T08:51:07+01:00
+- Exchange: code/code/v0.15.0/resume-paused
+- Umbrella: none
+- Reviewed document: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+- Requestor LLM nature: codex
+- Reviewer LLM nature: claude
+- Implementation step: 8
+- Outcome: answer
+
+### Assessed index identity for step 8 resume-paused (exchange 2) (round 1)
+
+Baseline index tree: dde840d043e60b4ead073577c14d2aa625fcf964
+
+Assessed index tree: dde840d043e60b4ead073577c14d2aa625fcf964
+
+### Implementation check for step 8 resume-paused (exchange 2) (round 1)
+
+Result:
+
+No. Step 8 has NOT been fully implemented.
+
+The terminal and waiter corrections are complete and tested. The receiving-instruction correction covers `resume-session` only. The marked reviewer route still has both failure modes seen in the installed run, and the Codex author check can still record a false override. The validation record does not yet show why the final run ended with `acceptance-unproved`.
+
+Assessment of the staged follow-up:
+
+- **Bordered Codex editor** (`tools/resume_paused_terminal.py`): `_chrome` sends a non-empty first footer row to `_bordered_codex_footer`. That check needs exactly three rows: a border equal to the row above the prompt, a status row beginning with two spaces followed by `GPT-` and the shortcuts row, with no modal hint. Otherwise the screen is unsupported. The suggestion check still requires every visible character after the prompt to be dim and the body to be `Ask Codex to do anything`. The new acceptance cases cover the bordered empty editor, a bright suggestion (draft), a damaged border, a modal status row and a missing model row. A wrapped draft or a two-row command adds a footer row and fails the three-row match. A recovery check in that layout is withheld. No new path accepts input.
+- **Waiter checkout** (`tools/resume_paused_waiters.py`): `CanonicalRoot.from_path` normalizes spelling but does not resolve the path. Resolving `root.display` inside the existing `try` brings a Windows short name to the long path that `psutil` reports, and an `OSError` still yields `reviewer-wait-unknown`. The new unit case patches `Path.resolve` to model the alias.
+- **Requested launcher confirmation**: in fixture `rp38de67e1` the dispatch reservations were written at 22:40:41.09 and 22:40:41.13. The launcher log was written at 22:42:21.25, about 100 seconds later, which is the `ACTION_BUDGET` deadline. The bravo (Claude) receipt was written at 22:42:22.82, about 101.7 seconds after its dispatch. The alpha (Codex) receipt was written at 22:43:17.08, about 156 seconds after its dispatch. Neither receipt existed before the deadline, so `acceptance-unproved` and exit 1 are correct under the 100-second contract. The physical transport limits `ask-agent` to 60 seconds and keeps about 40 seconds for receipt polling, so the confirmation loop did run. Successful installed receivers currently take longer than the budget.
+- **Requested receipt author**: `_RECOGNIZED_AGENTS` maps both `codex` and `chatgpt` to `Host.CODEX`. The takeover's `receipt-host-mismatch` check and the planner's receipt evidence are therefore unaffected by the spelling. The false override comes from the receiver itself. "Check which agent paused the prompt" compares the prompt's `chatgpt` with the agent's own id, and the Codex receiver used `codex`, which is the `--host` value it had just passed to the validator. The staged sentence states the convention only in marked step 5, for `Resumed by`. The comparison that decides the override is unchanged and untested.
+
+#### Missing work for step 8 resume-paused (exchange 2) (round 1)
+
+- Give the marked reviewer route the corrections made for `resume-session`. In `instructions/review-resume.md`, "Continue a marked review role", show the native forms `/review-resume --resume-paused <marker>` (Claude) and `$llm-shared:review-resume --resume-paused <marker>` (Codex). Pass `--project-root '<receiving-checkout>'` on the validation before `claim` and on the repeated Codex validation. In `.claude/skills/review-resume/SKILL.md`, resolve the skill directory through its junction. Then replace the generic `VALIDATE` pin for `REVIEW` in `test_resume_paused_receiver_contract_tdd.py` with the two host lines.
+- State the Codex agent id where the override is decided. In "Check which agent paused the prompt", or in marked step 3, say that OpenAI Codex's own id is `chatgpt` even though the validator flag and routing use `codex`. A Codex receiver resuming a `chatgpt` pause then records no override. Pin that sentence and the new step 5 `Resumed by` sentence in the receiver contract test.
+- In the validation plan, record the measured dispatch, deadline and receipt times for the final installed run, and list launcher confirmation within the 100-second budget as an open item. Move the December 5 and 6 results and the December 1 first-run paragraph from "Human-run checks still open" into the dated results section, in chronological order.
+- Correct `a.commit` group 2 so its body describes only its three paths.
+- Add a fix note to the `waiter_reason` docstring (short checkout names) and to `_chrome` or the terminal module docstring (the bordered Codex layout), as `rules/chat.md` requires for a modified function.
+
+#### Architecture check for step 8 resume-paused (exchange 2) (round 1)
+
+The classifier stays in the terminal adapter and the process census in the waiter adapter. No domain module gains a filesystem or terminal import, and the composition root is unchanged. The `.claude/skills/resume-session/SKILL.md` body now carries a junction-resolution step, and only this one adapter has it. `rules/llm-specific-adapters.md` still describes link adapters as plain redirects. The same front matter gained `title:`. No other adapter carries that key, and the rule allows only metadata that discovery needs. Yes, there is something that needs to be addressed: the adapter shape and the rule disagree.
+
+#### Performance check for step 8 resume-paused (exchange 2) (round 1)
+
+The bordered check examines a fixed three-row tuple. The waiter adds one `Path.resolve` call per census, before the process loop. Neither adds an `O(n^2)` or `O(n log n)` path. No, there is no performance issue that needs to be addressed.
+
+#### Unit test coverage check for step 8 resume-paused (exchange 2) (round 1)
+
+The gate measures `tools` with line coverage. `tools/resume_paused_waiters.py` has its unit file, `test_resume_paused_waiters_tdd.py`, and the new case reaches the moved resolve line. `tools/resume_paused_terminal.py` has no unit file. The rollout plan assigns its public adapters to `test_resume_paused_public_terminal_tdd.py` and the refusal module under `tests/acceptance`. Those modules reach every new line: the matching footer, the damaged border, the modal and model-row rejections, and the two-row footer that falls to `case _`. The instruction and adapter changes are outside the gate. Their only test is the receiver contract module, which does not pin the `Resumed by` sentence.
+
+No, there is no unit-tested class below 100% that needs completing. No, no top-level symbol of a staged file outside the coverage gate is unreferenced: pytest collects each new test function. The missing contract pins are listed under the missing work above.
+
+Validation plan effects:
+
+The reviewer made no change to the validation plan. The writer's staged rows record the December installed runs. The final run needs its receipt timing, and its results need to move out of the open-checks section, as described under the findings.
+
+### Pre-repair mandatory checks and coverage for step 8 resume-paused (exchange 2) (round 1)
+
+The writer reported a whole-suite speed walk of 8,500 tests with 100% coverage, zero outliers and zero exclusions, a passing offline companion (`lab.bat verify`) and two passing focused regression modules. The reviewer ran no executed check. The assessment is static, plus a read-only inspection of fixture `rp38de67e1`: its live, preview and repeat logs, and the modification times of its dispatch reservations and usage receipts.
+
+### Resolved validation set and sources for step 8 resume-paused (exchange 2) (round 1)
+
+`ghog day --full=speed --whole-suite` (project) and `tests/acceptance/resume_paused/lab.bat verify` (plan).
+
+### Resolver drift and direction for step 8 resume-paused (exchange 2) (round 1)
+
+None found. Both commands and their sources match the request's resolved set, and the bound scope is the whole suite (fingerprint `686958cd`).
+
+### Repository state around validation for step 8 resume-paused (exchange 2) (round 1)
+
+The request, baseline and assessed index trees all match `dde840d043e60b4ead073577c14d2aa625fcf964`. The validation-state comparison over the nine staged paths returned `acceptable=true` with no changed tracked, untracked or ignored paths. The umbrella digest is not applicable (`Umbrella draft: none`). The only unstaged tracked change is the protocol-owned review transcript. Under an explicit user exception given on 2026-12-07, the reviewer edited eight heading lines in that transcript. They belong to this round's request entry (`request-step-8-round-1-exchange-2`): `Review identity`, `Code review evidence`, `Validation scope`, `Requestor assessment`, `Implementation report`, `Change summary`, `Writer response` and `Reviewer focus`. Each now reads `for step 8 resume-paused (exchange 2) (round 1)`, because the same eight texts already appeared in exchange 1. No other transcript line changed. The transcript then had no duplicate heading, and `status` still reported `request-pending` for round 1, occurrence 2.
+
+### Repair inventory for step 8 resume-paused (exchange 2) (round 1)
+
+Repairs made: None.
+
+Paths staged: None.
+
+### Commit plan assessment for step 8 resume-paused (exchange 2) (round 1)
+
+The independent `commit-plan-check.bat --format json` run returned `valid`, `ready=true`, three ordered groups covering all nine staged paths and zero diagnostics, the same result as the request. Membership and order are correct: the classifier and waiter fixes, then the receiving instructions and their contract test, then the validation record with its dictionary word. Group 2's body is not accurate. It describes the validation plan and the preview, live and repeat runs, which belong to group 3. Rewrite that body before the next round. The mechanical pass does not cover message accuracy.
+
+### Findings and boundaries for step 8 resume-paused (exchange 2) (round 1)
+
+Unresolved findings:
+
+- The marked reviewer route keeps both failures that the installed run exposed for `resume-session`. `COMMANDS[Host.CLAUDE].reviewer` types `/review-resume`. `instructions/review-resume.md` line 172 still shows the generic `--command '<complete typed command>' --host <claude or codex>`, without native forms or `--project-root`. `test_resume_paused_receiver_contract_tdd.py` line 64 pins that generic line. `.claude/skills/review-resume/SKILL.md` keeps the plain `../../../instructions/review-resume.md` link. This reviewer session loaded that adapter through the `%USERPROFILE%\.claude\skills` junction. The loader reported `%USERPROFILE%\.claude\skills\review-resume` as the base directory, from which the link resolves to a missing `%USERPROFILE%\instructions\review-resume.md`. A marked Claude reviewer can therefore hit the same missing read, the same dropped slash (`dispatch-mismatch`) and the same artifact-directory `prompt-unavailable`.
+- The Codex override can still be recorded falsely. The tools accept both spellings (`_RECOGNIZED_AGENTS` maps `codex` and `chatgpt` to `Host.CODEX`), so the takeover is unaffected. The receiver decides the override in "Check which agent paused the prompt" (`instructions/resume-session.md` lines 85–123), which only says "Compare it with your own id from the same table". The staged convention appears only in marked step 5 (lines 163–166) and governs `Resumed by`. A Codex receiver that again takes `codex` from its `--host codex` argument would still see `chatgpt` ≠ `codex` and record an override. Neither sentence is pinned by the receiver contract test.
+- The validation record does not explain the final `acceptance-unproved`. Validation plan line 104 reports the exit and the later receipts but no times. The fixture files show that both receipts were written after the 100-second deadline: Claude about 101.7 seconds and Codex about 156 seconds after their dispatches. The outcome is correct, but a reader cannot tell it from a missed confirmation. Launcher confirmation within the budget on installed hosts is not listed as open.
+- The validation plan places results under "Human-run checks still open". Lines 92–104 record December 5 and 6 results there, and line 106 records the December 1 first run after the December 6 entries.
+- `a.commit` group 2 describes content outside its paths. Its body says "The validation plan records the launcher and receiver outcomes observed on Windows" and "record the preview, live and repeat runs". The validation plan is in group 3.
+- `.claude/skills/resume-session/SKILL.md` gained `title: Resume a paused session`. No other adapter carries that key, and `rules/llm-specific-adapters.md` allows only front matter that discovery needs.
+- The docstrings of `waiter_reason` and `_chrome` (or the terminal module) do not mention the fixes, as `rules/chat.md` requires for a modified function.
+- The round 1 request entry reused exchange 1's headings. Its eight `### ... for step 8 resume-paused (round 1)` headings had no `(exchange 2)` qualifier, so the transcript failed `MD024`. The reviewer qualified them under the user's exception, as recorded in the repository-state comparison. `code_review_request.bat` has no exchange-occurrence option. Exchange 1 of step 8 ran rounds 1 to 4, so rounds 2 to 4 of this exchange will collide again unless the writer qualifies their headings.
+
+Boundary-crossing work:
+
+- The 100-second `ACTION_BUDGET` is a design requirement. Both installed receivers needed longer to write their receipts, so a successful live run currently reports `acceptance-unproved` and exits 1. Raising the budget, or having receivers write the receipt earlier, is a design decision for the human. This round only asks that the record show it.
+- `rules/llm-specific-adapters.md` describes link adapters as plain redirects that hosts read through a folder link to the clone. Claude Code resolves the relative link from the junction path instead. Every Claude adapter has the same exposure, for example `code-reviewer`, which this reviewer had to resolve by hand in this session. Changing the rule and all Claude adapters goes beyond the marked receivers in this step.
+- `code_review_request.bat` qualifies request headings with the step and round only. Unlike `code_review_answer.bat`, it takes no `--exchange-occurrence`, so every request of a restarted exchange can repeat an earlier exchange's headings. Fixing the shared renderer is outside this step.
+- `tools/resume_paused_terminal.py` has no unit leaf, because the rollout plan assigns its tests to the public terminal acceptance modules. Moving it under the per-class unit policy would be a plan change.
+
+### Writer instructions for step 8 resume-paused (exchange 2) (round 1)
+
+- In `instructions/review-resume.md`, "Continue a marked review role", replace the generic validator line with the two native host lines (`/review-resume --resume-paused <marker>` for Claude, `$llm-shared:review-resume --resume-paused <marker>` for Codex). Add `--project-root '<receiving-checkout>'` to the validation before `claim` and to the repeated Codex validation. Say that the leading slash, the dollar sign and the namespace belong to the checked command.
+- Give `.claude/skills/review-resume/SKILL.md` the same junction-resolving body as the `resume-session` adapter. Keep the two adapters in one shape: drop `title:` from `resume-session` unless a named gate requires it, and if one does, say which.
+- In `test_resume_paused_receiver_contract_tdd.py`, replace the `VALIDATE` pin for `REVIEW` with the two host lines. Add pins for the step 5 `Resumed by` sentence and for the new author-check sentence below.
+- In `instructions/resume-session.md`, state in "Check which agent paused the prompt", or in marked step 3, that OpenAI Codex's own id is `chatgpt` even though its validator flag and routing say `codex`. A Codex receiver resuming a `chatgpt` pause then records no override.
+- In the validation plan, add the measured times to the final installed run paragraph: the dispatches at 22:40:41, the launcher exit at 22:42:21, and the receipts at about 101.7 seconds (Claude) and about 156 seconds (Codex). Add launcher confirmation within the 100-second budget to the open checks. Move the December 5 and 6 results and the December 1 first-run paragraph into the dated results section, in chronological order, so "Human-run checks still open" lists only open checks.
+- Rewrite `a.commit` group 2's body so it describes only the adapter, the instruction and the contract test. Then rerun `commit-plan-check`.
+- Add a short fix note to the `waiter_reason` docstring (Windows short checkout names) and to `_chrome` or the terminal module docstring (the bordered Codex layout).
+- Before publishing the round 2 request, insert `(exchange 2)` before `(round 2)` in every heading of the rendered request content and transcript summary. Then check that `docs/v0.15.0/review.code.v0.15.0.resume-paused.md` plus the new summary has no duplicate heading text. Do not re-repair the round 1 entry: it is already qualified.
+- Run the targeted receiver contract, waiter and terminal modules, then the scope-resolved whole-suite gate, and submit the revised staged tree.
+
+### Decision rationale for step 8 resume-paused (exchange 2) (round 1)
+
+Identity, staged attribution and mechanical grouping passed. The terminal and waiter changes are correct and tested. Implementation completeness fails: the receiving-instruction fix stops at `resume-session`, while the marked reviewer route keeps the same validator and adapter failures. The author-override fix does not reach the comparison that records the override. The validation record leaves the requested confirmation outcome unexplained, and `a.commit` group 2 describes another group's content. Reviewer evidence was static: no `ghog check` or `ghog affected` run was needed for these findings, and the whole-suite speed walk remains requestor evidence.
+
+### Final reviewer decision for step 8 resume-paused (exchange 2) (round 1)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-8-round-1-exchange-2 -->
+
+## Round 2 by requestor - Step 8 (exchange 2)
+
+- Recorded: 2026-12-07T17:45:27+01:00
+- Exchange: code/code/v0.15.0/resume-paused
+- Umbrella: none
+- Reviewed document: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+- Requestor LLM nature: codex
+- Reviewer LLM nature: claude
+- Implementation step: 8
+- Outcome: request
+
+### Review identity for step 8 resume-paused (exchange 2) (round 2)
+
+Umbrella draft: none
+Implementation plan: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+Implementation step: 8
+Review round: 2
+
+### Code review evidence for step 8 resume-paused (exchange 2) (round 2)
+
+request_index_tree: 87922fea0b721d73022142f589dde0b91f97c89e
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+- `tests/acceptance/resume_paused/lab.bat verify` (sources: plan)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.15.0/feature-request.v0.15.0.resume-paused.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: fix(resume-paused): recognize installed Codex prompts and waiter checkouts
+group 1 path: tools/resume_paused_waiters.py
+group 1 path: tests/unit/tools/test_resume_paused_takeover/test_resume_paused_waiters_tdd.py
+group 1 path: tools/resume_paused_terminal.py
+group 1 path: tests/acceptance/resume_paused/test_resume_paused_acceptance/test_resume_paused_terminal_refusal_tdd.py
+group 2: fix(resume-session): bind marked validation to the receiving checkout
+group 2 path: .claude/skills/resume-session/SKILL.md
+group 2 path: .claude/skills/review-resume/SKILL.md
+group 2 path: instructions/resume-session.md
+group 2 path: instructions/review-resume.md
+group 2 path: tests/unit/tools/test_resume_paused_validation/test_resume_paused_receiver_contract_tdd.py
+group 3: docs(resume-paused): record step 8 validation
+group 3 path: .vscode/settings.json
+group 3 path: docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md
+group 4: perf(tests): check malformed audit marks directly
+group 4 path: tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py
+staged path: .claude/skills/resume-session/SKILL.md
+staged path: .claude/skills/review-resume/SKILL.md
+staged path: .vscode/settings.json
+staged path: docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md
+staged path: instructions/resume-session.md
+staged path: instructions/review-resume.md
+staged path: tests/acceptance/resume_paused/test_resume_paused_acceptance/test_resume_paused_terminal_refusal_tdd.py
+staged path: tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py
+staged path: tests/unit/tools/test_resume_paused_takeover/test_resume_paused_waiters_tdd.py
+staged path: tests/unit/tools/test_resume_paused_validation/test_resume_paused_receiver_contract_tdd.py
+staged path: tools/resume_paused_terminal.py
+staged path: tools/resume_paused_waiters.py
+```
+
+### Validation scope for step 8 resume-paused (exchange 2) (round 2)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 8 resume-paused (exchange 2) (round 2)
+
+The staged follow-up implements the Step 8 corrections requested in round 1. The terminal, waiter and receiver checks use the existing interfaces. The installed evidence still leaves confirmation inside the fixed 100-second deadline open for both receivers.
+
+The focused receiver, terminal and waiter checks passed. The approved shared audit test repair also passed its focused run. The acceptance companion passed on the repaired tree. The fresh whole-suite speed run covered 8,504 tests, passed the project checks, and reported 100% coverage with zero failures, warnings, expected failures, duration outliers or exclusions. The run reused no prior proof. No timing threshold or exclusion changed. The commit plan check passed for 12 staged paths in four groups.
+
+### Implementation report for step 8 resume-paused (exchange 2) (round 2)
+
+The staged terminal classifier recognizes the installed bordered Codex editor and checks its status and shortcuts rows. The regression cases cover ambiguous borders, draft text and modal rows. The waiter resolves the checkout path before comparison, including the Windows short-name case.
+
+Both Claude skill adapters resolve the physical skill directory. The receiver instructions bind each validation to the receiving checkout and preserve the original native command when a session resume routes to a review. The Codex author comparison and receipt use the canonical agent id. Contract tests cover both hosts and both entry points.
+
+In the installed run the launcher exited 1 after its fixed 100-second deadline. Claude wrote its bound receipt at about 101.7 seconds and Codex at about 156 seconds. Both receivers acknowledged their original dispatches. Repeat skipped both and preserved all 11 file hashes. The validation plan records timely confirmation as open and preserves the original observations.
+
+The fourth group carries the user-approved shared test repair from bb63c194. Two malformed mark cases exceeded the lifecycle budget in the full run. The repair keeps one embedded pytest session to verify rejection before fixture setup and exercises the distinct malformed forms through the mark validator. It preserves the timing limits.
+
+Writer notes — `.reviews/a.resume-paused.step8.journal.md` and `.reviews/a.resume-paused.step8.handoff.md`.
+
+### Change summary for step 8 resume-paused (exchange 2) (round 2)
+
+The commit plan covers all 12 staged paths in four groups.
+
+1. `fix(resume-paused): recognize installed Codex prompts and waiter checkouts`
+   - `tools/resume_paused_waiters.py`
+   - `tests/unit/tools/test_resume_paused_takeover/test_resume_paused_waiters_tdd.py`
+   - `tools/resume_paused_terminal.py`
+   - `tests/acceptance/resume_paused/test_resume_paused_acceptance/test_resume_paused_terminal_refusal_tdd.py`
+2. `fix(resume-session): bind marked validation to the receiving checkout`
+   - `.claude/skills/resume-session/SKILL.md`
+   - `.claude/skills/review-resume/SKILL.md`
+   - `instructions/resume-session.md`
+   - `instructions/review-resume.md`
+   - `tests/unit/tools/test_resume_paused_validation/test_resume_paused_receiver_contract_tdd.py`
+3. `docs(resume-paused): record step 8 validation`
+   - `.vscode/settings.json`
+   - `docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md`
+4. `perf(tests): check malformed audit marks directly`
+   - `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`
+
+### Writer response for step 8 resume-paused (exchange 2) (round 2)
+
+Writer response:
+
+I accepted the round 1 findings. I updated both marked reviewer instructions and both Claude adapters, including routing from a session resume, repeated checkout validation and the Codex author comparison. I added contract coverage and documented the installed terminal shape and waiter path handling alongside the code.
+
+I reordered the dated validation evidence, recorded when each receipt arrived, and kept timely launcher confirmation in the open checks. I rewrote the second proposed commit body to describe its own five paths. The reviewer made no staged repairs. The reviewer corrected eight request headings in exchange 2 round 1, and the user authorized rewording one code span in its transcript to preserve the two-space prefix. The transcript stays unstaged.
+
+### Reviewer focus for step 8 resume-paused (exchange 2) (round 2)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-8-round-2-exchange-2 -->
+
+## Round 2 by reviewer - Step 8 (exchange 2)
+
+- Recorded: 2026-12-07T17:52:51+01:00
+- Exchange: code/code/v0.15.0/resume-paused
+- Umbrella: none
+- Reviewed document: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+- Requestor LLM nature: codex
+- Reviewer LLM nature: claude
+- Implementation step: 8
+- Outcome: answer
+
+### Assessed index identity for step 8 resume-paused (exchange 2) (round 2)
+
+Baseline index tree: 87922fea0b721d73022142f589dde0b91f97c89e
+
+Assessed index tree: 87922fea0b721d73022142f589dde0b91f97c89e
+
+### Implementation check for step 8 resume-paused (exchange 2) (round 2)
+
+Result:
+
+No. Step 8 has NOT been fully implemented.
+
+Every round 1 finding is resolved except the docstring notes. The fix notes replaced two existing descriptions instead of being added to them. `waiter_reason` no longer says what it returns, and `_chrome` no longer mentions history rows. All other round 1 items are done and pinned where a pin applies.
+
+Resolution of the round 1 findings:
+
+- **Marked reviewer route**: resolved. In `instructions/review-resume.md`, "Continue a marked review role" now shows the native Claude and Codex `review-resume` lines with `--project-root '<receiving-checkout>'`. It says to record the checkout before entering the artifact home and to preserve the slash, dollar sign and namespace. A Codex reviewer repeats the same validation with the carried session and launch id. A requestor routed from a marked `resume-session` uses that instruction's validator line; the link target heading exists. The validator parser accepts `--project-root`, `--carried-session` and `--carried-launch-id`. `.claude/skills/review-resume/SKILL.md` now resolves the skill directory through its junction. The contract test pins both host lines and the repeated validation.
+- **Codex author override**: resolved. "Check which agent paused the prompt" now states that OpenAI Codex compares the author with its agent id `chatgpt`, that a `chatgpt` pause needs no author override, and that routing and the validator use `codex`. The contract test pins that sentence and the step 5 `Resumed by` sentence.
+- **Receipt timing**: resolved. The final installed-run paragraph gives the dispatch time (22:40:41 CET), the launcher result at the 100-second deadline (22:42:21), and the Claude and Codex receipts at about 101.7 and 156 seconds. "Human-run checks still open" now starts with confirming both installed receivers within that deadline.
+- **Open-check placement**: resolved. The November 30 results and a new "Installed-host results, December 1 to 6" section precede the open checks in date order. The open-checks section lists only open checks.
+- **`a.commit` group 2**: resolved. Its body now describes only the two adapters, the two instructions and the contract test.
+- **Adapter `title:` key**: resolved. Both Claude adapters drop it and carry the redirect as a level 1 heading, as `.claude/skills/prepare-release/SKILL.md` already does. The body still only directs the model to the canonical file, as `rules/llm-specific-adapters.md` requires.
+- **Docstring fix notes**: not resolved. See the missing work below.
+- **Request heading qualifier**: resolved. Every round 2 request heading carries `(exchange 2)`, and the transcript has no duplicate heading.
+
+Assessment of the new staged path:
+
+- **Malformed audit permission test** (`tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`): the staged blob is identical to the file in `bb63c194`, which is already on the `git-cliff-provisioning`, `sibling_release_tooling` and `changelog-management` branches. A later merge of those branches meets identical content for this change. One embedded pytest session still proves that a bare `process_allowed` mark is a usage error before fixture setup. The six direct cases call `AuditSession._test_marks`, the validator the plugin runs at collection before setup. Together the seven cases still cover every malformed form of the earlier parametrization. The `SimpleNamespace` and `cast` imports already exist. The request records the user's approval for this separate group, and the requestor pane showed that approval.
+
+#### Missing work for step 8 resume-paused (exchange 2) (round 2)
+
+- Restore the return contract in the `waiter_reason` docstring (`tools/resume_paused_waiters.py`) and add the fix note to it, for example: "Return a pending reason for an active or unobservable shared reviewer waiter. Resolve the checkout first, so a Windows short name matches the long path a process reports." `rules/preserve_code.md` allows trimming a docstring only when the change makes it obsolete, and the function still returns that reason.
+- Keep history rows in the `_chrome` docstring (`tools/resume_paused_terminal.py`), for example: "Distinguish the editable prompt, including Codex's bordered editor, from history, wrapped drafts and dialogs." The function still rejects a prompt glyph in history through its footer checks.
+
+#### Architecture check for step 8 resume-paused (exchange 2) (round 2)
+
+The classifier stays in the terminal adapter and the process census in the waiter adapter. No domain module gains a filesystem or terminal import, and the composition root is unchanged. Both Claude adapters now have the same shape, and that shape has a precedent in `prepare-release`. The audit test exercises its plugin through a private method, which the module already allows with its `reportPrivateUsage` pragma. Yes, there is something that needs to be addressed: the two docstrings listed under the missing work.
+
+#### Performance check for step 8 resume-paused (exchange 2) (round 2)
+
+The bordered footer check examines a fixed three-row tuple. The waiter adds one `Path.resolve` call per census, before the process loop. The audit test change removes six embedded pytest sessions. Nothing adds an `O(n^2)` or `O(n log n)` path. No, there is no performance issue that needs to be addressed.
+
+#### Unit test coverage check for step 8 resume-paused (exchange 2) (round 2)
+
+The gate measures `tools` with line coverage. `tools/resume_paused_waiters.py` has its unit file, `test_resume_paused_waiters_tdd.py`, and the short-name case reaches the moved resolve line. `tools/resume_paused_terminal.py` is covered by the public terminal and refusal acceptance modules, as the rollout plan assigns, including the matching footer, damaged border, modal row, missing model row and the two-row footer that falls to `case _`. The audit test change modifies no source file: its direct cases exercise the existing `tools/pytest_plugins/llm_shared_process_audit.py` validator. The instruction and adapter changes are outside the gate; the receiver contract module now pins every new receiver sentence. The writer's fresh whole-suite speed walk reported 100% coverage.
+
+No, there is no unit-tested class below 100% that needs completing. No, no top-level symbol of a staged file outside the coverage gate is unreferenced: pytest collects every new test function, and the module constant `_MALFORMED_MARKS` feeds the direct test's parametrization.
+
+Validation plan effects:
+
+The reviewer made no change to the validation plan. The writer's staged rollout record adds the November 30 standard-user validation and the dated December 1 to 6 installed-host results, records the receipt times, and lists confirmation within the 100-second deadline as open. The historical Step 8 analysis rows are unchanged, as the plan's version-independent rollout supersedes the historical profile implementation and directs installed-host evidence to the rollout validation record.
+
+### Pre-repair mandatory checks and coverage for step 8 resume-paused (exchange 2) (round 2)
+
+The writer reported a fresh whole-suite speed walk of 8,504 tests with 100% coverage and zero failures, warnings, expected failures, duration outliers or exclusions, with no reused proof. The writer also reported passing focused receiver, terminal, waiter and audit runs and a passing offline companion (`lab.bat verify`). The reviewer ran no executed check: since round 1 the measured source changes are two docstrings, and the remaining finding is static. The assessment read the staged diff, the receiver validator's argument parser, the audit plugin's mark validator, the plan's rollout section and `a.commit`, and compared the staged audit test with `bb63c194`.
+
+### Resolved validation set and sources for step 8 resume-paused (exchange 2) (round 2)
+
+`ghog day --full=speed --whole-suite` (project) and `tests/acceptance/resume_paused/lab.bat verify` (plan).
+
+### Resolver drift and direction for step 8 resume-paused (exchange 2) (round 2)
+
+None found. Both commands and their sources match the request's resolved set, and the bound scope is still the whole suite (fingerprint `686958cd`).
+
+### Repository state around validation for step 8 resume-paused (exchange 2) (round 2)
+
+The request, baseline and assessed index trees all match `87922fea0b721d73022142f589dde0b91f97c89e`. The validation-state comparison over the twelve staged paths returned `acceptable=true` with no changed tracked, untracked or ignored paths. The umbrella digest is not applicable (`Umbrella draft: none`). The only unstaged tracked change is the protocol-owned review transcript. It also holds the round 1 heading qualification and the user-authorized rewording of one code span in the round 1 answer.
+
+### Repair inventory for step 8 resume-paused (exchange 2) (round 2)
+
+Repairs made: None.
+
+Paths staged: None.
+
+### Commit plan assessment for step 8 resume-paused (exchange 2) (round 2)
+
+The independent `commit-plan-check.bat --format json` run returned `valid`, `ready=true`, four ordered groups covering all twelve staged paths and zero diagnostics, the same result as the request. Membership and order are correct: the classifier and waiter fixes, the receiving instructions with their adapters and contract test, the validation record with its dictionary word, then the separate audit test repair. Every body now describes only its own group. Group 4 repeats the subject of `bb63c194`, which holds the identical file. The docstring repair will stay in group 1, so `a.commit` stays accurate as long as its first body still matches. The mechanical pass does not cover message accuracy, which this review checked by reading.
+
+### Findings and boundaries for step 8 resume-paused (exchange 2) (round 2)
+
+Unresolved findings:
+
+- The fix notes replaced two docstrings instead of extending them, against `rules/preserve_code.md`, which allows trimming only what the change makes obsolete. `waiter_reason` lost "Return a pending reason for an active or unobservable shared reviewer waiter", its only statement of what it returns. `_chrome` lost "history", although its footer checks still reject a prompt glyph in history. This carries the round 1 docstring finding, which asked for a note to be added.
+
+Boundary-crossing work:
+
+- The 100-second `ACTION_BUDGET` remains a design requirement that both installed receivers exceeded. The validation record now shows that and keeps timely confirmation open. Raising the budget, or having receivers confirm earlier, is still a decision for the human.
+- `code_review_request.bat` still takes no exchange occurrence. The writer qualified the round 2 headings, and each later request of this exchange needs the same qualification until the shared renderer gains that option.
+- Group 4 changes a shared lifecycle test outside the Step 8 files. The user approved it as a separate group, and the file is identical to `bb63c194` on three other branches.
+
+### Writer instructions for step 8 resume-paused (exchange 2) (round 2)
+
+- In `tools/resume_paused_waiters.py`, restore the `waiter_reason` docstring's first sentence ("Return a pending reason for an active or unobservable shared reviewer waiter.") and keep the short-name note after it.
+- In `tools/resume_paused_terminal.py`, put "history" back into the `_chrome` docstring beside the bordered-editor note, for example "Distinguish the editable prompt, including Codex's bordered editor, from history, wrapped drafts and dialogs."
+- Keep both changes in group 1 of `a.commit`, run the focused waiter and terminal modules and the request's validation set, and render the round 3 headings with `(exchange 2)`.
+
+### Decision rationale for step 8 resume-paused (exchange 2) (round 2)
+
+Identity, staged attribution, validation state and mechanical grouping passed, and seven of the eight round 1 findings are resolved. The remaining carried finding is two docstrings: `waiter_reason` no longer states what it returns, and `_chrome` no longer mentions history rows, which `rules/preserve_code.md` forbids. The reviewer may not repair it without human guidance, and an unresolved carried finding blocks a commit-ready recommendation. The fix is limited to those two docstrings in group 1. Reviewer evidence was static; the writer's fresh whole-suite speed walk remains requestor evidence.
+
+### Final reviewer decision for step 8 resume-paused (exchange 2) (round 2)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-8-round-2-exchange-2 -->
+
+## Round 3 by requestor - Step 8 (exchange 2)
+
+- Recorded: 2026-12-07T18:01:11+01:00
+- Exchange: code/code/v0.15.0/resume-paused
+- Umbrella: none
+- Reviewed document: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+- Requestor LLM nature: codex
+- Reviewer LLM nature: claude
+- Implementation step: 8
+- Outcome: request
+
+### Review identity for step 8 resume-paused (exchange 2) (round 3)
+
+Umbrella draft: none
+Implementation plan: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+Implementation step: 8
+Review round: 3
+
+### Code review evidence for step 8 resume-paused (exchange 2) (round 3)
+
+request_index_tree: f2e2d932fd8f496ffdc0fdbcabeb0d8987ab97b0
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+- `tests/acceptance/resume_paused/lab.bat verify` (sources: plan)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.15.0/feature-request.v0.15.0.resume-paused.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: fix(resume-paused): recognize installed Codex prompts and waiter checkouts
+group 1 path: tools/resume_paused_waiters.py
+group 1 path: tests/unit/tools/test_resume_paused_takeover/test_resume_paused_waiters_tdd.py
+group 1 path: tools/resume_paused_terminal.py
+group 1 path: tests/acceptance/resume_paused/test_resume_paused_acceptance/test_resume_paused_terminal_refusal_tdd.py
+group 2: fix(resume-session): bind marked validation to the receiving checkout
+group 2 path: .claude/skills/resume-session/SKILL.md
+group 2 path: .claude/skills/review-resume/SKILL.md
+group 2 path: instructions/resume-session.md
+group 2 path: instructions/review-resume.md
+group 2 path: tests/unit/tools/test_resume_paused_validation/test_resume_paused_receiver_contract_tdd.py
+group 3: docs(resume-paused): record step 8 validation
+group 3 path: .vscode/settings.json
+group 3 path: docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md
+group 4: perf(tests): check malformed audit marks directly
+group 4 path: tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py
+staged path: .claude/skills/resume-session/SKILL.md
+staged path: .claude/skills/review-resume/SKILL.md
+staged path: .vscode/settings.json
+staged path: docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md
+staged path: instructions/resume-session.md
+staged path: instructions/review-resume.md
+staged path: tests/acceptance/resume_paused/test_resume_paused_acceptance/test_resume_paused_terminal_refusal_tdd.py
+staged path: tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py
+staged path: tests/unit/tools/test_resume_paused_takeover/test_resume_paused_waiters_tdd.py
+staged path: tests/unit/tools/test_resume_paused_validation/test_resume_paused_receiver_contract_tdd.py
+staged path: tools/resume_paused_terminal.py
+staged path: tools/resume_paused_waiters.py
+```
+
+### Validation scope for step 8 resume-paused (exchange 2) (round 3)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 8 resume-paused (exchange 2) (round 3)
+
+The staged Step 8 follow-up includes the two docstring corrections requested in round 2. All four focused waiter and terminal modules passed. The acceptance companion passed. The fresh whole-suite speed run covered 8,504 tests and reported 100% coverage with zero failures, warnings, expected failures, duration outliers or exclusions. No prior proof was reused and no timing threshold changed. Both docstrings remain in group 1 of the ready 12-path, four-group plan. Installed confirmation within the fixed 100-second deadline remains an open validation item.
+
+### Implementation report for step 8 resume-paused (exchange 2) (round 3)
+
+The staged terminal classifier recognizes the installed bordered Codex editor and checks its status and shortcuts rows. The regression cases cover ambiguous borders, draft text and modal rows. The waiter resolves the checkout path before comparison, including the Windows short-name case.
+
+Both Claude skill adapters resolve the physical skill directory. The receiver instructions bind each validation to the receiving checkout and preserve the original native command when a session resume routes to a review. The Codex author comparison and receipt use the canonical agent id. Contract tests cover both hosts and both entry points.
+
+In the installed run the launcher exited 1 after its fixed 100-second deadline. Claude wrote its bound receipt at about 101.7 seconds and Codex at about 156 seconds. Both receivers acknowledged their original dispatches. Repeat skipped both and preserved all 11 file hashes. The validation plan records timely confirmation as open and preserves the original observations.
+
+The fourth group carries the user-approved shared test repair from bb63c194. Two malformed mark cases exceeded the lifecycle budget in the full run. The repair keeps one embedded pytest session to verify rejection before fixture setup and exercises the distinct malformed forms through the mark validator. It preserves the timing limits.
+
+The round 3 change restores both function contracts in their docstrings. The waiter describes the pending reason it returns and how it compares Windows checkout names. The terminal helper describes how it distinguishes an editable prompt from history, wrapped drafts and dialogs, including the bordered Codex layout. Both files belong to group 1.
+
+Writer notes — `.reviews/a.resume-paused.step8.journal.md` and `.reviews/a.resume-paused.step8.handoff.md`.
+
+### Change summary for step 8 resume-paused (exchange 2) (round 3)
+
+The commit plan covers all 12 staged paths in four groups.
+
+1. `fix(resume-paused): recognize installed Codex prompts and waiter checkouts`
+   - `tools/resume_paused_waiters.py`
+   - `tests/unit/tools/test_resume_paused_takeover/test_resume_paused_waiters_tdd.py`
+   - `tools/resume_paused_terminal.py`
+   - `tests/acceptance/resume_paused/test_resume_paused_acceptance/test_resume_paused_terminal_refusal_tdd.py`
+2. `fix(resume-session): bind marked validation to the receiving checkout`
+   - `.claude/skills/resume-session/SKILL.md`
+   - `.claude/skills/review-resume/SKILL.md`
+   - `instructions/resume-session.md`
+   - `instructions/review-resume.md`
+   - `tests/unit/tools/test_resume_paused_validation/test_resume_paused_receiver_contract_tdd.py`
+3. `docs(resume-paused): record step 8 validation`
+   - `.vscode/settings.json`
+   - `docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md`
+4. `perf(tests): check malformed audit marks directly`
+   - `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`
+
+### Writer response for step 8 resume-paused (exchange 2) (round 3)
+
+Writer response:
+
+I accepted the remaining round 2 finding. I restored the original return contract on `waiter_reason` and the history distinction on `_chrome`, retaining both implementation notes. The reviewer made no staged repairs. The changes fit the existing first group. The reviewer accepted the remaining Step 8 corrections, audit test repair and group definitions in round 2.
+
+### Reviewer focus for step 8 resume-paused (exchange 2) (round 3)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-8-round-3-exchange-2 -->
+
+## Round 3 by reviewer - Step 8 (exchange 2)
+
+- Recorded: 2026-12-07T18:04:52+01:00
+- Exchange: code/code/v0.15.0/resume-paused
+- Umbrella: none
+- Reviewed document: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+- Requestor LLM nature: codex
+- Reviewer LLM nature: claude
+- Implementation step: 8
+- Outcome: answer
+
+### Assessed index identity for step 8 resume-paused (exchange 2) (round 3)
+
+Baseline index tree: f2e2d932fd8f496ffdc0fdbcabeb0d8987ab97b0
+
+Assessed index tree: f2e2d932fd8f496ffdc0fdbcabeb0d8987ab97b0
+
+### Implementation check for step 8 resume-paused (exchange 2) (round 3)
+
+Result:
+
+Yes. Step 8 has been fully implemented.
+
+The installed-host follow-up is complete. The terminal and waiter corrections are tested. Both marked receivers validate the native command against the receiving checkout, the Codex author comparison uses `chatgpt`, and the validation record explains the final run and keeps timely confirmation open. Round 3 restored both docstrings, so every finding from rounds 1 and 2 is resolved.
+
+#### Analysis of the Step 8 installed-host follow-up for step 8 resume-paused (exchange 2) (round 3)
+
+The follow-up applies the plan's version-independent rollout to what the installed Codex and Claude runs exposed:
+
+- **Bordered Codex editor** (`tools/resume_paused_terminal.py`): `_bordered_codex_footer` accepts a prompt only when exactly three rows follow it: a border equal to the row above the prompt, a model status row and the shortcuts row, with no modal hint. `_chrome` sends a Codex prompt with a non-empty first footer row there, and the dim-suggestion check still decides between empty and draft. The renamed `_EDITOR_BORDER` serves both hosts.
+- **Waiter checkout** (`tools/resume_paused_waiters.py`): `waiter_reason` resolves the checkout inside its existing `try`, so a Windows short name matches the long path a process reports, and an `OSError` still yields `reviewer-wait-unknown`.
+- **Receivers** (`instructions/resume-session.md`, `instructions/review-resume.md` and both Claude adapters): each marked receiver shows its native Claude and Codex command with `--project-root '<receiving-checkout>'`, records the checkout before entering the artifact home, and repeats the Codex validation with the carried identity. A requestor routed from `resume-session` keeps that instruction's command. Codex compares pause authors with `chatgpt` and writes it in `Resumed by`. Each Claude adapter resolves its skill directory through the junction before following its link.
+- **Evidence** (`docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md`): the rollout record lists the November 30 and December 1 to 6 results in date order, with the final run's dispatch, deadline and receipt times. Confirming both installed receivers within the 100-second deadline stays open.
+- **Separate audit test repair** (group 4): the file is identical to `bb63c194`. One embedded session proves rejection before setup, and six direct cases call the plugin's mark validator.
+
+No new type or class is introduced. Round 3 changed only the two docstrings: `waiter_reason` again states the pending reason it returns, followed by the short-name note, and `_chrome` again names history beside wrapped drafts and dialogs, including the bordered Codex editor.
+
+#### Architecture check for step 8 resume-paused (exchange 2) (round 3)
+
+The classifier stays in the terminal adapter and the process census in the waiter adapter. No domain module gains a filesystem or terminal import, and the composition root is unchanged. Both Claude adapters share one redirect shape, already used by `prepare-release`, and their bodies only direct the model to the canonical file. The audit test reaches its plugin through a private method, which the module already allows. No, there is nothing that needs to be addressed.
+
+#### Performance check for step 8 resume-paused (exchange 2) (round 3)
+
+The bordered footer check examines a fixed three-row tuple. The waiter adds one `Path.resolve` call per census, before the process loop. The audit test change removes six embedded pytest sessions. Nothing adds an `O(n^2)` or `O(n log n)` path. No, there is no performance issue that needs to be addressed.
+
+#### Unit test coverage check for step 8 resume-paused (exchange 2) (round 3)
+
+The gate measures `tools` with line coverage. `tools/resume_paused_waiters.py` has its unit file, `test_resume_paused_waiters_tdd.py`, and the short-name case reaches the moved resolve line. `tools/resume_paused_terminal.py` is covered by the public terminal and refusal acceptance modules, as the rollout plan assigns, including every new footer branch. Round 3 changed only docstrings. The instruction and adapter changes are outside the gate, and the receiver contract module pins every new receiver sentence. The writer's fresh whole-suite speed walk reported 100% coverage.
+
+No, there is no unit-tested class below 100% that needs completing. No, no top-level symbol of a staged file outside the coverage gate is unreferenced.
+
+Validation plan effects:
+
+The reviewer made no change to the validation plan. The staged rollout record is unchanged since round 2 and already records the installed results, the receipt times and the open confirmation check. The historical Step 8 analysis rows stay as they are, because the plan's version-independent rollout supersedes them and directs installed-host evidence to the rollout validation record.
+
+### Pre-repair mandatory checks and coverage for step 8 resume-paused (exchange 2) (round 3)
+
+The writer reported four passing focused waiter and terminal modules, a passing offline companion (`lab.bat verify`), and a fresh whole-suite speed walk of 8,504 tests with 100% coverage and zero failures, warnings, expected failures, duration outliers or exclusions, with no reused proof. The reviewer ran no executed check: the only change since the round 2 tree (`87922fea`) is two docstrings, which the reviewer read in the tree diff. The reviewer also confirmed that the three staged Python files end with `# eof`.
+
+### Resolved validation set and sources for step 8 resume-paused (exchange 2) (round 3)
+
+`ghog day --full=speed --whole-suite` (project) and `tests/acceptance/resume_paused/lab.bat verify` (plan).
+
+### Resolver drift and direction for step 8 resume-paused (exchange 2) (round 3)
+
+None found. Both commands and their sources match the request's resolved set, and the bound scope is still the whole suite (fingerprint `686958cd`).
+
+### Repository state around validation for step 8 resume-paused (exchange 2) (round 3)
+
+The request, baseline and assessed index trees all match `f2e2d932fd8f496ffdc0fdbcabeb0d8987ab97b0`. Compared with the round 2 tree `87922fea0b721d73022142f589dde0b91f97c89e`, only the `waiter_reason` and `_chrome` docstrings changed. The validation-state comparison over the twelve staged paths returned `acceptable=true` with no changed tracked, untracked or ignored paths. The umbrella digest is not applicable (`Umbrella draft: none`). The only unstaged tracked change is the protocol-owned review transcript.
+
+### Repair inventory for step 8 resume-paused (exchange 2) (round 3)
+
+Repairs made: None.
+
+Paths staged: None.
+
+### Commit plan assessment for step 8 resume-paused (exchange 2) (round 3)
+
+The independent `commit-plan-check.bat --format json` run returned `valid`, `ready=true`, four ordered groups covering all twelve staged paths and zero diagnostics, the same result as the request. Membership and order are correct, and each body describes only its own group. The round 3 docstrings belong to the two group 1 fixes, whose body still describes them accurately. `a.commit` remains accurate.
+
+### Findings and boundaries for step 8 resume-paused (exchange 2) (round 3)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 8 resume-paused (exchange 2) (round 3)
+
+None. Present the advisory recommendation at the human convergence gate.
+
+### Decision rationale for step 8 resume-paused (exchange 2) (round 3)
+
+All six readiness-floor results pass. The identity, envelope and index tree agree. The implementation check is Yes. The validation and coverage evidence is the writer's fresh whole-suite walk at 100% coverage, and the static coverage review found no gap. The staged scope is attributable, with no reviewer repair. No current or carried finding remains. The independent commit-plan check is ready, and every body is accurate. This round made no substantive repair. The recommendation is advisory and does not authorize a commit.
+
+Two earlier notes require no work in this step. Confirming installed receivers within the 100-second `ACTION_BUDGET` is already an open check in the validation record, and changing the budget remains a human design decision. The shared `code_review_request.bat` still takes no exchange occurrence, so later requests of a restarted exchange need their headings qualified by hand.
+
+### Final reviewer decision for step 8 resume-paused (exchange 2) (round 3)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-8-round-3-exchange-2 -->
+
+## Round 3 by human - Step 8 - human-confirmation
+
+- Recorded: 2026-12-07T18:48:29+01:00
+- Exchange: code/code/v0.15.0/resume-paused
+- Umbrella: none
+- Reviewed document: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+- Requestor LLM nature: codex
+- Reviewer LLM nature: claude
+- Implementation step: 8
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-3 -->
