@@ -26,7 +26,10 @@ the release history and the version reservation the shared selector returns
   release names, saying when only an unvalidated engine release does.
   Released sections are the generated released form, or each curated
   heading naming a version. The target is exempt from the missing-tag
-  direction, and required at release.
+  direction, and required at release. `check_released_sections` (Step 9)
+  runs the second direction alone, for curated validation when a file
+  cannot be read whole: each section shown that no release names fails,
+  and no release is said to lack a section.
 - `check_duplicates` refuses two released sections of one version, naming
   every place, even when their bytes are equal: the engine never chooses.
 - `check_target_heading` refuses a released-form heading for the untagged
@@ -237,6 +240,22 @@ def check_agreement(sections: Sequence[Section], history: ReleaseHistoryResult, 
     exempt = None if target is None else target.key
     problems = [*_without_section(history, present, releases, target if at_release else None),
                 *_without_release(released, releases, history, exempt)]
+    if problems:
+        raise ChangelogError(_listed(_DISAGREE, problems))
+
+
+def check_released_sections(sections: Sequence[Section], history: ReleaseHistoryResult, *, target: VersionToken | None,
+                            mode: Mode) -> None:
+    """Refuse each released section no eligible release names, the target's aside, saying no release lacks one.
+
+    Curated validation runs this direction alone when a file cannot be read whole, as the sections it hides could be
+    the ones a release lacks (Step 9).
+
+    Raises:
+        ChangelogError: At least one released section without release, status 2, worded as `check_agreement` words it.
+    """
+    releases = {entry.boundary.version.key for entry in history.entries}
+    problems = _without_release(_released(sections, mode), releases, history, None if target is None else target.key)
     if problems:
         raise ChangelogError(_listed(_DISAGREE, problems))
 

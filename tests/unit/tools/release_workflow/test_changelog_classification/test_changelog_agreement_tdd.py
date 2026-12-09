@@ -11,7 +11,10 @@ the document model and the history from the shared selector:
   left out.
 - The target's section is the exception for the missing-tag direction: the
   created release section at release, and a curated forthcoming `## 0.0.25`.
-  At release the target's section is required.
+  At release the target's section is required. `check_released_sections`
+  (Step 9), for sections that may be incomplete, says no release or target
+  lacks one, while a section no release names still fails and the target's
+  stays exempt.
 - workspace-halo's curated sections `0.0.19` to `0.0.1` are all named, while
   its unprefixed `0.0.21` counts as an ordinary release.
 - Two released sections of one version, in two files or in one, generated
@@ -48,6 +51,7 @@ from tools.release_workflow.changelog.classification import (
     Case,
     check_agreement,
     check_duplicates,
+    check_released_sections,
     check_target_heading,
     classify,
 )
@@ -137,6 +141,18 @@ def test_the_created_release_section_is_accepted_and_required_at_release(git_san
         check_agreement(missing, history, target=release, mode=Mode.GENERATED, at_release=True)
     assert str(caught.value) == f"{_DISAGREE}\n- release 0.15.0 being released has no section"
     check_agreement(missing, history, target=_TARGET, mode=Mode.GENERATED, at_release=False)
+
+
+def test_sections_that_may_be_incomplete_still_name_each_one_without_release(git_sandbox: GitSandbox,
+                                                                              tmp_path: Path) -> None:
+    """Step 9: `v0.12.0` is not said to lack a section; the untagged `0.10.0` is named, the target's `0.15.0` exempt."""
+    history = _history(repository(git_sandbox, tmp_path, 3, [Tag("v0.12.0", "c1"), Tag("v0.13.0", "c2")]))
+    sections = _generated(released("0.15.0"), released("0.13.0"), released("0.10.0"))
+    release = VersionToken.parse("0.15.0")
+    with pytest.raises(ChangelogError) as caught:
+        check_released_sections(sections, history, target=release, mode=Mode.GENERATED)
+    assert str(caught.value) == f"{_DISAGREE}\n- CHANGELOG.md:{_lines(sections)[0, 10, 0]}: section 0.10.0: {_UNTAGGED}"
+    check_released_sections(sections[:2], history, target=release, mode=Mode.GENERATED)
 
 
 def test_a_tagged_target_needs_no_second_report_at_release(git_sandbox: GitSandbox, tmp_path: Path) -> None:
