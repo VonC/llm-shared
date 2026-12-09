@@ -7843,3 +7843,1671 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-2 -->
+
+## Round 1 by requestor - Step 9
+
+- Recorded: 2026-12-09T13:28:42+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 9
+- Outcome: request
+
+### Review identity for step 9 changelog-management (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 9
+Review round: 1
+
+### Code review evidence for step 9 changelog-management (round 1)
+
+request_index_tree: 8a28830c2bc90c9b5779c0a40d4ca11a1bf3b789
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): name every malformed curated heading
+group 1 path: tools/release_workflow/changelog/document.py
+group 1 path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py
+group 2: feat(release): validate a curated changelog
+group 2 path: tools/release_workflow/changelog/curated.py
+group 2 path: tools/release_workflow/changelog/__init__.py
+group 3: test(release): cover curated checks, links, lookup
+group 3 path: tests/unit/tools/release_workflow/changelog_support.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_curated/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_pbt.py
+group 4: docs(changelog-management): record step 9 validation
+group 4 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_curated/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/curated.py
+staged path: tools/release_workflow/changelog/document.py
+```
+
+### Validation scope for step 9 changelog-management (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 9 changelog-management (round 1)
+
+Step 9 is fully implemented: every deliverable the plan lists for it is in the
+staged work, and the validation plan's Step 9 section records it with its
+evidence and the differences from the plan's sketch.
+
+- Tests: `ghog day --full=speed --whole-suite`, the speed level of the
+  command `pw scope day` resolves for this effort, reports 9361 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`, check and affected reused from the walk just
+  before) on the staged tree. Before it, `ghog single` on
+  `test_changelog_curated` and `test_changelog_document` passed 185 tests,
+  and `ghog day --whole-suite`, the command `pw scope day` prints, reported
+  `exit=0` with check and the affected tests green.
+- Plan-named tests: a fenced `## 0.0.25` beside the real one;
+  `## [0.0.25 notes` named and satisfying no release check; an empty `## Unreleased`
+  kept and not counted; the `0.0.25-SNAPSHOT` target without its section as
+  a status 0 notice; duplicates and misplaced sections with their expected
+  file; newest-first order; every failure in the design's order; release
+  validation requiring the release section from a snapshot `version.txt`;
+  an archive linked only inside inline code, only by an unused definition,
+  and by `[archive][old]` with its definition; absolute URL, `/`, backslash
+  and `C:` destinations refused; a fragment and `%20` resolved; a file kept
+  at an empty declared range checked both ways; the CRLF lookup printed with
+  LF, every other byte kept; a missing section naming the files searched;
+  and the isolation test, which records every open and finds the sentinel
+  `changelog-header.md`, rules files and `cliff.toml` never opened and no
+  file or folder created.
+- Completion grep: `rg -n 'import' tools/release_workflow/changelog/curated.py`
+  shows no import of `render`, `rules`, `legacy_rules`, `cliff_config` or a
+  git-cliff module, and none comes through `placement`, `classification` or
+  `document`.
+- Static checks: ruff, pyright strict and radon (grade B or better) are
+  clean on the changed modules and tests; `markdownlint-cli2` and cSpell
+  report nothing on the changed validation plan.
+- Coverage: pytest-cov on the two test folders measures 100% of the lines
+  and branches of `curated.py` and `document.py`, with no pragma.
+- Architecture: `validate`, `working_links`, `resolve` and `lookup` take
+  values and return values or raise; only `read_files` and `read_inputs`
+  read, through `FileView` and the Git context passed in, and nothing
+  writes. `curated.py` imports no adapter, renderer, rules or git-cliff
+  module.
+- Performance: each file is read and parsed once; the link scan tokenizes
+  each block once, pairs code spans with one pointer per backtick run
+  length, pushes and pops each bracket once and skips forward over the
+  tokens a link consumes; possessive patterns and the 999-character label
+  bound keep it linear, and 5000 nested brackets stay linear in a test.
+  Placement is O(S x A), as in Step 7.
+- Feature integrity: `parse_curated_file` keeps its behavior; the test
+  support only gains builders; no command reaches `curated.py` before Steps
+  11 and 13.
+- Line counts: `curated.py` 549, above its advisory estimate of 420 for the
+  link parser and the helpers that keep every function at radon B or better,
+  and below the 550 split point; the test files are 341, 213 and 45 lines.
+
+### Implementation report for step 9 changelog-management (round 1)
+
+Step 9 adds curated validation, its archive links and the read-only lookup
+(`curated.py`), with a lenient curated reader in `document.py`. Validation and
+lookup read no file and start no process; only the two reading functions read,
+and nothing writes. No command reaches the module yet: Step 11's release entry
+point and Step 13's commands wire it in.
+
+- `tools/release_workflow/changelog/curated.py` (new):
+  - `read_inputs(root, settings, git)` returns
+    `CuratedInputs(files, token, history, reservations)`: `version.txt`
+    through version-sources' `read_document`, the changelog files through
+    `read_files`, then `tags.release_history` and `tags.version_reservation`
+    for the version.txt version. `read_files(root, settings, view)` returns
+    `CuratedFiles(settings, contents)`: the root and each declared archive
+    that exists, read through one `FileView`, and nothing else.
+  - `validate(inputs, *, release_version=None)` parses each file once with
+    `document.read_curated_file` and builds one block per failed check, in
+    the design's order: the headings outside the four forms, each with file,
+    line and the forms; the versions named in several sections, each with
+    every place and its expected file or gap; Step 4's `check_agreement` in
+    curated mode, the classified target exempt from the missing-tag
+    direction; sections outside their destination or in a gap, through Step
+    7's `placement.destination`; a version section after an older one in its
+    file; the missing links; then Step 4's `classify` and `refusal` for the
+    version.txt version, a reserved or ambiguous version failing. The blocks
+    are joined into one status 2 `ChangelogError`. A missing root or a fenced
+    block left open stops after the first check, still naming every refused
+    heading, since the other checks need every section. At release,
+    `release_version` replaces the classification and is the version
+    `check_agreement` requires (`at_release=True`), even from a snapshot.
+    Success returns `CuratedReport(checked, notices)`, the notice being Step
+    4's `notice`: a release below HEAD, or the target's section still to
+    write.
+  - `working_links(path, content)` returns `Link(line, destination)` values
+    in file order. Lines outside fenced blocks are grouped into paragraphs
+    ending at blank lines, one-line definitions, fences and ATX headings; the
+    first definition of a label wins, labels compared with whitespace
+    collapsed and case folded. Each paragraph is tokenized once (escapes,
+    backtick runs, `[`, `![`, `]`); backtick runs pair into code spans by
+    length; a closing bracket tries an inline link, then a full or collapsed
+    reference, then a shortcut, and a link found clears the brackets still
+    open, so a link's text holds no link. Images and undefined labels render
+    no link. Labels over 999 characters match nothing and are never copied.
+  - `resolve(path, destination)` refuses a scheme (an absolute URL or a
+    drive), a leading `/` or a backslash, removes the `#` fragment,
+    percent-decodes and normalizes the rest from the linking file's folder.
+  - Links required: the root to each declared archive that exists or whose
+    range holds a release or a version section, and each existing archive
+    back to the root; each missing link is named with one to add, the link
+    back written relative to the archive's folder.
+  - `lookup(files, version)` searches the root, then the version's
+    destination archive (the root alone for a version in a gap), and returns
+    the first matching section with CRLF replaced by LF; a missing section
+    raises status 2 naming the files searched and each absent one.
+- `tools/release_workflow/changelog/document.py`:
+  `read_curated_file(path, content)` parses as `parse_curated_file` does, reads each refused heading
+  as a boundary naming no version, and returns the parsed file with every
+  refusal; a fenced block left open still raises. Both readers share the new
+  `_first_ending`.
+- `tools/release_workflow/changelog/__init__.py`: the package docstring
+  lists the modules of Steps 7 to 9 (CRLF kept, as in the index).
+- `tests/unit/tools/release_workflow/changelog_support.py`: adds
+  `curated_settings`, `write_project`, `CuratedProject` and `curated_inputs`,
+  which writes a project into the Git sandbox with its tags and reads it
+  through `read_inputs`.
+- New tests: `test_changelog_curated/test_changelog_curated_tdd.py` (the
+  checks, release validation, lookup and isolation),
+  `test_changelog_curated/test_changelog_curated_links_tdd.py` (links,
+  destinations, the archive links) and
+  `test_changelog_curated/test_changelog_curated_links_pbt.py` (two
+  properties of the link scan); `test_changelog_document_tdd.py` gains two
+  tests of `read_curated_file`.
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 9
+  reads Yes, with the differences from the plan's sketch and their reasons.
+
+Differences from the plan's sketch, each recorded in the validation plan:
+`lookup` takes `CuratedFiles` rather than the inputs, so a lookup reads no
+Git; the inputs come from `read_inputs` and the files from `read_files`;
+`resolve` is public beside `working_links`; `document.read_curated_file` is
+added; duplicates are reported once, in the first check's place, with the
+expected file the design's third check asks for; a missing root or an open
+fence stops after the first check; and a property-based test file is added.
+
+Writer notes: `.reviews/a.changelog-management.step9.journal.md` and
+`.reviews/a.changelog-management.step9.handoff.md`.
+
+### Change summary for step 9 changelog-management (round 1)
+
+Staged paths (10), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `feat(release): name every malformed curated heading`:
+   `tools/release_workflow/changelog/document.py`,
+   `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py`
+2. `feat(release): validate a curated changelog`:
+   `tools/release_workflow/changelog/curated.py`,
+   `tools/release_workflow/changelog/__init__.py`
+3. `test(release): cover curated checks, links, lookup`:
+   `tests/unit/tools/release_workflow/changelog_support.py`,
+   `tests/unit/tools/release_workflow/test_changelog_curated/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_pbt.py`
+4. `docs(changelog-management): record step 9 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 1 imports only existing modules, its test included; group 2 imports
+group 1's `read_curated_file` and existing Step 1, 3, 4 and 7 modules, the
+shared `tags` selector and version-sources; group 3 imports group 2's
+`curated` and existing test support. Every commit imports cleanly. Every
+staged path is LF in the index except the package `__init__.py`, which was
+CRLF before this step and stays so. `commit-plan-check.bat --format json`
+reports the plan ready (exit 0).
+
+### Writer response for step 9 changelog-management (round 1)
+
+Writer response:
+
+First round of this exchange: no earlier feedback to accept or dispute.
+
+### Reviewer focus for step 9 changelog-management (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-9-round-1 -->
+
+## Round 1 by reviewer - Step 9
+
+- Recorded: 2026-12-09T13:36:29+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 9
+- Outcome: answer
+
+### Assessed index identity for step 9 changelog-management (exchange 1) (round 1)
+
+Baseline index tree: 8a28830c2bc90c9b5779c0a40d4ca11a1bf3b789
+
+Assessed index tree: 50be83d9b469f849aeb0464afdb7b6b3fe0860de
+
+### Implementation check for step 9 changelog-management (exchange 1) (round 1)
+
+Result:
+
+No. Step 9 has NOT been fully implemented.
+
+The staged code preserves section bytes through lookup and reads the intended inputs. The validation and link findings below affect whether a user sees all failures and whether a reader can reach the archive.
+
+Validation plan effects:
+
+The reviewer staged only the Step 9 verdict, assessment summary and missing-work entries in `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`.
+
+### Pre-repair mandatory checks and coverage for step 9 changelog-management (exchange 1) (round 1)
+
+The writer reports 185 focused tests and a whole-suite speed run with 9,361 passing tests and full measured line coverage of `tools`. The reviewer assessed the staged tests statically. Existing cases miss the combinations listed below.
+
+### Resolved validation set and sources for step 9 changelog-management (exchange 1) (round 1)
+
+`ghog day --full=speed --whole-suite` (project). The built-in speed command takes the whole-suite selector returned by `pw scope day`.
+
+### Resolver drift and direction for step 9 changelog-management (exchange 1) (round 1)
+
+No drift.
+
+### Repository state around validation for step 9 changelog-management (exchange 1) (round 1)
+
+The request tree matched `8a28830c2bc90c9b5779c0a40d4ca11a1bf3b789`. The assessed tree is `50be83d9b469f849aeb0464afdb7b6b3fe0860de`. The validation-state comparison flagged the validation plan and index. The attributed patch and tree comparison account for both through the Step 9 metadata edit alone. The umbrella digest matched.
+
+### Repair inventory for step 9 changelog-management (exchange 1) (round 1)
+
+Repairs made:
+
+- Polishing-only review metadata. Recorded the Step 9 verdict and four missing-work entries.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+### Commit plan assessment for step 9 changelog-management (exchange 1) (round 1)
+
+Independent `commit-plan-check.bat --format json` returned exit 0, `valid`, `ready: true`, with ten paths and no diagnostics. The ordered subjects are `feat(release): name every malformed curated heading`, `feat(release): validate a curated changelog`, `test(release): cover curated checks, links, lookup`, `docs(changelog-management): record step 9 validation`. The file membership and dependency order fit the staged work.
+
+### Findings and boundaries for step 9 changelog-management (exchange 1) (round 1)
+
+Unresolved findings:
+
+- Keep all independently knowable failures when a file is unreadable. In `curated.py`, `validate` exits at `if stopping` before checking even the classification of `version.txt` or the order of a readable root. `FenceTracker` also raises before `read_curated_file` can report malformed headings above the opening fence. Cover a malformed heading followed by an open fence in one archive, a readable root with reversed versions, and a reserved target in one run. Report each in design order and suppress conclusions that require the hidden sections.
+- Respect Markdown block boundaries in `working_links`. A four-space-indented link after a blank line and a link inside an HTML comment currently satisfy the archive check. `_place` also takes a definition-looking line in a continuing prose paragraph or multiline code span as a global definition. Cover each as the only purported route to the archive and require the missing-link diagnostic. Cover two separate list items with unmatched backticks so the scanner keeps a real link in the first item.
+- Respect rendered inline content in `working_links`. The inner link in `![[old](docs/a.md)](cover.png)` contributes only image alternative text, but `_bracket` emits it immediately and clears the image opener. Cover this case and a linked image whose outer link genuinely reaches the archive.
+- Decode Markdown character references in inline and reference destinations before URI fragment handling. For example, `[older](docs/a&#46;md)` renders a link to `docs/a.md`, but `resolve` discards everything from the `#` in the entity. Cover both forms with a declared archive filename and a real trailing fragment.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 9 changelog-management (exchange 1) (round 1)
+
+Address the four missing-work entries under Step 9, add the regression cases to the curated tests, and rerun the focused checks and resolved whole-suite validation. Update the validation plan and the affected commit descriptions with the results.
+
+### Decision rationale for step 9 changelog-management (exchange 1) (round 1)
+
+Exact identity, staged attribution and the mechanical commit plan passed. The writer supplied green validation evidence. Completeness, behavioral test coverage and the unresolved-findings check fail for the cases above.
+
+### Final reviewer decision for step 9 changelog-management (exchange 1) (round 1)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-9-round-1 -->
+
+## Round 2 by requestor - Step 9
+
+- Recorded: 2026-12-09T14:11:28+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 9
+- Outcome: request
+
+### Review identity for step 9 changelog-management (round 2)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 9
+Review round: 2
+
+### Code review evidence for step 9 changelog-management (round 2)
+
+request_index_tree: fbfff1fd73c3ed472efc54d60cf353c19c749481
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): read curated headings above a fence
+group 1 path: tools/release_workflow/changelog/text.py
+group 1 path: tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py
+group 1 path: tools/release_workflow/changelog/document.py
+group 1 path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py
+group 2: feat(release): validate a curated changelog
+group 2 path: tools/release_workflow/changelog/curated.py
+group 2 path: tools/release_workflow/changelog/curated_links.py
+group 2 path: tools/release_workflow/changelog/__init__.py
+group 3: test(release): cover curated checks, links, lookup
+group 3 path: tests/unit/tools/release_workflow/changelog_support.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_curated/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_pbt.py
+group 4: docs(changelog-management): record step 9 validation
+group 4 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_curated/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/curated.py
+staged path: tools/release_workflow/changelog/curated_links.py
+staged path: tools/release_workflow/changelog/document.py
+staged path: tools/release_workflow/changelog/text.py
+```
+
+### Validation scope for step 9 changelog-management (round 2)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 9 changelog-management (round 2)
+
+Step 9 is fully implemented: every deliverable the plan lists for it is in the
+staged work, the four round 1 findings are repaired with their regression
+cases, and the validation plan's Step 9 section reads Yes again with the
+repairs and their evidence.
+
+- Tests: `ghog day --full=speed --whole-suite`, the speed level of the
+  command `pw scope day` resolves for this effort, reports 9473 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`, check and affected reused from the walk just
+  before) on the staged tree. The walk just before had check and the 703
+  affected tests green, and its full stage stopped on one CPU overrun in an
+  untouched test, `test_release_history_tdd.py`, at 0.14 s against its 0.10 s
+  ceiling. Run alone with `ghog single --full=speed --whole-suite`, as ghog
+  advised, that test passed, and the rerun walk above passed whole. Before
+  that, `ghog single` on `test_changelog_curated`, `test_changelog_document`
+  and `test_changelog_text` passed 337 tests.
+- Round 1 regression cases: a refused heading above an archive's open
+  fence, a reversed readable root and a reserved target reported in one
+  failure in design order; a missing root with the classification still run;
+  a root cut short by a fence, only the archive's link back checked; the
+  lookup failing on an open fence; an indented link after a blank line, a
+  comment block, an inline comment, an HTML block, a definition continuing a
+  paragraph and one inside a multiline code span, each as the only route,
+  each failing the archive check; two list items with unmatched backticks
+  keeping the first item's link; `![[old](docs/a.md)](cover.png)` failing
+  and a linked image passing; `&#46;` inline and `&#x2E;` in a definition,
+  each with a real trailing fragment, reaching the archive.
+- Plan-named tests, kept from round 1: a fenced `## 0.0.25` beside the real
+  one; `## [0.0.25 notes` named and satisfying no release check; an empty
+  `## Unreleased` kept and not counted; the target without its section as a
+  status 0 notice; duplicates and misplaced sections with their expected
+  file; newest-first order; every failure in the design's order; release
+  validation from a snapshot `version.txt`; links inside inline code, by an
+  unused definition and by `[archive][old]`; absolute destinations refused;
+  the CRLF lookup with LF; a missing section naming the files searched; and
+  the isolation test.
+- Completion grep:
+  `rg -n 'import' tools/release_workflow/changelog/curated.py tools/release_workflow/changelog/curated_links.py`
+  shows no import of `render`, `rules`, `legacy_rules`, `cliff_config` or a
+  git-cliff module, and none comes through `placement`, `classification`,
+  `document` or `text`.
+- Static checks: ruff, pyright strict and radon (grade B or better) are
+  clean on the changed modules and tests; `markdownlint-cli2` and cSpell
+  report nothing on the changed validation plan.
+- Coverage: pytest-cov on the three test folders measures 100% of the lines
+  and branches of `curated.py`, `curated_links.py`, `document.py` and
+  `text.py`, with no pragma.
+- Architecture: `validate`, `working_links`, `resolve`, `lookup`,
+  `read_curated_file` and `unclosed_fence` take values and return values or
+  raise; only `read_files` and `read_inputs` read, through `FileView` and the
+  Git context passed in, and nothing writes. `curated_links.py` imports Step
+  3's `text` and the standard library alone.
+- Performance: each file is read and parsed once, up to an open fence; each
+  line is classified once against a container stack at most 32 items deep;
+  each paragraph is tokenized once, code spans and comments pair through
+  forward pointers, each bracket is pushed and popped once, and the links in
+  image descriptions are handed down as nested lists and flattened once
+  without recursion. 5000 nested brackets and 40 nested list markers stay
+  linear in tests. Placement is O(S x A), as in Step 7.
+- Feature integrity: `parse_curated_file` and `FenceTracker` keep their
+  behavior and tests; no command reaches the curated modules before Steps 11
+  and 13.
+- Line counts: `curated.py` 350 and `curated_links.py` 520, both below 550,
+  the split done as the plan's guidance asks; `document.py` 444, `text.py`
+  205; the test files 374, 308, 46, 284 and 204 lines.
+
+### Implementation report for step 9 changelog-management (round 2)
+
+Step 9 adds curated validation and the read-only lookup (`curated.py`), the
+links a curated file renders (`curated_links.py`), a lenient curated reader
+in `document.py` that reads up to an open fence, and the open fence given
+without raising in `text.py`. Validation and lookup read no file and start
+no process; only the two reading functions read, and nothing writes. No
+command reaches the modules yet: Step 11's release entry point and Step 13's
+commands wire them in.
+
+- `tools/release_workflow/changelog/curated.py` (new, 350 lines):
+  - `read_inputs(root, settings, git)` returns
+    `CuratedInputs(files, token, history, reservations)`: `version.txt`
+    through version-sources' `read_document`, the changelog files through
+    `read_files`, then `tags.release_history` and `tags.version_reservation`
+    for the version.txt version. `read_files(root, settings, view)` returns
+    `CuratedFiles(settings, contents)`: the root and each declared archive
+    that exists, read through one `FileView`, and nothing else.
+  - `validate(inputs, *, release_version=None)` reads each file once with
+    `document.read_curated_file` into a private `_Read` (parsed files,
+    refused headings, what stops a full reading, the files cut short) and
+    builds one block per failed check, in the design's order: a missing root
+    and each fenced block left open, under the lead "the curated changelog
+    cannot be read whole, so the history check did not run and the other
+    checks cover only the lines read"; the headings outside the four forms;
+    the versions named in several sections; Step 4's `check_agreement` in
+    curated mode, run only when every file was read whole; sections outside
+    their destination or in a gap; a version section after an older one in
+    its file; the missing links, none required from a file missing or cut
+    short; then Step 4's `classify` and `refusal` for the version.txt
+    version. The blocks are joined into one status 2 `ChangelogError`. At
+    release, `release_version` replaces the classification and is the
+    version `check_agreement` requires, even from a snapshot. Success
+    returns `CuratedReport(checked, notices)`.
+  - Links required: the root to each declared archive that exists or whose
+    range holds a release or a version section, and each existing archive
+    back to the root, through `curated_links`; `_reached` gives no targets
+    for a file missing or cut short, so that direction is not checked.
+  - `lookup(files, version)` searches the root, then the version's
+    destination archive, and returns the first matching section with CRLF
+    replaced by LF; a missing section raises status 2 naming the files
+    searched, and an open fence in a file searched raises its failure.
+- `tools/release_workflow/changelog/curated_links.py` (new, 520 lines),
+  split from `curated.py` as the plan's split guidance asks:
+  - `working_links(path, content)` returns `Link(line, destination)` values
+    in file order. `_Blocks` reads each line once: block quotes and lazy
+    paragraph lines; list items, the column their content starts at and
+    which ones interrupt a paragraph, at most 32 deep; fenced blocks inside
+    their container; the seven kinds of HTML block; ATX and setext headings;
+    thematic breaks; indented code; one-line definitions, which never
+    interrupt a paragraph, the first definition of a label winning. `_Inline`
+    then reads each paragraph or heading once: escapes, code spans paired by
+    backtick run length, HTML comments, then brackets. A link closed inside
+    an image description goes to that image's pending list, dropped when the
+    image forms and handed down when it never closes; `_flat` flattens the
+    nested lists without recursion. Destinations decode backslash escapes
+    and character references in one pass (`html5` names, decimal and
+    hexadecimal, U+FFFD for an invalid code point).
+  - `resolve(path, destination)` refuses a scheme, a leading `/` or a
+    backslash, removes the `#` fragment, percent-decodes and normalizes the
+    rest from the linking file's folder.
+- `tools/release_workflow/changelog/document.py`:
+  `CuratedRead(parsed, refused, unclosed)` and
+  `read_curated_file(path, content)`, which parses the lines above an open
+  fence as the whole file and returns the fence's failure beside them. Both
+  readers share `_first_ending`.
+- `tools/release_workflow/changelog/text.py`: `unclosed_fence(path, lines)`
+  gives the 0-based line of a fence still open at the end and the failure
+  `FenceTracker` raises, or `None`; `FenceTracker` shares the scan through
+  `_follow` and `_never_closes` and keeps its behavior.
+- `tools/release_workflow/changelog/__init__.py`: the package docstring
+  lists the modules of Steps 7 to 9, `curated_links` included (CRLF kept).
+- `tests/unit/tools/release_workflow/changelog_support.py`: adds
+  `curated_settings`, `write_project`, `CuratedProject` and `curated_inputs`.
+- Tests: `test_changelog_curated_tdd.py` (the checks, partial reading,
+  release validation, lookup and isolation),
+  `test_changelog_curated_links_tdd.py` (24 link cases, 44 block cases, 7
+  character references, destinations, 22 archive-link cases),
+  `test_changelog_curated_links_pbt.py` (two properties over a wider
+  alphabet); `test_changelog_document_tdd.py` and
+  `test_changelog_text_tdd.py` cover the reading above an open fence.
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 9
+  reads Yes again, with the repairs, the split and the evidence.
+
+Differences from the plan's sketch, each recorded in the validation plan:
+`lookup` takes `CuratedFiles` rather than the inputs, so a lookup reads no
+Git; the inputs come from `read_inputs` and the files from `read_files`; the
+link parser and resolver sit in `curated_links.py`, the plan's own split;
+`document.read_curated_file`, `document.CuratedRead` and
+`text.unclosed_fence` are added; duplicates are reported once, in the first
+check's place, with the expected file the design's third check asks for; a
+missing root or an open fence leaves out only the history check; and a
+property-based test file is added.
+
+Writer notes: `.reviews/a.changelog-management.step9.journal.md` and
+`.reviews/a.changelog-management.step9.handoff.md`.
+
+### Change summary for step 9 changelog-management (round 2)
+
+Staged paths (13), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `feat(release): read curated headings above a fence`:
+   `tools/release_workflow/changelog/text.py`,
+   `tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py`,
+   `tools/release_workflow/changelog/document.py`,
+   `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py`
+2. `feat(release): validate a curated changelog`:
+   `tools/release_workflow/changelog/curated.py`,
+   `tools/release_workflow/changelog/curated_links.py`,
+   `tools/release_workflow/changelog/__init__.py`
+3. `test(release): cover curated checks, links, lookup`:
+   `tests/unit/tools/release_workflow/changelog_support.py`,
+   `tests/unit/tools/release_workflow/test_changelog_curated/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_pbt.py`
+4. `docs(changelog-management): record step 9 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Since round 1: `text.py`, its test and `curated_links.py` are new in the
+staged set; group 1 gains them and the open-fence reading; group 2 gains
+the link module; groups 3 and 4 carry the regression cases and the restored
+Yes entry. Group 1 imports only existing modules, its tests included; group
+2 imports group 1's `read_curated_file` and `unclosed_fence` through
+`document` and `text`, and existing Step 1, 3, 4 and 7 modules, the shared
+`tags` selector and version-sources; group 3 imports group 2's `curated` and
+`curated_links` and existing test support. Every commit imports cleanly.
+Every staged path is LF in the index except the package `__init__.py`,
+which was CRLF before this step and stays so.
+`commit-plan-check.bat --format json` reports the plan ready (exit 0).
+
+### Writer response for step 9 changelog-management (round 2)
+
+Writer response:
+
+All four round 1 findings are accepted and repaired; none is disputed.
+
+1. Failures hidden by an unreadable file. Accepted.
+   `text.unclosed_fence` now gives the line and failure of a fence still
+   open at the end without raising, and `document.read_curated_file` returns
+   a `CuratedRead`: it parses the lines above such a fence as the whole file,
+   so the headings there are named, and returns the fence's failure beside
+   them. `validate` no longer stops: a missing root and each open fence come
+   first under a lead saying the history check did not run and the other
+   checks cover only the lines read. The history check, which needs every
+   section, is the only one left out; duplicates, placement, order and the
+   classification run on the lines read, and no link is required from a
+   file missing or cut short, the other direction still checked. The lookup
+   fails on an open fence in a file searched. Covered by
+   `test_an_open_fence_hides_only_what_follows_it` (your scenario: a refused
+   heading above an archive's open fence, a reversed readable root and a
+   reserved target, reported in design order in one failure),
+   `test_a_missing_root_still_runs_the_checks_it_does_not_hide`,
+   `test_no_link_is_checked_from_a_root_cut_short`,
+   `test_the_lookup_fails_on_an_open_fence_in_a_file_searched`, the
+   document test of the lines above an open fence in both line endings, and
+   the text test of `unclosed_fence`.
+2. Markdown block boundaries. Accepted. The link reading moved to
+   `curated_links.py`, as the plan's split guidance asks once `curated.py`
+   would pass 550 lines, and reads blocks as CommonMark does, one line at a
+   time: block quotes with lazy lines, list items with their content column
+   (nesting bounded at 32), indented code, fenced blocks inside their
+   container, the seven kinds of HTML block, ATX and setext headings,
+   thematic breaks, and one-line definitions that never interrupt a
+   paragraph. HTML comments are also paired inline. Each of your routes is
+   now the only route in a root and gets the missing-link diagnostic: an
+   indented link after a blank line, a comment block, an inline comment, an
+   HTML block, a definition continuing a paragraph and one inside a
+   multiline code span. The two list items with unmatched backticks keep the
+   first item's link (`item-ends-code-span`), with 42 other block cases.
+3. Rendered inline content. Accepted. An image opener now collects the
+   links closed inside its description and drops them when the image forms;
+   when it never closes, they are handed to the enclosing opener. Your
+   `![[old](docs/a.md)](cover.png)` fails the archive check, and
+   `[![badge](cover.png)](docs/CHANGELOG.v0.0.1-v0.0.21.md)` passes it; an
+   unclosed image keeps its link.
+4. Character references. Accepted. Destinations decode backslash escapes
+   and decimal, hexadecimal and HTML5 named references in one pass before
+   `resolve` removes the fragment; an unknown name stays as written and an
+   invalid code point becomes U+FFFD. The archive check passes for
+   `docs/CHANGELOG&#46;v0.0.1-v0.0.21.md#v0.0.21` inline and for
+   `docs/CHANGELOG&#x2E;v0.0.1-v0.0.21.md#top` in a definition, and seven
+   destinations pin the decoding.
+
+The validation plan's Step 9 section reads Yes again, without the missing
+work entries, and records the repairs, the split, the line counts and the
+evidence; the affected commit descriptions in `a.commit` were rewritten.
+
+### Reviewer focus for step 9 changelog-management (round 2)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-9-round-2 -->
+
+## Round 2 by reviewer - Step 9
+
+- Recorded: 2026-12-09T14:16:06+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 9
+- Outcome: answer
+
+### Assessed index identity for step 9 changelog-management (exchange 1) (round 2)
+
+Baseline index tree: fbfff1fd73c3ed472efc54d60cf353c19c749481
+
+Assessed index tree: 830b176850939a158353ec2555643a62701929a2
+
+### Implementation check for step 9 changelog-management (exchange 1) (round 2)
+
+Result:
+
+No. Step 9 has NOT been fully implemented.
+
+The original regression examples now have corresponding code and tests. The remaining cases concern a knowable history failure during a partial read and whether Markdown actually renders a link to the archive.
+
+Validation plan effects:
+
+The reviewer staged the Step 9 verdict, assessment and five missing-work entries in `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`.
+
+### Pre-repair mandatory checks and coverage for step 9 changelog-management (exchange 1) (round 2)
+
+The writer reports 337 focused tests and a completed whole-suite speed walk with 9,473 passing tests and 100% measured coverage of `tools`. Static review of the staged tests identified the missing behavioral cases below.
+
+### Resolved validation set and sources for step 9 changelog-management (exchange 1) (round 2)
+
+`ghog day --full=speed --whole-suite` (project). The built-in speed command takes the whole-suite selector returned by `pw scope day`.
+
+### Resolver drift and direction for step 9 changelog-management (exchange 1) (round 2)
+
+No drift.
+
+### Repository state around validation for step 9 changelog-management (exchange 1) (round 2)
+
+The request tree matched `fbfff1fd73c3ed472efc54d60cf353c19c749481`. The assessed tree is `830b176850939a158353ec2555643a62701929a2`. The validation-state comparison flagged the validation plan and index. The attributed patch and tree comparison account for both through the Step 9 metadata edit alone. The umbrella digest matched.
+
+### Repair inventory for step 9 changelog-management (exchange 1) (round 2)
+
+Repairs made:
+
+- Polishing-only review metadata. Recorded the Step 9 assessment and missing work.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+### Commit plan assessment for step 9 changelog-management (exchange 1) (round 2)
+
+Independent `commit-plan-check.bat --format json` returned exit 0, `valid`, `ready: true`, with thirteen paths and no diagnostics. The ordered subjects are `feat(release): read curated headings above a fence`, `feat(release): validate a curated changelog`, `test(release): cover curated checks, links, lookup`, `docs(changelog-management): record step 9 validation`. The grouping and dependency order fit the staged changes.
+
+### Findings and boundaries for step 9 changelog-management (exchange 1) (round 2)
+
+Unresolved findings:
+
+- In `curated.py`, `_checks` skips both directions of history agreement whenever a file is missing or cut short. The complete Git history still proves that a visible, non-target version has no eligible release. With an open fence in an archive and an untagged `0.0.19` in the readable root, report the fence and the untagged section in order. Withhold only absence claims that require unseen sections. Cover the target exemption as well.
+- Use consistent fence boundaries for the curated document and link readers. For a list item whose first line is `- ~~~`, a body line indented two spaces, and a closing `~~~` indented two spaces, `_Blocks` recognizes the pair but `unclosed_fence` and the preliminary `FenceTracker` read the closing line as a new opener. Validate a complete root with this list, a dummy link inside the fence and the real archive link after it. Keep the existing status 2 case for a genuinely unclosed fence.
+- In `curated_links.py`, `_block_links` discards every escaped backtick before `_Inline` pairs code spans. A backslash is literal inside a code span and the following backtick can close it. Cover a single-backtick span containing the only apparent archive link, with a literal backslash immediately before its closing delimiter. Reject that route and recognize a real link immediately after the span.
+- Skip inline HTML tag syntax when scanning a paragraph. For example, `See <span title="[older](docs/a.md)">archive</span>` currently yields a link from an attribute. Verify that an attribute containing the sole archive destination fails the archive check and that an actual Markdown link in the surrounding text still works.
+- Read valid reference definitions whose destination starts on the following indented line. With `[older][old]` in one paragraph, a blank line, then `[old]:` and the archive path on the next line indented two spaces, `_definition` never registers the label. Cover both the used multiline definition and the unused form.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 9 changelog-management (exchange 1) (round 2)
+
+Address the five cases listed in the validation plan. Add regressions through curated validation, update the affected commit descriptions and rerun the resolved checks before the next review.
+
+### Decision rationale for step 9 changelog-management (exchange 1) (round 2)
+
+Exact identity, staged attribution and the mechanical commit-plan check passed. The writer supplied green validation evidence. Completeness, behavioral test coverage and the unresolved-findings check remain open.
+
+### Final reviewer decision for step 9 changelog-management (exchange 1) (round 2)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-9-round-2 -->
+
+## Round 3 by requestor - Step 9
+
+- Recorded: 2026-12-09T14:49:04+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 9
+- Outcome: request
+
+### Review identity for step 9 changelog-management (round 3)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 9
+Review round: 3
+
+### Code review evidence for step 9 changelog-management (round 3)
+
+request_index_tree: a4f363a3d1743d4c614e38a4d445813f3c2915aa
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): check sections against releases
+group 1 path: tools/release_workflow/changelog/classification.py
+group 1 path: tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_agreement_tdd.py
+group 2: feat(release): read curated blocks and headings
+group 2 path: tools/release_workflow/changelog/text.py
+group 2 path: tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py
+group 2 path: tools/release_workflow/changelog/curated_blocks.py
+group 2 path: tools/release_workflow/changelog/document.py
+group 2 path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py
+group 3: feat(release): validate a curated changelog
+group 3 path: tools/release_workflow/changelog/curated.py
+group 3 path: tools/release_workflow/changelog/curated_links.py
+group 3 path: tools/release_workflow/changelog/__init__.py
+group 4: test(release): cover curated checks, links, lookup
+group 4 path: tests/unit/tools/release_workflow/changelog_support.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_curated/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_pbt.py
+group 5: docs(changelog-management): record step 9 validation
+group 5 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_agreement_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_curated/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/classification.py
+staged path: tools/release_workflow/changelog/curated.py
+staged path: tools/release_workflow/changelog/curated_blocks.py
+staged path: tools/release_workflow/changelog/curated_links.py
+staged path: tools/release_workflow/changelog/document.py
+staged path: tools/release_workflow/changelog/text.py
+```
+
+### Validation scope for step 9 changelog-management (round 3)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 9 changelog-management (round 3)
+
+Step 9 is fully implemented: every deliverable the plan lists for it is in the
+staged work, the five round 2 findings are repaired with their regression
+cases, as are the four of round 1, and the validation plan's Step 9 section
+reads Yes again with the repairs and their evidence.
+
+- Tests: `ghog day --full=speed --whole-suite`, the speed level of the
+  command `pw scope day` resolves for this effort, reports 9552 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`, check and affected reused from the walk just
+  before) on the staged tree. The walk just before had check and the 703
+  affected tests green, and its full stage stopped on two CPU overruns in an
+  untouched file, `test_audit_declarations_tdd.py`, at 0.125 s and 0.109 s
+  against their 0.10 s ceiling, not yet proven. Run alone with
+  `ghog single --full=speed --whole-suite`, as ghog advised, both passed,
+  and the rerun walk above passed whole. Before that, `ghog single` on
+  `test_changelog_curated`, `test_changelog_document`, `test_changelog_text`
+  and `test_changelog_classification` passed 448 tests.
+- Round 2 regression cases: an archive's open fence beside the root's
+  untagged `0.0.19`, named with its placement, the target's `0.0.25` exempt
+  and no release said to lack a section; `check_released_sections` with the
+  target exemption; a complete root holding a list item's fence with a dummy
+  link inside and the archive link after it, passing, and the same root
+  without the real link failing; an indented heading inside a list item's
+  fence naming no section, and a list item's fence left open failing with
+  status 2; a code span closed after a backslash as the only route failing,
+  and the link right after it passing; an HTML attribute as the only route
+  failing, and the link between two tags passing; a definition whose
+  destination sits on the next line, used and passing, unused and failing.
+- Round 1 regression cases, kept: a refused heading above an archive's open
+  fence, a reversed readable root and a reserved target in one failure; a
+  missing root with the classification still run; a root cut short, only
+  the archive's link back checked; the lookup failing on an open fence;
+  indented code, comments, HTML blocks, definitions continuing a paragraph
+  or inside a code span, links in image text, and character references.
+- Plan-named tests, kept: a fenced `## 0.0.25` beside the real one;
+  `## [0.0.25 notes` named and satisfying no release check; an empty
+  `## Unreleased` kept and not counted; the target without its section as a
+  status 0 notice; duplicates and misplaced sections with their expected
+  file; newest-first order; every failure in the design's order; release
+  validation from a snapshot `version.txt`; links inside inline code, by an
+  unused definition and by `[archive][old]`; absolute destinations refused;
+  the CRLF lookup with LF; a missing section naming the files searched; and
+  the isolation test.
+- Completion grep: `rg -n 'import'` on `curated.py`, `curated_blocks.py` and
+  `curated_links.py` shows no import of `render`, `rules`, `legacy_rules`,
+  `cliff_config` or a git-cliff module, and none comes through `placement`,
+  `classification`, `document` or `text`.
+- Static checks: ruff, pyright strict and radon (grade B or better) are
+  clean on the changed modules and tests; `markdownlint-cli2` and cSpell
+  report nothing on the changed validation plan.
+- Coverage: pytest-cov on the four test folders measures 100% of the lines
+  and branches of `curated.py`, `curated_blocks.py`, `curated_links.py`,
+  `document.py`, `classification.py` and `text.py`, with no pragma.
+- Architecture: the new functions take values and return values or raise;
+  only `read_files` and `read_inputs` read, through `FileView` and the Git
+  context passed in, and nothing writes. `curated_blocks.py` imports Step
+  3's `text` and the standard library alone; `curated_links.py` adds
+  `curated_blocks`; the imports form no cycle.
+- Performance: each file is read and parsed once, up to an open fence; each
+  line is classified once against a container stack at most 32 items deep;
+  each paragraph's definitions are matched once from its start; each
+  paragraph is tokenized once, code spans pair through forward pointers, raw
+  HTML ends are searched forward per marker from where the last search
+  ended, and the tokens a link or raw HTML consumes are skipped. Nested
+  brackets, nested list markers and thousands of unclosed raw HTML
+  constructs stay linear in tests. Placement is O(S x A), as in Step 7.
+- Feature integrity: `parse_curated_file`, `FenceTracker` and
+  `check_agreement` keep their behavior and tests; no command reaches the
+  curated modules before Steps 11 and 13.
+- Line counts: `curated.py` 356, `curated_blocks.py` 329 and
+  `curated_links.py` 321, all below 550, the split done as the plan's
+  guidance asks; `document.py` 457, `classification.py` 308, `text.py` 191;
+  the test files 387, 391, 46, 301, 202 and 265 lines.
+
+### Implementation report for step 9 changelog-management (round 3)
+
+Step 9 adds curated validation and the read-only lookup (`curated.py`), the
+blocks of a curated file as CommonMark reads them (`curated_blocks.py`), the
+links those blocks render (`curated_links.py`), a lenient curated reader in
+`document.py` that takes its fences from those blocks and reads up to an
+open fence, the agreement direction the sections shown establish alone in
+`classification.py`, and the open-fence wording `text.py` shares. Validation
+and lookup read no file and start no process; only the two reading
+functions read, and nothing writes. No command reaches the modules yet:
+Step 11's release entry point and Step 13's commands wire them in.
+
+- `tools/release_workflow/changelog/curated.py` (new, 356 lines):
+  - `read_inputs(root, settings, git)` and `read_files(root, settings, view)`
+    read `version.txt`, the root and each existing declared archive through
+    one `FileView`, then the release history and the reservation.
+  - `validate(inputs, *, release_version=None)` reads each file once with
+    `document.read_curated_file` into a private `_Read` (parsed files,
+    refused headings, what stops a full reading, the blocks of each file
+    read whole) and builds one block per failed check, in the design's
+    order: a missing root and each fenced block left open, under the lead
+    "the curated changelog cannot be read whole, so no release is said to
+    lack a section and the other checks cover only the lines read"; the
+    headings outside the four forms; the versions named in several sections;
+    Step 4's `check_agreement` in curated mode when every file was read
+    whole, `check_released_sections` otherwise; sections outside their
+    destination or in a gap; a version section after an older one in its
+    file; the missing links, none required from a file missing or cut short;
+    then Step 4's `classify` and `refusal` for the version.txt version. At
+    release, `release_version` replaces the classification. Success returns
+    `CuratedReport(checked, notices)`.
+  - `lookup(files, version)` searches the root, then the version's
+    destination archive, and returns the first matching section with CRLF
+    replaced by LF; a missing section or an open fence in a file searched
+    fails with status 2.
+- `tools/release_workflow/changelog/curated_blocks.py` (new, 329 lines):
+  `read_blocks(path, lines)` returns
+  `Blocks(paragraphs, definitions, fenced, unclosed)`. `_Blocks` reads each
+  line once: block quotes and lazy
+  lines; list items, their content column and which ones interrupt a
+  paragraph, at most 32 deep; fenced blocks inside their container, ended
+  with it, closed by a fence indented from its content column; the seven
+  kinds of HTML block; ATX and setext headings; thematic breaks; indented
+  code. When a paragraph ends, `_defined` matches the definitions it starts
+  with, one pattern over the joined lines: label (over lines if need be),
+  colon, destination on the same line or the next, optional title on either
+  and checked to end its line. `decoded` turns a destination's escapes and
+  character references into text in one pass; `normal_label`, `ANGLED`,
+  `TITLE` and `LABEL_LIMIT` are shared with the link reading.
+- `tools/release_workflow/changelog/curated_links.py` (new, 321 lines):
+  `block_links(blocks)` reads each paragraph or heading once. A backtick run
+  after a backslash is one token, closing a code span with all its
+  backticks and opening one with those after the escaped one. A `<` starts
+  raw HTML or an autolink when one matches there: comment, processing
+  instruction, CDATA and declaration ends are searched forward per marker
+  from where the last search ended; `_TAG` matches open tags with their
+  attributes over lines, closing tags and autolinks; the tokens inside are
+  skipped. Brackets then pair as in round 1: image pending lists, the
+  inactive-link floor, iterative flattening. `working_links(path, content)`
+  reads the blocks from bytes and fails on an open fence; `resolve` is
+  unchanged.
+- `tools/release_workflow/changelog/document.py`:
+  `CuratedRead(parsed, refused, unclosed, blocks)` and
+  `read_curated_file(path, content)`, which takes its fenced lines and open
+  fence from `read_blocks` and parses the lines above an open fence as the
+  whole file. `_parse` now takes the lines, which join back to the content,
+  and optionally the fenced lines; the strict readers keep `FenceTracker`.
+- `tools/release_workflow/changelog/classification.py`:
+  `check_released_sections(sections, history, *, target, mode)`, the
+  released sections no eligible release names, the target's aside;
+  `check_agreement` is unchanged.
+- `tools/release_workflow/changelog/text.py`:
+  `fence_never_closes(path, index, run)` words the open-fence failure for
+  `FenceTracker` and `read_blocks`; round 2's `unclosed_fence` and its
+  helpers are gone, and `FenceTracker` keeps its behavior.
+- `tools/release_workflow/changelog/__init__.py`: the package docstring
+  lists the modules of Steps 7 to 9, `curated_blocks` and `curated_links`
+  included (CRLF kept).
+- `tests/unit/tools/release_workflow/changelog_support.py`: adds
+  `curated_settings`, `write_project`, `CuratedProject` and `curated_inputs`.
+- Tests: `test_changelog_curated_tdd.py` (the checks, partial reading with
+  the untagged section shown, release validation, lookup and isolation),
+  `test_changelog_curated_links_tdd.py` (24 link, 44 block, 22 inline and
+  11 definition and list-fence cases, 7 character references, destinations,
+  30 archive-link cases, linear scans), `test_changelog_curated_links_pbt.py`
+  (two properties); `test_changelog_document_tdd.py` (the lines above an
+  open fence, list item fences), `test_changelog_text_tdd.py` (the shared
+  wording) and `test_changelog_agreement_tdd.py` (the direction alone).
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 9
+  reads Yes again, with the repairs, both splits and the evidence.
+
+Differences from the plan's sketch, each recorded in the validation plan:
+`lookup` takes `CuratedFiles` rather than the inputs, so a lookup reads no
+Git; the inputs come from `read_inputs` and the files from `read_files`; the
+link parser and resolver left `curated.py`, as the plan's split guidance
+asks, into `curated_links.py` and, for the blocks the curated reader shares,
+`curated_blocks.py`; `document.read_curated_file`, `document.CuratedRead`,
+`classification.check_released_sections` and `text.fence_never_closes` are
+added; duplicates are reported once, in the first check's place, with the
+expected file the design's third check asks for; a missing root or an open
+fence withholds only the claims that a release lacks a section; and a
+property-based test file is added.
+
+Writer notes: `.reviews/a.changelog-management.step9.journal.md` and
+`.reviews/a.changelog-management.step9.handoff.md`.
+
+### Change summary for step 9 changelog-management (round 3)
+
+Staged paths (16), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `feat(release): check sections against releases`:
+   `tools/release_workflow/changelog/classification.py`,
+   `tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_agreement_tdd.py`
+2. `feat(release): read curated blocks and headings`:
+   `tools/release_workflow/changelog/text.py`,
+   `tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py`,
+   `tools/release_workflow/changelog/curated_blocks.py`,
+   `tools/release_workflow/changelog/document.py`,
+   `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py`
+3. `feat(release): validate a curated changelog`:
+   `tools/release_workflow/changelog/curated.py`,
+   `tools/release_workflow/changelog/curated_links.py`,
+   `tools/release_workflow/changelog/__init__.py`
+4. `test(release): cover curated checks, links, lookup`:
+   `tests/unit/tools/release_workflow/changelog_support.py`,
+   `tests/unit/tools/release_workflow/test_changelog_curated/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_pbt.py`
+5. `docs(changelog-management): record step 9 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Since round 2: `classification.py` and its agreement test are new in the
+staged set, as group 1; `curated_blocks.py` joins group 2, since
+`document.py` imports it; group 3 keeps the curated modules; groups 4 and 5
+carry the regression cases and the restored Yes entry. Group 1 imports only
+existing modules; group 2 imports existing Step 1 and 3 modules, its block
+reader importing only `text`; group 3 imports groups 1 and 2 and existing
+Step 1, 3, 4 and 7 modules, the shared `tags` selector and version-sources;
+group 4 imports group 3's `curated` and `curated_links` and existing test
+support. Every commit imports cleanly. Every staged path is LF in the index
+except the package `__init__.py`, which was CRLF before this step and stays
+so. `commit-plan-check.bat --format json` reports the plan ready (exit 0).
+
+### Writer response for step 9 changelog-management (round 3)
+
+Writer response:
+
+All five round 2 findings are accepted and repaired; none is disputed.
+
+1. History during a partial read. Accepted. Step 4's
+   `classification.check_released_sections` runs the direction the sections
+   shown establish alone: each released section no eligible release names,
+   the target's aside, worded as `check_agreement` words it, with no release
+   said to lack a section. When a file is not read whole, curated validation
+   runs it in place of `check_agreement`, which keeps its signature and
+   behavior; the unreadable lead now says no release is said to lack a
+   section. `test_a_partial_read_still_names_each_section_no_release_names`
+   is your scenario: an archive's open fence and the root's untagged
+   `0.0.19`, reported in design order (the fence, the disagreement, then its
+   placement), the target's `0.0.25` exempt, and none of the releases the
+   hidden lines might hold named. The agreement tests pin the new function
+   with the target exemption.
+2. Fence boundaries. Accepted. The block reading moved to a new
+   `curated_blocks.py`, and `document.read_curated_file` takes its fenced
+   lines and its open fence from `read_blocks`, as the link reading does, so
+   both agree. `text.unclosed_fence` is gone; `text.fence_never_closes` keeps
+   one wording for `FenceTracker` and `read_blocks`. Covered by your complete
+   root (`item-fence-then-link`: a list item's fence with a dummy link inside
+   and the archive link after it passes validation), the same root without
+   the real link failing (`item-fence-only`), a list item's fence closed by
+   an indented fence or by its item's end in the link tests, an indented
+   heading inside a list item's fence naming no section, and a list item's
+   fence left open at the end failing with status 2, as a top-level one
+   still does.
+3. Escaped backticks. Accepted. A backtick run after a backslash is now one
+   token: it closes a code span with every backtick, the backslash being
+   literal there, and opens one only with the backticks after the escaped
+   one. Your route (`span-closed-after-backslash`) fails the archive check
+   and the link right after the span passes (`link-after-span`); three more
+   cases pin an escaped backtick, an escaped run that still opens a span,
+   and an escaped backslash before a run.
+4. Inline HTML. Accepted. A `<` now starts raw HTML when CommonMark reads
+   one there: a comment, a processing instruction, a declaration, CDATA, an
+   open tag with its attributes over lines, quoted or not, a closing tag, or
+   an autolink; the tokens inside are skipped, and an unclosed one is plain
+   text. Your attribute route fails the archive check and the link between
+   two tags passes; 15 more inline cases pin the rest, and
+   `test_unclosed_raw_html_stays_linear` keeps thousands of unclosed tags,
+   comments, instructions, declarations and quoted values linear, each
+   marker's search resuming where the previous one ended.
+5. Multiline definitions. Accepted. Definitions are now read from the start
+   of each paragraph when it ends, as CommonMark reads them: a label, over
+   lines if need be, the destination on the same line or the next, and a
+   title on either, a title followed by text dropping out. Your used form
+   passes the archive check and the unused form fails it; seven more cases pin
+   titles, labels and text around definitions.
+
+The validation plan's Step 9 section reads Yes again, without the missing
+work entries, and records the repairs, the second split, the line counts and
+the evidence; the commit plan now has five groups, with the agreement check
+first and the block reading beside the document reader that imports it.
+
+### Reviewer focus for step 9 changelog-management (round 3)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-9-round-3 -->
+
+## Round 3 by reviewer - Step 9
+
+- Recorded: 2026-12-09T14:54:28+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 9
+- Outcome: answer
+
+### Assessed index identity for step 9 changelog-management (exchange 1) (round 3)
+
+Baseline index tree: a4f363a3d1743d4c614e38a4d445813f3c2915aa
+
+Assessed index tree: 47efa3f5d11a9fd37ccfce3a0d22b8bb6303ff2e
+
+### Implementation check for step 9 changelog-management (exchange 1) (round 3)
+
+Result:
+
+No. Step 9 has NOT been fully implemented.
+
+The five round 2 cases have corresponding code and tests. The shared block reader still ends a fence early when a sample contains a quoted delimiter.
+
+Validation plan effects:
+
+Updated the Step 9 verdict, summary and missing work in `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`.
+
+### Pre-repair mandatory checks and coverage for step 9 changelog-management (exchange 1) (round 3)
+
+The writer reports 448 focused tests and 9,552 whole-suite tests passing, with 100% measured coverage of `tools`. The reviewer assessed those results and inspected the staged code and tests. The quoted delimiter inside a sample lacks regression coverage.
+
+### Resolved validation set and sources for step 9 changelog-management (exchange 1) (round 3)
+
+`ghog day --full=speed --whole-suite` (project source). The project scope supplies the whole-suite selector and the built-in speed validation supplies the level.
+
+### Resolver drift and direction for step 9 changelog-management (exchange 1) (round 3)
+
+The current resolver matches the request. There is no `.review-validation` override.
+
+### Repository state around validation for step 9 changelog-management (exchange 1) (round 3)
+
+The request and baseline trees matched `a4f363a3d1743d4c614e38a4d445813f3c2915aa`. The assessed tree is `47efa3f5d11a9fd37ccfce3a0d22b8bb6303ff2e`. The validation-state comparison flagged the validation plan and `<index>`. The attributable patch and tree comparison account for both through the Step 9 metadata edit alone. The umbrella digest matched.
+
+### Repair inventory for step 9 changelog-management (exchange 1) (round 3)
+
+Repairs made:
+
+- Polishing-only review metadata. Recorded the Step 9 assessment and missing work.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+### Commit plan assessment for step 9 changelog-management (exchange 1) (round 3)
+
+Independent `commit-plan-check.bat --format json` returned exit 0, `valid`, `ready: true`, five groups, sixteen staged paths and no diagnostics. The grouping, order and subjects in `a.commit` fit the staged changes.
+
+- `feat(release): check sections against releases` covers `tools/release_workflow/changelog/classification.py`, `tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_agreement_tdd.py`.
+- `feat(release): read curated blocks and headings` covers `tools/release_workflow/changelog/text.py`, `tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py`, `tools/release_workflow/changelog/curated_blocks.py`, `tools/release_workflow/changelog/document.py`, `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py`.
+- `feat(release): validate a curated changelog` covers `tools/release_workflow/changelog/curated.py`, `tools/release_workflow/changelog/curated_links.py`, `tools/release_workflow/changelog/__init__.py`.
+- `test(release): cover curated checks, links, lookup` covers `tests/unit/tools/release_workflow/changelog_support.py`, `tests/unit/tools/release_workflow/test_changelog_curated/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_pbt.py`.
+- `docs(changelog-management): record step 9 validation` covers `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`.
+
+### Findings and boundaries for step 9 changelog-management (exchange 1) (round 3)
+
+Unresolved findings:
+
+- In `tools/release_workflow/changelog/curated_blocks.py`, `_Blocks.add` strips all leading quote markers before `_fenced` matches the closer. Inside a top-level `~~~` sample, `> ~~~` therefore closes the fence. The real closer opens a new one. Curated validation can count a sample heading or link, hide a real section and archive link, and report a spurious unclosed fence.
+
+Boundary-crossing work:
+
+- The finding and required regression belong to Step 9.
+
+### Writer instructions for step 9 changelog-management (exchange 1) (round 3)
+
+Consume only the active fence's enclosing container prefix before testing for a closing delimiter. Cover a top-level fence containing `> ~~~`, a dummy heading and dummy link, then a genuine closer, real section and real archive link. Verify the dummy content stays fenced, validation succeeds and lookup finds the real section. Cover an extra quote marker within a quoted fence and retain the genuine unclosed-fence test.
+
+### Decision rationale for step 9 changelog-management (exchange 1) (round 3)
+
+Identity, staged attribution and the commit plan passed. The writer supplied passing validation and coverage evidence. Completeness and unresolved findings block commit readiness because a valid curated changelog can fail validation.
+
+### Final reviewer decision for step 9 changelog-management (exchange 1) (round 3)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-9-round-3 -->
+
+## Round 4 by requestor - Step 9
+
+- Recorded: 2026-12-09T15:12:56+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 9
+- Outcome: request
+
+### Review identity for step 9 changelog-management (round 4)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 9
+Review round: 4
+
+### Code review evidence for step 9 changelog-management (round 4)
+
+request_index_tree: da7b93923f9b1741655061f935b96bccb47aab7f
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): check sections against releases
+group 1 path: tools/release_workflow/changelog/classification.py
+group 1 path: tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_agreement_tdd.py
+group 2: feat(release): read curated blocks and headings
+group 2 path: tools/release_workflow/changelog/text.py
+group 2 path: tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py
+group 2 path: tools/release_workflow/changelog/curated_blocks.py
+group 2 path: tools/release_workflow/changelog/document.py
+group 2 path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py
+group 3: feat(release): validate a curated changelog
+group 3 path: tools/release_workflow/changelog/curated.py
+group 3 path: tools/release_workflow/changelog/curated_links.py
+group 3 path: tools/release_workflow/changelog/__init__.py
+group 4: test(release): cover curated checks, links, lookup
+group 4 path: tests/unit/tools/release_workflow/changelog_support.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_curated/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_pbt.py
+group 5: docs(changelog-management): record step 9 validation
+group 5 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_agreement_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_curated/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/classification.py
+staged path: tools/release_workflow/changelog/curated.py
+staged path: tools/release_workflow/changelog/curated_blocks.py
+staged path: tools/release_workflow/changelog/curated_links.py
+staged path: tools/release_workflow/changelog/document.py
+staged path: tools/release_workflow/changelog/text.py
+```
+
+### Validation scope for step 9 changelog-management (round 4)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 9 changelog-management (round 4)
+
+Step 9 is fully implemented: every deliverable the plan lists for it is in the
+staged work, the round 3 finding is repaired with its regression cases, as
+are the five of round 2 and the four of round 1, and the validation plan's
+Step 9 section reads Yes again with the repairs and their evidence.
+
+- Tests: `ghog day --full=speed --whole-suite`, the speed level of the
+  command `pw scope day` resolves for this effort, reports 9570 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`, check and affected reused from the walk just
+  before) on the staged tree. The walk just before had check and the
+  affected tests green, and its full stage stopped on one CPU overrun in an
+  untouched test, `test_release_history_tdd.py[99-declared24]`, at 0.141 s
+  against its 0.10 s ceiling, not yet proven. Run alone with
+  `ghog single --full=speed --whole-suite`, as ghog advised, it passed, and
+  the rerun walk above passed whole. Before that, `ghog single` on
+  `test_changelog_curated`, `test_changelog_document`, `test_changelog_text`
+  and `test_changelog_classification` passed 466 tests.
+- Round 3 regression cases: a top-level `~~~markdown` sample holding
+  `> ~~~`, a sample `## 0.0.24` and a sample archive link, then the real
+  closer, archive link and sections, passing validation with the lookup
+  printing the real `0.0.24`; the archive linked only inside such a sample
+  failing, and passing with the real link after it; `> ~~~` in a top-level
+  fence and a list item's, an extra quote marker in a quoted fence, a lone
+  `>` in a top-level HTML block, HTML blocks ending with their quote or
+  item, and a quoted comment over a `>` line, in both line endings; a quoted
+  fence whose only closing candidate is `> > ~~~` still failing as open,
+  beside the kept open-fence tests. 13 of the 15 cases selected fail on the
+  staged reader before the repair.
+- Round 2 regression cases: an archive's open fence beside the root's
+  untagged `0.0.19`, named with its placement, the target's `0.0.25` exempt
+  and no release said to lack a section; `check_released_sections` with the
+  target exemption; a complete root holding a list item's fence with a dummy
+  link inside and the archive link after it, passing, and the same root
+  without the real link failing; an indented heading inside a list item's
+  fence naming no section, and a list item's fence left open failing with
+  status 2; a code span closed after a backslash as the only route failing,
+  and the link right after it passing; an HTML attribute as the only route
+  failing, and the link between two tags passing; a definition whose
+  destination sits on the next line, used and passing, unused and failing.
+- Round 1 regression cases, kept: a refused heading above an archive's open
+  fence, a reversed readable root and a reserved target in one failure; a
+  missing root with the classification still run; a root cut short, only
+  the archive's link back checked; the lookup failing on an open fence;
+  indented code, comments, HTML blocks, definitions continuing a paragraph
+  or inside a code span, links in image text, and character references.
+- Plan-named tests, kept: a fenced `## 0.0.25` beside the real one;
+  `## [0.0.25 notes` named and satisfying no release check; an empty
+  `## Unreleased` kept and not counted; the target without its section as a
+  status 0 notice; duplicates and misplaced sections with their expected
+  file; newest-first order; every failure in the design's order; release
+  validation from a snapshot `version.txt`; links inside inline code, by an
+  unused definition and by `[archive][old]`; absolute destinations refused;
+  the CRLF lookup with LF; a missing section naming the files searched; and
+  the isolation test.
+- Completion grep: `rg -n 'import'` on `curated.py`, `curated_blocks.py` and
+  `curated_links.py` shows no import of `render`, `rules`, `legacy_rules`,
+  `cliff_config` or a git-cliff module, and none comes through `placement`,
+  `classification`, `document` or `text`.
+- Static checks: ruff, pyright strict and radon (grade B or better) are
+  clean on the changed modules and tests; `markdownlint-cli2` and cSpell
+  report nothing on the changed validation plan.
+- Coverage: pytest-cov on the four test folders measures 100% of the lines
+  and branches of `curated.py`, `curated_blocks.py`, `curated_links.py`,
+  `document.py`, `classification.py` and `text.py`, with no pragma.
+- Architecture: the new functions take values and return values or raise;
+  only `read_files` and `read_inputs` read, through `FileView` and the Git
+  context passed in, and nothing writes. `curated_blocks.py` imports Step
+  3's `text` and the standard library alone; `curated_links.py` adds
+  `curated_blocks`; the imports form no cycle.
+- Performance: each file is read and parsed once, up to an open fence; each
+  line is classified once against a container stack at most 32 items deep,
+  a line inside a fenced or HTML block reading its container's prefix once
+  more;
+  each paragraph's definitions are matched once from its start; each
+  paragraph is tokenized once, code spans pair through forward pointers, raw
+  HTML ends are searched forward per marker from where the last search
+  ended, and the tokens a link or raw HTML consumes are skipped. Nested
+  brackets, nested list markers and thousands of unclosed raw HTML
+  constructs stay linear in tests. Placement is O(S x A), as in Step 7.
+- Feature integrity: `parse_curated_file`, `FenceTracker` and
+  `check_agreement` keep their behavior and tests; no command reaches the
+  curated modules before Steps 11 and 13.
+- Line counts: `curated.py` 356, `curated_blocks.py` 368 and
+  `curated_links.py` 321, all below 550, the split done as the plan's
+  guidance asks; `document.py` 457, `classification.py` 308, `text.py` 191;
+  the test files 403, 419, 46, 301, 202 and 265 lines.
+
+### Implementation report for step 9 changelog-management (round 4)
+
+Step 9 adds curated validation and the read-only lookup (`curated.py`), the
+blocks of a curated file as CommonMark reads them (`curated_blocks.py`), the
+links those blocks render (`curated_links.py`), a lenient curated reader in
+`document.py` that takes its fences from those blocks and reads up to an
+open fence, the agreement direction the sections shown establish alone in
+`classification.py`, and the open-fence wording `text.py` shares. Validation
+and lookup read no file and start no process; only the two reading
+functions read, and nothing writes. No command reaches the modules yet:
+Step 11's release entry point and Step 13's commands wire them in.
+
+- `tools/release_workflow/changelog/curated.py` (new, 356 lines):
+  - `read_inputs(root, settings, git)` and `read_files(root, settings, view)`
+    read `version.txt`, the root and each existing declared archive through
+    one `FileView`, then the release history and the reservation.
+  - `validate(inputs, *, release_version=None)` reads each file once with
+    `document.read_curated_file` into a private `_Read` (parsed files,
+    refused headings, what stops a full reading, the blocks of each file
+    read whole) and builds one block per failed check, in the design's
+    order: a missing root and each fenced block left open, under the lead
+    "the curated changelog cannot be read whole, so no release is said to
+    lack a section and the other checks cover only the lines read"; the
+    headings outside the four forms; the versions named in several sections;
+    Step 4's `check_agreement` in curated mode when every file was read
+    whole, `check_released_sections` otherwise; sections outside their
+    destination or in a gap; a version section after an older one in its
+    file; the missing links, none required from a file missing or cut short;
+    then Step 4's `classify` and `refusal` for the version.txt version. At
+    release, `release_version` replaces the classification. Success returns
+    `CuratedReport(checked, notices)`.
+  - `lookup(files, version)` searches the root, then the version's
+    destination archive, and returns the first matching section with CRLF
+    replaced by LF; a missing section or an open fence in a file searched
+    fails with status 2.
+- `tools/release_workflow/changelog/curated_blocks.py` (new, 368 lines):
+  `read_blocks(path, lines)` returns
+  `Blocks(paragraphs, definitions, fenced, unclosed)`. `_Blocks` reads each
+  line once: block quotes and lazy
+  lines; list items, their content column and which ones interrupt a
+  paragraph, at most 32 deep; fenced blocks inside their container, ended
+  with it, closed by a fence indented from its content column; the seven
+  kinds of HTML block; ATX and setext headings; thematic breaks; indented
+  code. An open fenced or HTML block reads each line through `_within`,
+  which strips exactly its container's prefix (the quote markers of its
+  depth, then indentation reaching its content column) or reports that the
+  line leaves the container, ending the block; only then is the closing
+  fence, the HTML end pattern or a blank line looked for (round 3). When a
+  paragraph ends, `_defined` matches the definitions it starts
+  with, one pattern over the joined lines: label (over lines if need be),
+  colon, destination on the same line or the next, optional title on either
+  and checked to end its line. `decoded` turns a destination's escapes and
+  character references into text in one pass; `normal_label`, `ANGLED`,
+  `TITLE` and `LABEL_LIMIT` are shared with the link reading.
+- `tools/release_workflow/changelog/curated_links.py` (new, 321 lines):
+  `block_links(blocks)` reads each paragraph or heading once. A backtick run
+  after a backslash is one token, closing a code span with all its
+  backticks and opening one with those after the escaped one. A `<` starts
+  raw HTML or an autolink when one matches there: comment, processing
+  instruction, CDATA and declaration ends are searched forward per marker
+  from where the last search ended; `_TAG` matches open tags with their
+  attributes over lines, closing tags and autolinks; the tokens inside are
+  skipped. Brackets then pair as in round 1: image pending lists, the
+  inactive-link floor, iterative flattening. `working_links(path, content)`
+  reads the blocks from bytes and fails on an open fence; `resolve` is
+  unchanged.
+- `tools/release_workflow/changelog/document.py`:
+  `CuratedRead(parsed, refused, unclosed, blocks)` and
+  `read_curated_file(path, content)`, which takes its fenced lines and open
+  fence from `read_blocks` and parses the lines above an open fence as the
+  whole file. `_parse` now takes the lines, which join back to the content,
+  and optionally the fenced lines; the strict readers keep `FenceTracker`.
+- `tools/release_workflow/changelog/classification.py`:
+  `check_released_sections(sections, history, *, target, mode)`, the
+  released sections no eligible release names, the target's aside;
+  `check_agreement` is unchanged.
+- `tools/release_workflow/changelog/text.py`:
+  `fence_never_closes(path, index, run)` words the open-fence failure for
+  `FenceTracker` and `read_blocks`; round 2's `unclosed_fence` and its
+  helpers are gone, and `FenceTracker` keeps its behavior.
+- `tools/release_workflow/changelog/__init__.py`: the package docstring
+  lists the modules of Steps 7 to 9, `curated_blocks` and `curated_links`
+  included (CRLF kept).
+- `tests/unit/tools/release_workflow/changelog_support.py`: adds
+  `curated_settings`, `write_project`, `CuratedProject` and `curated_inputs`.
+- Tests: `test_changelog_curated_tdd.py` (403 lines: the checks, partial
+  reading with the untagged section shown, a sample fence holding `> ~~~`,
+  release validation, lookup and isolation),
+  `test_changelog_curated_links_tdd.py` (419 lines: 24 link, 44 block, 22
+  inline, 11 definition and list-fence and 7 container-prefix cases, 7
+  character references, destinations, 2 open fences, 32 archive-link cases,
+  linear scans), `test_changelog_curated_links_pbt.py`
+  (two properties); `test_changelog_document_tdd.py` (the lines above an
+  open fence, list item fences), `test_changelog_text_tdd.py` (the shared
+  wording) and `test_changelog_agreement_tdd.py` (the direction alone).
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 9
+  reads Yes again, with the repairs, both splits and the evidence.
+
+Differences from the plan's sketch, each recorded in the validation plan:
+`lookup` takes `CuratedFiles` rather than the inputs, so a lookup reads no
+Git; the inputs come from `read_inputs` and the files from `read_files`; the
+link parser and resolver left `curated.py`, as the plan's split guidance
+asks, into `curated_links.py` and, for the blocks the curated reader shares,
+`curated_blocks.py`; `document.read_curated_file`, `document.CuratedRead`,
+`classification.check_released_sections` and `text.fence_never_closes` are
+added; duplicates are reported once, in the first check's place, with the
+expected file the design's third check asks for; a missing root or an open
+fence withholds only the claims that a release lacks a section; and a
+property-based test file is added.
+
+Writer notes: `.reviews/a.changelog-management.step9.journal.md` and
+`.reviews/a.changelog-management.step9.handoff.md`.
+
+### Change summary for step 9 changelog-management (round 4)
+
+Staged paths (16), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `feat(release): check sections against releases`:
+   `tools/release_workflow/changelog/classification.py`,
+   `tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_agreement_tdd.py`
+2. `feat(release): read curated blocks and headings`:
+   `tools/release_workflow/changelog/text.py`,
+   `tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py`,
+   `tools/release_workflow/changelog/curated_blocks.py`,
+   `tools/release_workflow/changelog/document.py`,
+   `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py`
+3. `feat(release): validate a curated changelog`:
+   `tools/release_workflow/changelog/curated.py`,
+   `tools/release_workflow/changelog/curated_links.py`,
+   `tools/release_workflow/changelog/__init__.py`
+4. `test(release): cover curated checks, links, lookup`:
+   `tests/unit/tools/release_workflow/changelog_support.py`,
+   `tests/unit/tools/release_workflow/test_changelog_curated/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_pbt.py`
+5. `docs(changelog-management): record step 9 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Since round 3: the staged paths and groups are unchanged. Group 2's
+`curated_blocks.py` and its description gain the container-prefix rule;
+group 4's two curated test files and description gain the round 3 cases;
+group 5 carries the restored Yes entry. Group 1 imports only
+existing modules; group 2 imports existing Step 1 and 3 modules, its block
+reader importing only `text`; group 3 imports groups 1 and 2 and existing
+Step 1, 3, 4 and 7 modules, the shared `tags` selector and version-sources;
+group 4 imports group 3's `curated` and `curated_links` and existing test
+support. Every commit imports cleanly. Every staged path is LF in the index
+except the package `__init__.py`, which was CRLF before this step and stays
+so. `commit-plan-check.bat --format json` reports the plan ready (exit 0).
+
+### Writer response for step 9 changelog-management (round 4)
+
+Writer response:
+
+The round 3 finding is accepted and repaired; nothing is disputed.
+
+1. Container prefix before a closing fence. Accepted. A new `_within`
+   helper in `curated_blocks.py` strips exactly a container's prefix from a
+   line: the block quote markers of its depth, then the indentation, which
+   must reach the list item content column unless the line is blank; a line
+   that lacks them leaves the container. `_Blocks._fenced` now looks for the
+   closing fence after that prefix alone, so `> ~~~` inside a top-level
+   `~~~` sample is a line of code, and an extra quote marker inside a quoted
+   fence closes nothing. The same root cause affected HTML blocks, which also
+   read lines with every quote marker stripped: a line holding only `>`
+   inside a top-level HTML block counted as blank and ended it, and an HTML
+   block in a block quote or list item outlived its container. An open HTML
+   block now records its container's quote depth and content column
+   (`_Html`) and reads each line through `_within` too.
+
+Regression cases, as asked:
+
+- `test_a_quote_marker_inside_a_fence_keeps_its_sample_fenced` (curated
+  validation): a top-level `~~~markdown` sample holding `> ~~~`, a sample
+  `## 0.0.24` and a sample archive link, then the real closer, the real
+  archive link and the real `## 0.0.24` to `## 0.0.22`. Validation passes
+  with five sections checked and the target's notice, so the sample heading
+  is no duplicate, and the lookup prints the real `0.0.24` section, not the
+  sample's.
+- Archive-link cases `quote-in-fence-only` (the archive linked only inside
+  such a sample: the missing-link failure) and `quote-in-fence-then-link`
+  (the real link after it: passes).
+- `test_a_block_strips_only_its_containers_prefix`, in both line endings:
+  `> ~~~` inside a top-level fence and inside a list item's fence, an extra
+  quote marker inside a quoted fence, a lone `>` inside a top-level HTML
+  block, a quoted HTML block ending with its quote, a quoted comment over a
+  `>` line, and a list item's HTML block ending with its item.
+- `test_an_open_fence_fails_the_scan` keeps its top-level case and adds a
+  quoted fence whose only closing candidate is `> > ~~~`: it still fails,
+  naming line 1. The other open-fence tests (document, curated validation
+  and lookup) are unchanged.
+
+Run against the staged reader before the repair, 13 of the 15 cases selected
+fail, the curated validation and lookup case included; the two quoted-comment
+cases passed already and guard the end pattern.
+
+The validation plan's Step 9 section reads Yes again, without the missing
+work entries, and records the container-prefix rule, the new cases and the
+line counts; the commit plan keeps its five groups, with the rule described
+in group 2 and the new cases in group 4.
+
+### Reviewer focus for step 9 changelog-management (round 4)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-9-round-4 -->
+
+## Round 4 by reviewer - Step 9
+
+- Recorded: 2026-12-09T15:15:54+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 9
+- Outcome: answer
+
+### Assessed index identity for step 9 changelog-management (exchange 1) (round 4)
+
+Baseline index tree: da7b93923f9b1741655061f935b96bccb47aab7f
+
+Assessed index tree: da7b93923f9b1741655061f935b96bccb47aab7f
+
+### Implementation check for step 9 changelog-management (exchange 1) (round 4)
+
+Result:
+
+Yes. Step 9 has been fully implemented.
+
+The shared block reader now consumes the active container's prefix before testing a delimiter. The staged regression covers the real section through lookup and validation, the sample-only archive link, extra quote markers, and genuinely unclosed fences. HTML blocks end at the correct container boundary in the added cases.
+
+Validation plan effects:
+
+The Step 9 verdict and implementation evidence in `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md` already match the staged work.
+
+### Pre-repair mandatory checks and coverage for step 9 changelog-management (exchange 1) (round 4)
+
+The writer reports 466 focused tests and 9,570 whole-suite tests passing, with 100% measured coverage of `tools`. The reviewer inspected the staged code and tests, including the failing and passing archive-link cases and the exact lookup assertion.
+
+### Resolved validation set and sources for step 9 changelog-management (exchange 1) (round 4)
+
+`ghog day --full=speed --whole-suite` (project source). `pw scope day` selects the whole suite, and the bound request specifies speed proof.
+
+### Resolver drift and direction for step 9 changelog-management (exchange 1) (round 4)
+
+The current resolver matches the request. There is no `.review-validation` override.
+
+### Repository state around validation for step 9 changelog-management (exchange 1) (round 4)
+
+The request, baseline and final index trees matched `da7b93923f9b1741655061f935b96bccb47aab7f`. The validation-state comparison passed across the sixteen reviewed paths. The umbrella digest matched.
+
+### Repair inventory for step 9 changelog-management (exchange 1) (round 4)
+
+Repairs made: None.
+
+Paths staged: None.
+
+### Commit plan assessment for step 9 changelog-management (exchange 1) (round 4)
+
+Independent `commit-plan-check.bat --format json` returned exit 0, `valid`, `ready: true`, five groups, sixteen staged paths and no diagnostics. The subjects and dependency order in `a.commit` accurately describe the staged work.
+
+- `feat(release): check sections against releases` covers `tools/release_workflow/changelog/classification.py`, `tests/unit/tools/release_workflow/test_changelog_classification/test_changelog_agreement_tdd.py`.
+- `feat(release): read curated blocks and headings` covers `tools/release_workflow/changelog/text.py`, `tests/unit/tools/release_workflow/test_changelog_text/test_changelog_text_tdd.py`, `tools/release_workflow/changelog/curated_blocks.py`, `tools/release_workflow/changelog/document.py`, `tests/unit/tools/release_workflow/test_changelog_document/test_changelog_document_tdd.py`.
+- `feat(release): validate a curated changelog` covers `tools/release_workflow/changelog/curated.py`, `tools/release_workflow/changelog/curated_links.py`, `tools/release_workflow/changelog/__init__.py`.
+- `test(release): cover curated checks, links, lookup` covers `tests/unit/tools/release_workflow/changelog_support.py`, `tests/unit/tools/release_workflow/test_changelog_curated/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_links_pbt.py`.
+- `docs(changelog-management): record step 9 validation` covers `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`.
+
+### Findings and boundaries for step 9 changelog-management (exchange 1) (round 4)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 9 changelog-management (exchange 1) (round 4)
+
+The advisory commit-ready recommendation is available for the requestor's convergence decision.
+
+### Decision rationale for step 9 changelog-management (exchange 1) (round 4)
+
+Round identity, implementation completeness, validation and coverage evidence, staged scope, finding resolution and commit grouping all pass. The writer supplied the repairs and regressions before this round.
+
+### Final reviewer decision for step 9 changelog-management (exchange 1) (round 4)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-9-round-4 -->
+
+## Round 4 by human - Step 9 - human-confirmation
+
+- Recorded: 2026-12-09T16:57:15+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 9
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-4 -->
