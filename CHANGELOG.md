@@ -6,7 +6,7 @@ release. The groundhog test loop (ghog), the prompt-workflow cycle (pw),
 and the commit and changelog helpers are mutualized across sibling
 projects.
 
-## [v0.15.1-SNAPSHOT unreleased] Return to Sender's Pane - 710211fbdfebc90e884a02e1938cd32d78ad3bbe
+## [v0.15.1] - 2026-12-10 - Return to Sender's Pane
 
 A saved resume goes back to the Claude or Codex pane that paused it.
 
@@ -67,6 +67,7 @@ files. Confirmation within the deadline remains an open live check.
 - *(resume-paused)* Record step 8 validation
 - *(review)* Record the Step 8 follow-up
 - *(resume)* Explain late acceptance receipts
+- *(audit)* Record the release check review
 
 ### ⚡ Performance (v0.15.1)
 
@@ -77,6 +78,7 @@ files. Confirmation within the deadline remains an open live check.
 - *(resume-paused)* Never reuse a clean recheck
 - *(resume)* Add an isolated tuitp guest lab
 - *(resume)* Cover delivery and recovery refusals
+- *(audit)* Reduce malformed permission setup check cost
 
 ### 🔨 Build (v0.15.1)
 

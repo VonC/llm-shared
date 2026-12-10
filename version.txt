@@ -1,4 +1,4 @@
-0.15.1-SNAPSHOT -- Return to Sender's Pane
+0.15.1 -- Return to Sender's Pane
 
 A saved resume goes back to the Claude or Codex pane that paused it.
 
