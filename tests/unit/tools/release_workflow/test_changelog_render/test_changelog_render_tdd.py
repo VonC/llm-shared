@@ -10,7 +10,9 @@ decisions Q07, Q11 and Q26):
   changes before the child starts.
 - The first render runs on the preflight's invocation and each further one
   provisions its own, as the `changelog` caller; an unused preflight is
-  closed.
+  closed. A renderer rebound to another configuration and copy (Step 11's
+  locked pass) renders with the new bytes, shares the cache and takes the
+  unused preflight, which only it then closes.
 - The release heading is discarded, the rest trimmed of blank lines; empty
   output is an empty list; another level-two heading outside fenced blocks,
   or a block left open, fails naming the configuration (status 2), while a
@@ -136,6 +138,26 @@ def test_the_first_render_runs_on_the_preflight_and_each_further_one_provisions_
     assert (starter.provisions, starter.ran_on) == (2, starter.guards)
     assert all(guard.closed for guard in starter.guards)
     renderer.close()
+
+
+def test_a_rebound_renderer_takes_the_new_configuration_and_the_unused_preflight(tmp_path: Path) -> None:
+    """The locked pass's renderer: the new bytes and copy, the shared cache; the old one no longer closes the preflight."""
+    starter = FakeStarter()
+    cache: dict[RenderKey, RenderedList] = {}
+    first = _renderer(tmp_path, starter, cache=cache)
+    edited = ValidatedConfig("cliff.toml", b"[git]\n# edited\n", ())
+    copy = tmp_path / "second" / "cliff.toml"
+    copy.parent.mkdir()
+    copy.write_bytes(edited.content)
+    second = first.rebound(copy, edited)
+    first.close()
+    assert not starter.guards[0].closed
+    rendered = second.render(REQUEST)
+    assert rendered.key.config_sha256 == edited.sha256
+    assert starter.configs == [edited.content]
+    assert (starter.provisions, list(cache)) == (0, [rendered.key])
+    second.close()
+    assert starter.guards[0].closed
 
 
 def test_an_unused_preflight_is_closed_once_and_a_used_one_stays_closed(tmp_path: Path) -> None:

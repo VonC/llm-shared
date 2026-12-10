@@ -29,12 +29,17 @@ decisions Q07, Q11 and Q26):
   commit ids, the SHA-256 of the configuration bytes and the pin. A later
   render with the same key, in this pass or the locked one, reuses it and
   provisions nothing.
+- Step 11 adds `rebound`: the locked pass validates and copies the
+  configuration again, and gets a renderer over that copy which shares the
+  cache, the starter and the pin, and takes over a preflight invocation the
+  first pass left unused, so the second pass provisions nothing more.
 
 Parsing the output is one pass over its lines: linear in its size.
 """
 
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
@@ -203,6 +208,16 @@ class Renderer:
         rendered = RenderedList(key, _commit_list(outcome.stdout, self._config.source, request.range), request.commits)
         self._cache[key] = rendered
         return rendered
+
+    def rebound(self, config_path: Path, config: ValidatedConfig) -> Renderer:
+        """Return a renderer over another validated configuration and copy, sharing the cache, the starter and the pin.
+
+        A preflight invocation this renderer has not used moves to the new one, which then releases it on `close`.
+        """
+        renderer = copy.copy(self)
+        renderer._config_path, renderer._config = config_path, config  # noqa: SLF001 - the copy is this class's own instance
+        self._preflight = None
+        return renderer
 
     def close(self) -> None:
         """Release the preflight's invocation when no render used it; idempotent."""
