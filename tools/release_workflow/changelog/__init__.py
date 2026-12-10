@@ -22,7 +22,9 @@ render of missing history (`first_render`) and the explicit revision
 (`curated_blocks`) and the links they render (`curated_links`). Step 10
 adds the one read of a generated plan's inputs (`inputs`), the generated
 plan with its digest and preview (`planning`) and the bytes of the
-preview record (`preview_record`). The package imports nothing
+preview record (`preview_record`). Step 11 adds the record's store in
+the artifact home (`preview_record`) and the confirmed transition with
+item 5's four entry points (`transition`). The package imports nothing
 at load time, so configuration loading pays for it only when a changelog
 value or archive is declared.
 """
