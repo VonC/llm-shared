@@ -14,6 +14,19 @@ come in Step 11:
 - `decode_record` reads such bytes back and refuses, with status 2, bytes
   that are not UTF-8 JSON, any other set of keys, and values `PreviewRecord`
   refuses, saying to preview again.
+
+Step 11 adds the store, each function called under the held operation lock
+in the prepared artifact home, its writes going through the transition's
+ports, so every read and change of the file happens with the lock held:
+`read_record` returns the record or `None`; `write_record` reads the record
+again first and keeps one created later than the new one, so an older
+invocation never erases a newer preview; a record of another plan created
+at the same time cannot be ordered by the clock, so the caller plans again
+from the project inputs, under the same lock, and the record of the plan
+they give now is kept; a record that does not decode is replaced;
+`remove_record` reads it again and removes it only while it holds the given
+digest, or whatever it holds when no digest is given, the case of a locked
+plan that needs no confirmation.
 """
 
 from __future__ import annotations
@@ -22,9 +35,16 @@ import json
 import re
 from dataclasses import dataclass
 from datetime import datetime
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from tools.release_workflow.changelog.text import ChangelogError
+from tools.release_workflow.managed_files import authorize_write
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from tools.release_workflow.artifacts import PreparedArtifacts
+    from tools.release_workflow.managed_files import ManagedTarget
 
 RECORD_FILE = "a.changelog-preview.local.json"
 _KEYS = frozenset({"created", "digest"})
@@ -88,6 +108,62 @@ def decode_record(content: bytes) -> PreviewRecord:
         return PreviewRecord(digest, datetime.fromisoformat(created))
     except ValueError as error:
         raise _refused(str(error)) from error
+
+
+def _target(prepared: PreparedArtifacts) -> ManagedTarget:
+    """Authorize the record's path in the prepared artifact home."""
+    return authorize_write(prepared.project, prepared.home / RECORD_FILE)
+
+
+def read_record(prepared: PreparedArtifacts) -> PreviewRecord | None:
+    """Read the record of the last preview, `None` when there is none; call it under the held lock.
+
+    Raises:
+        ChangelogError: Status 2: the file holds no preview record.
+    """
+    try:
+        content = _target(prepared).revalidate().read_bytes()
+    except FileNotFoundError:
+        return None
+    return decode_record(content)
+
+
+def write_record(prepared: PreparedArtifacts, record: PreviewRecord, *, replace: Callable[[ManagedTarget, bytes], None],
+                 current_digest: Callable[[], str]) -> PreviewRecord:
+    """Remember a preview under the held lock, unless the record holds a newer one; return the record kept.
+
+    A record created later is kept. One of another plan created at the same time cannot be ordered by the clock:
+    `current_digest`, called only then and under the same lock, plans again from the project inputs, and the new
+    record replaces it only when it holds the plan they give now. An earlier record, one of the same plan or one
+    that does not decode is replaced.
+    """
+    target = _target(prepared)
+    try:
+        current = decode_record(target.revalidate().read_bytes())
+    except (FileNotFoundError, ChangelogError):
+        current = None
+    if current is not None and (current.created > record.created
+                                or (current.created == record.created and current.digest != record.digest
+                                    and current_digest() != record.digest)):
+        return current
+    replace(target, encode_record(record))
+    return record
+
+
+def remove_record(prepared: PreparedArtifacts, *, digest: str | None, remove: Callable[[ManagedTarget], None]) -> bool:
+    """Remove the record under the held lock while it holds `digest`, or whatever it holds for `None`; tell whether it went."""
+    target = _target(prepared)
+    if digest is not None:
+        try:
+            current = read_record(prepared)
+        except ChangelogError:
+            return False
+        if current is None or current.digest != digest:
+            return False
+    elif not target.revalidate().exists():
+        return False
+    remove(target)
+    return True
 
 
 # eof
