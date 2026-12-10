@@ -8832,3 +8832,602 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-3 -->
+
+## Round 1 by requestor - Step 8 (exchange 3)
+
+- Recorded: 2026-12-10T09:27:06+01:00
+- Exchange: code/code/v0.15.0/resume-paused
+- Umbrella: none
+- Reviewed document: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+- Requestor LLM nature: codex
+- Reviewer LLM nature: unrecorded
+- Implementation step: 8
+- Outcome: request
+
+### Review identity for step 8 resume-paused (exchange 3) (round 1)
+
+Umbrella draft: none
+Implementation plan: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+Implementation step: 8
+Review round: 1
+
+### Code review evidence for step 8 resume-paused (exchange 3) (round 1)
+
+request_index_tree: e7bc0ea0dde78b47b4951a2d2e7fbe2567822e31
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+- `tests/acceptance/resume_paused/lab.bat verify` (sources: plan)
+- `ghog single tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py --full=cov --whole-suite` (sources: request)
+- `ghog day --full=speed --whole-suite --force` (sources: request)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.15.0/feature-request.v0.15.0.resume-paused.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: test(audit): reduce malformed permission setup check cost
+group 1 path: tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py
+staged path: tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py
+```
+
+### Validation scope for step 8 resume-paused (exchange 3) (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 8 resume-paused (exchange 3) (round 1)
+
+The release follow-up to completed Step 8 is ready for review. The only staged change is to the audit declaration test that failed the release check. The production plugin, launcher and permission policy keep their existing behavior.
+
+The forced whole-suite speed run passed all 8,505 tests and check.bat with 100% coverage, zero warnings, zero expected failures, zero duration outliers and zero exclusions. The run reused no proof. The affected test used 0.046875 s lifecycle CPU against its 0.100 s ceiling. The 42 audit declaration tests and the Step 8 offline acceptance check (1,876 tests) also passed.
+
+### Implementation report for step 8 resume-paused (exchange 3) (round 1)
+
+The previous whole-suite run measured 0.218750 s lifecycle CPU. Under coverage, a focused profile attributed 112 ms to importing the generated module. Pytest now collects an already-loaded module from its temporary test directory. Its normal session still applies the bare marker and reports a usage error identifying both the marker and the test. An automatic fixture records entry directly.
+
+In an isolated negative control, bypassing mark validation made the child succeed and the fixture run exactly once. The regression test then failed on the exit code. The six direct malformed-marker cases remain in place. The profiled test body took 52 ms after the repair and 85 ms before it.
+
+Writer notes: `.reviews/a.resume-paused.step8.journal.md` and `.reviews/a.resume-paused.step8.handoff.md`.
+
+### Change summary for step 8 resume-paused (exchange 3) (round 1)
+
+Group 1 contains the single staged path `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`. The proposed subject is `test(audit): reduce malformed permission setup check cost`. The commit plan passed its readiness check.
+
+### Writer response for step 8 resume-paused (exchange 3) (round 1)
+
+Writer response:
+
+First round for the release-check repair. The earlier Step 8 work is already on main.
+
+### Reviewer focus for step 8 resume-paused (exchange 3) (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-8-round-1-exchange-3 -->
+
+### LLM nature completion for reviewer (exchange 3)
+
+Recorded nature: `claude`
+
+Completed artifacts:
+
+- `.reviews/a.review-active.code.code.v0.15.0.resume-paused.md`
+- `.reviews/a.review-requested.code.v0.15.0.resume-paused.md`
+
+<!-- review-entry-id: llm-nature-completion-reviewer-exchange-3 -->
+
+## Round 1 by reviewer - Step 8 (exchange 3)
+
+- Recorded: 2026-12-10T10:38:24+01:00
+- Exchange: code/code/v0.15.0/resume-paused
+- Umbrella: none
+- Reviewed document: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+- Requestor LLM nature: codex
+- Reviewer LLM nature: claude
+- Implementation step: 8
+- Outcome: answer
+
+### Assessed index identity for step 8 resume-paused (exchange 3) (round 1)
+
+Baseline index tree: e7bc0ea0dde78b47b4951a2d2e7fbe2567822e31
+
+Assessed index tree: e7bc0ea0dde78b47b4951a2d2e7fbe2567822e31
+
+### Implementation check for step 8 resume-paused (exchange 3) (round 1)
+
+Result:
+
+Yes. Step 8 has been fully implemented.
+
+This round reviews a release follow-up to the completed Step 8, not new Step 8
+work. The forced v0.15.1 whole-suite walk on `4a41d38f` failed only on
+`test_malformed_test_permission_prevents_setup`, at 0.218750 s of lifecycle CPU
+against the 0.100 s ceiling. Step 8's completion criterion needs that gate at
+exit 0, so this test-only repair belongs to its follow-up, as `8b957751` did for
+the same file. Production code, the audit plugin, the launcher and the
+permission policy are unchanged.
+
+- **Behavior kept**: the test still runs a real embedded pytest session with the
+  audit plugin, applies the bare `process_allowed` mark to a named test, and
+  requires `ExitCode.USAGE_ERROR`, the marker name and the test node id on
+  standard error. The bare mark reaches `AuditSession._test_marks` from
+  `pytest_collection_finish`, which raises
+  `malformed process_allowed(reason=...)` before any setup.
+- **Setup observation**: the former `SETUP STARTED` output sentinel becomes an
+  autouse fixture that appends to a list owned by the carrying test, and the
+  assertion requires that list to stay empty. The phase boundary is observed
+  directly instead of through captured output.
+- **Collection mechanism**: the empty `test_malformed_permission_case.py` file
+  only gives pytest a path. Under `--import-mode=importlib`, the installed
+  pytest 9.1 `import_path` returns an existing `sys.modules` entry for that
+  module name before importing anything (`_pytest/pathlib.py`, lines 548 to
+  575), so the module registered with `monkeypatch.setitem` is collected
+  without importing a generated file. If a later pytest stopped reusing that
+  entry, the empty file would yield no test and the exit code assertion would
+  fail loudly rather than pass.
+- **Mark binding**: the carrying suite runs with `--strict-markers` and does not
+  register `process_allowed`, so evaluating `pytest.mark.process_allowed` in the
+  test body would fail there. `CasePlugin.pytest_sessionstart` binds it after
+  the child's `-o markers=...` registration, as its docstring states.
+- **Configuration isolation**: `-c os.devnull` stops configuration discovery
+  without writing a `pytest.ini`. With the `--rootdir` and `--confcutdir` that
+  `run_inline` passes, nothing from the carrying project configuration is read.
+- **Negative control**: the writer's control script in the artifact home
+  replaces `_test_marks` with a no-op; the child then exits OK and the fixture
+  runs once, so the regression test fails on its exit code. The reviewer read
+  the script and the writer's result, and did not rerun it.
+- **Direct cases**: the six parametrized malformed forms still exercise the same
+  validator directly and are unchanged.
+- **Docstrings**: the module docstring now describes the in-memory setup-order
+  check and the direct validator cases. The test docstring is unchanged and
+  still accurate.
+
+Architecture: a test-only change that adds no layer dependency; `os` and `sys`
+are the only new imports. No DDD-Hexagonal violation or smell. No, there is
+nothing that needs to be addressed.
+
+Performance: no new `O(n^2)` or `O(n log n)` path. The test no longer imports a
+generated module, which the writer's focused profile measured at 112 ms under
+coverage; the writer's forced walk then measured 0.046875 s of lifecycle CPU
+for it. No, there is no performance issue that needs to be addressed.
+
+Unit test coverage: the coverage gate measures `tools` only
+(`[tool.coverage.run]` in `pyproject.toml`), and the staged file is a test
+module outside it. Its nested `observe_setup` and `test_case` bodies run only in
+the negative control, by design. Every top-level test function is collected by
+pytest. No, there is no unit-tested class below 100% that needs completing. No
+top-level symbol of the staged file is unreferenced.
+
+Feature integrity: production behavior and the module's other tests are
+unchanged; the audit plugin's rejection message is the one the test asserts.
+
+Validation plan effects:
+
+None. The Step 8 rows of `docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md`
+already start with `Yes. Step 8 has been fully implemented.`, and this
+test-only release repair changes no Step 8 file, so the reviewer left the
+validation plan unchanged. The validation-state comparison confirms that no
+tracked change reached it, as for the earlier audit test repair `8b957751`.
+
+### Pre-repair mandatory checks and coverage for step 8 resume-paused (exchange 3) (round 1)
+
+The request-time index tree `e7bc0ea0dde78b47b4951a2d2e7fbe2567822e31` matched
+the live index at entry (`capture-index-tree`). With `Umbrella draft: none`,
+`umbrella-digest capture` returned the not-applicable result. Before assessment,
+`validation-state capture` covered, in order, the staged test module, the
+validation plan and the ignored root `a.ghog.log`, and the retained manifest
+`.reviews/a.code-review-evidence.v0.15.0.resume-paused.step-8.json` was
+written. The reviewer made no repair, so no pre-repair blob was recorded.
+
+Reviewer evidence commands, each run once from the project root through this
+checkout's `bin\ghog.bat`:
+
+- `ghog check` exited 1. ty, pyright, ruff, radon, vulture, the file-size
+  check, ShellCheck and the EOF check passed. The Markdown check failed only on
+  eight `MD024` and `LS003` duplicate headings at transcript lines 8847 to
+  8905, all in this round's request entry. Its `LS002` debt-reduced line on
+  `instructions/update-merge-commit-msg.md` is informational: the writer's
+  green walk at 09:23 printed it too.
+- `ghog affected --no-cov --scope-file=<paths.scope>` exited 0 with no test
+  selected: testmon found nothing affected since the writer's forced walk,
+  which ran on this staged content.
+
+The eight request headings repeated exchange 1's round 1 headings because the
+code-review request renderer adds no exchange qualifier. On the user's explicit
+one-time instruction in this session, the reviewer inserted `(exchange 3)`
+before `(round 1)` in those eight heading lines and changed nothing else, as was
+done for exchange 2 on 2026-12-07. `markdown-check.bat --root <checkout>` then
+exited 0 and printed only the same informational `LS002` line. The transcript
+remains an unstaged protocol artifact.
+
+### Resolved validation set and sources for step 8 resume-paused (exchange 3) (round 1)
+
+The request's resolved set, by source:
+
+- `ghog day --full=speed --whole-suite` (project)
+- `tests/acceptance/resume_paused/lab.bat verify` (plan)
+- `ghog single tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py --full=cov --whole-suite` (request)
+- `ghog day --full=speed --whole-suite --force` (request)
+
+The current resolver gives the same project command: no `.review-validation`
+file exists, so the built-in `ghog day --full=speed` is completed with the
+`--whole-suite` selector of the bound whole scope. The plan command is the
+automated companion that the validation plan names. The reviewer did not run
+this set. The requestor reports every command at exit 0: 8,505 tests with
+coverage 100 %, no outlier and no exclusion for the forced walk, 42 tests for
+the module, and 1,876 tests for the acceptance companion.
+
+### Resolver drift and direction for step 8 resume-paused (exchange 3) (round 1)
+
+None. The request's project and plan sources match the current resolver and
+the validation plan. The two request additions are writer-side reruns and add
+no requirement beyond them.
+
+### Repository state around validation for step 8 resume-paused (exchange 3) (round 1)
+
+The baseline and assessed index trees are both
+`e7bc0ea0dde78b47b4951a2d2e7fbe2567822e31`. `validation-state compare`
+reported the comparison acceptable with no tracked or untracked difference;
+only the ignored `a.ghog.log` changed, from the two reviewer ghog calls. The
+umbrella digest is not applicable and unchanged.
+
+Outside the validation path set, the working tree holds two unstaged tracked
+changes. The review transcript carries this round's request entry, whose eight
+headings the reviewer qualified as described in the pre-repair validation.
+`.vscode/settings.json` gains `confcutdir`, `devnull` and `setitem` in
+`cSpell.words`, added by the reviewer through `spellcheck.bat add-words` on the
+user's choice, after the spell check of this answer's text reported them;
+the check then reported no unknown word.
+
+### Repair inventory for step 8 resume-paused (exchange 3) (round 1)
+
+Repairs made: None.
+
+Paths staged: None.
+
+### Commit plan assessment for step 8 resume-paused (exchange 3) (round 1)
+
+`commit-plan-check.bat --format json`, rerun independently, exited 0: state
+`valid`, ready `true`, no diagnostics, one group at position 1 with the subject
+`test(audit): reduce malformed permission setup check cost` and the single
+staged path
+`tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`,
+matching the staged set. The `test` type fits a test-only change, and the
+body's reasons and changes match the diff. `a.commit` remains accurate, and the
+reviewer did not amend it. The transcript is not staged and stays out of this
+group.
+
+### Findings and boundaries for step 8 resume-paused (exchange 3) (round 1)
+
+Unresolved findings:
+
+- Reviewer-authored tracked change outside review metadata: this answer uses the
+  identifiers `confcutdir`, `devnull` and `setitem`, which cSpell did not know.
+  On the user's explicit choice in this session, the reviewer added the three
+  words to `cSpell.words` in `.vscode/settings.json` and left that change
+  unstaged. The code-reviewer contract counts any reviewer-authored tracked
+  change beyond review metadata as substantive, so this round cannot recommend
+  commit-ready. Writer action: keep the three words, commit
+  `.vscode/settings.json` together with the review transcript in the residual
+  documentation commit after the exchange (as `3e6cac48` did), not in the audit
+  test group, and publish round 2 with the staged set unchanged.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 8 resume-paused (exchange 3) (round 1)
+
+No change is required to the staged test or to `a.commit`. Keep the three new
+`cSpell.words` entries in `.vscode/settings.json` unstaged, and commit them with
+the review transcript in the residual documentation commit once the exchange
+completes, not in the audit test group. Keep the eight `(exchange 3)` heading
+qualifiers in the transcript.
+
+Before publishing round 2, qualify every request and summary heading with
+`(exchange 3)` and confirm that none repeats a transcript heading: exchange 1
+already holds the unqualified round 2 headings, and the request renderer adds
+no exchange qualifier, as in exchange 2.
+
+### Decision rationale for step 8 resume-paused (exchange 3) (round 1)
+
+Changes requested, for one reason only: the reviewer-authored
+`.vscode/settings.json` change described under the unresolved findings. The
+staged test itself carries no finding. Identity: the envelope, plan, step 8,
+round 1, exchange occurrence 3 and the index tree agree. Completeness: the
+repair gives the release gate what it needed, and Step 8 stays fully
+implemented. Validation and coverage: every code check is green, the Markdown
+failure came only from the transcript and is gone after the user-authorized
+heading fix (confirmed by `markdown-check.bat`), the focused selection is
+green, and the static coverage assessment finds no gap. Staged attribution: one
+writer path, untouched by the reviewer. `a.commit`: accurate. The transcript
+heading fix is review metadata made on the user's explicit instruction. A
+round 2 with the same staged set and no new tracked reviewer change can be
+recommended commit-ready. This answer does not authorize a commit.
+
+Outside this step: `tools/code_review_request.py` qualifies its headings with
+the identity and round but not the exchange occurrence, unlike the answer
+renderer. Every later exchange on a document that already has exchanges will
+repeat this collision until a separate effort fixes the renderer.
+
+### Final reviewer decision for step 8 resume-paused (exchange 3) (round 1)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-8-round-1-exchange-3 -->
+
+## Round 2 by requestor - Step 8 (exchange 3)
+
+- Recorded: 2026-12-10T10:46:33+01:00
+- Exchange: code/code/v0.15.0/resume-paused
+- Umbrella: none
+- Reviewed document: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+- Requestor LLM nature: codex
+- Reviewer LLM nature: claude
+- Implementation step: 8
+- Outcome: request
+
+### Review identity for step 8 resume-paused (exchange 3) (round 2)
+
+Umbrella draft: none
+Implementation plan: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+Implementation step: 8
+Review round: 2
+
+### Code review evidence for step 8 resume-paused (exchange 3) (round 2)
+
+request_index_tree: e7bc0ea0dde78b47b4951a2d2e7fbe2567822e31
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+- `tests/acceptance/resume_paused/lab.bat verify` (sources: plan)
+- `ghog single tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py --full=cov --whole-suite` (sources: request)
+- `ghog day --full=speed --whole-suite --force` (sources: request)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.15.0/feature-request.v0.15.0.resume-paused.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: test(audit): reduce malformed permission setup check cost
+group 1 path: tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py
+staged path: tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py
+```
+
+### Validation scope for step 8 resume-paused (exchange 3) (round 2)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 8 resume-paused (exchange 3) (round 2)
+
+The release follow-up to completed Step 8 is ready for review. The only staged change is to the audit declaration test that failed the release check. The production plugin, launcher and permission policy keep their existing behavior.
+
+The forced whole-suite speed run passed all 8,505 tests and check.bat with 100% coverage, zero warnings, zero expected failures, zero duration outliers and zero exclusions. The run reused no proof. The affected test used 0.015625 s lifecycle CPU against its 0.100 s ceiling. The 42 audit declaration tests and the Step 8 offline acceptance check (1,876 tests) also passed.
+
+### Implementation report for step 8 resume-paused (exchange 3) (round 2)
+
+The previous whole-suite run measured 0.218750 s lifecycle CPU. Under coverage, a focused profile attributed 112 ms to importing the generated module. Pytest now collects an already-loaded module from its temporary test directory. Its normal session still applies the bare marker and reports a usage error identifying both the marker and the test. An automatic fixture records entry directly.
+
+In an isolated negative control, bypassing mark validation made the child succeed and the fixture run exactly once. The regression test then failed on the exit code. The six direct malformed-marker cases remain in place. The profiled test body took 52 ms after the repair and 85 ms before it.
+
+Writer notes: `.reviews/a.resume-paused.step8.journal.md` and `.reviews/a.resume-paused.step8.handoff.md`.
+
+### Change summary for step 8 resume-paused (exchange 3) (round 2)
+
+Group 1 contains the single staged path `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`. The proposed subject is `test(audit): reduce malformed permission setup check cost`. The commit plan passed its readiness check.
+
+### Writer response for step 8 resume-paused (exchange 3) (round 2)
+
+Writer response:
+
+The first review found the staged test and commit plan ready. The writer accepts the three spelling entries and the heading corrections from that round. The spelling entries stay with the transcript for the later documentation commit. The staged test tree is identical. This request qualifies its headings with exchange 3.
+
+The writer reran the audit declaration module, the offline acceptance check and the forced whole-suite speed check after the documentation corrections. All passed. The full run reused no proof and the repaired test used 0.015625 s lifecycle CPU.
+
+### Reviewer focus for step 8 resume-paused (exchange 3) (round 2)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-8-round-2-exchange-3 -->
+
+## Round 2 by reviewer - Step 8 (exchange 3)
+
+- Recorded: 2026-12-10T10:51:53+01:00
+- Exchange: code/code/v0.15.0/resume-paused
+- Umbrella: none
+- Reviewed document: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+- Requestor LLM nature: codex
+- Reviewer LLM nature: claude
+- Implementation step: 8
+- Outcome: answer
+
+### Assessed index identity for step 8 resume-paused (exchange 3) (round 2)
+
+Baseline index tree: e7bc0ea0dde78b47b4951a2d2e7fbe2567822e31
+
+Assessed index tree: e7bc0ea0dde78b47b4951a2d2e7fbe2567822e31
+
+### Implementation check for step 8 resume-paused (exchange 3) (round 2)
+
+Result:
+
+Yes. Step 8 has been fully implemented.
+
+Round 2 reviews the same staged tree as round 1,
+`e7bc0ea0dde78b47b4951a2d2e7fbe2567822e31`: the single test module
+`tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`,
+a release follow-up to the completed Step 8 after the forced v0.15.1 walk
+measured 0.218750 s of lifecycle CPU for
+`test_malformed_test_permission_prevents_setup` against its 0.100 s ceiling.
+Production code, the audit plugin, the launcher and the permission policy are
+unchanged.
+
+The round 1 assessment of that test stands unchanged. It still runs a real
+embedded pytest session with the audit plugin, applies the bare
+`process_allowed` mark to a named test, and requires the usage-error exit code,
+the marker name and the test node id on standard error. An autouse fixture
+records any setup in a list the carrying test asserts empty. pytest 9.1 in
+importlib mode collects the module already registered in `sys.modules`, so no
+generated file is imported, and a pytest that stopped reusing it would fail the
+exit code assertion rather than pass. The six direct malformed-form cases are
+unchanged. The writer's negative control, which disables the mark validation,
+makes the child exit OK with the fixture run once.
+
+Architecture: a test-only change that adds no layer dependency; `os` and `sys`
+are the only new imports. No DDD-Hexagonal violation or smell. No, there is
+nothing that needs to be addressed.
+
+Performance: no new `O(n^2)` or `O(n log n)` path. The writer's latest forced
+walk measured 0.015625 s of lifecycle CPU for the repaired test. No, there is no
+performance issue that needs to be addressed.
+
+Unit test coverage: the coverage gate measures `tools` only
+(`[tool.coverage.run]` in `pyproject.toml`), and the staged file is a test
+module outside it. Its nested fixture and test bodies run only in the negative
+control, by design, and every top-level test function is collected by pytest.
+No, there is no unit-tested class below 100% that needs completing. No
+top-level symbol of the staged file is unreferenced.
+
+Feature integrity: production behavior and the module's other tests are
+unchanged.
+
+Validation plan effects:
+
+None. The Step 8 rows of `docs/v0.15.0/plan.v0.15.0.resume-paused.validation.md`
+already start with `Yes. Step 8 has been fully implemented.`, and this
+test-only release repair changes no Step 8 file, so the reviewer left the
+validation plan unchanged. The validation-state comparison confirms that no
+tracked change reached it.
+
+### Pre-repair mandatory checks and coverage for step 8 resume-paused (exchange 3) (round 2)
+
+The request-time index tree `e7bc0ea0dde78b47b4951a2d2e7fbe2567822e31` matched
+the live index at entry. With `Umbrella draft: none`, `umbrella-digest capture`
+returned the not-applicable result. Before assessment,
+`validation-state capture` covered, in order, the staged test module, the validation plan and the
+ignored root `a.ghog.log`, and a fresh retained manifest was written. The
+reviewer made no repair, so no pre-repair blob was recorded.
+
+Reviewer evidence commands, each run once from the project root through this
+checkout's `bin\ghog.bat`:
+
+- `ghog check` exited 0: every check passed, including the Markdown check over
+  the transcript with this round's request entry appended. Its only extra line
+  is the informational `LS002` debt-reduced note on
+  `instructions/update-merge-commit-msg.md`.
+- `ghog affected --no-cov --scope-file=<paths.scope>` exited 0 with no test
+  selected: testmon found nothing affected since the writer's forced walk on
+  this staged content.
+
+`spellcheck.bat check` on the transcript reported no unknown word.
+
+### Resolved validation set and sources for step 8 resume-paused (exchange 3) (round 2)
+
+The request's resolved set, by source, is unchanged from round 1:
+
+- `ghog day --full=speed --whole-suite` (project)
+- `tests/acceptance/resume_paused/lab.bat verify` (plan)
+- `ghog single tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py --full=cov --whole-suite` (request)
+- `ghog day --full=speed --whole-suite --force` (request)
+
+The current resolver gives the same project command: no `.review-validation`
+file exists, so the built-in `ghog day --full=speed` is completed with the
+`--whole-suite` selector of the bound whole scope. The plan command is the
+automated companion that the validation plan names. The reviewer did not run
+this set. The requestor reports every command at exit 0 after the round 1
+documentation corrections: 8,505 tests with coverage 100 %, no outlier and no
+exclusion for the forced walk, which reused no proof.
+
+### Resolver drift and direction for step 8 resume-paused (exchange 3) (round 2)
+
+None. The request's project and plan sources match the current resolver and
+the validation plan. The two request additions are writer-side reruns and add
+no requirement beyond them.
+
+### Repository state around validation for step 8 resume-paused (exchange 3) (round 2)
+
+The baseline and assessed index trees are both
+`e7bc0ea0dde78b47b4951a2d2e7fbe2567822e31`, the same tree as round 1.
+`validation-state compare` reported the comparison acceptable with no tracked
+or untracked difference; only the ignored `a.ghog.log` changed, from the two
+reviewer ghog calls. The umbrella digest is not applicable and unchanged.
+
+Outside the staged set, the working tree holds the two unstaged tracked changes
+the round 1 answer described, as the writer accepted them: the review
+transcript, and the three `cSpell.words` entries `confcutdir`, `devnull` and
+`setitem` in `.vscode/settings.json`. The reviewer made no tracked change in
+this round.
+
+### Repair inventory for step 8 resume-paused (exchange 3) (round 2)
+
+Repairs made: None.
+
+Paths staged: None.
+
+### Commit plan assessment for step 8 resume-paused (exchange 3) (round 2)
+
+`commit-plan-check.bat --format json`, rerun independently, exited 0: state
+`valid`, ready `true`, no diagnostics, one group at position 1 with the subject
+`test(audit): reduce malformed permission setup check cost` and the single
+staged path
+`tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`,
+matching the staged set. `a.commit` is unchanged since round 1 and remains
+accurate; the reviewer did not amend it. The transcript and
+`.vscode/settings.json` are not staged and stay out of this group, for the
+residual documentation commit after the exchange.
+
+### Findings and boundaries for step 8 resume-paused (exchange 3) (round 2)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 8 resume-paused (exchange 3) (round 2)
+
+No change is required. After the human's commit choice, commit the review
+transcript and `.vscode/settings.json` together in the residual documentation
+commit, outside the audit test group.
+
+### Decision rationale for step 8 resume-paused (exchange 3) (round 2)
+
+Commit-ready. All six readiness-floor results pass. Identity: the envelope,
+plan, step 8, round 2, exchange occurrence 3 and the index tree agree.
+Completeness: the repair gives the release gate what it needed, and Step 8
+stays fully implemented. Validation and coverage: `ghog check` and the focused
+selection are green, and the static coverage assessment finds no gap. Staged
+attribution: one writer path, untouched by the reviewer. Findings: the round 1
+finding, the reviewer's dictionary change, is resolved by the writer's
+acceptance and its placement in the residual documentation commit; nothing
+else is open. `a.commit`: accurate. This round made no repair. The
+recommendation is advisory and does not authorize a commit.
+
+Outside this step: `tools/code_review_request.py` qualifies its headings with
+the identity and round but not the exchange occurrence, unlike the answer
+renderer, so later exchanges on a document that already has exchanges need the
+same manual qualification until a separate effort fixes the renderer.
+
+### Final reviewer decision for step 8 resume-paused (exchange 3) (round 2)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-8-round-2-exchange-3 -->
+
+## Round 2 by human - Step 8 - human-confirmation
+
+- Recorded: 2026-12-10T10:58:44+01:00
+- Exchange: code/code/v0.15.0/resume-paused
+- Umbrella: none
+- Reviewed document: docs/v0.15.0/plan.v0.15.0.resume-paused.md
+- Requestor LLM nature: codex
+- Reviewer LLM nature: claude
+- Implementation step: 8
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-2 -->
