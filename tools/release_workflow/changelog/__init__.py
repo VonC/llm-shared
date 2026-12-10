@@ -19,8 +19,10 @@ into a commit list (`render`) and the composition of a generated section
 render of missing history (`first_render`) and the explicit revision
 (`revision`). Step 9 adds curated validation and the read-only lookup
 (`curated`), with the blocks of a curated file as CommonMark reads them
-(`curated_blocks`) and the links they render (`curated_links`). The
-package imports nothing
+(`curated_blocks`) and the links they render (`curated_links`). Step 10
+adds the one read of a generated plan's inputs (`inputs`), the generated
+plan with its digest and preview (`planning`) and the bytes of the
+preview record (`preview_record`). The package imports nothing
 at load time, so configuration loading pays for it only when a changelog
 value or archive is declared.
 """
