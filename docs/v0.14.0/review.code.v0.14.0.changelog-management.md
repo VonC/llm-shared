@@ -10804,3 +10804,1989 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-3 -->
+
+## Round 1 by requestor - Step 11
+
+- Recorded: 2026-12-10T17:15:49+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 11
+- Outcome: request
+
+### Review identity for step 11 changelog-management (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 11
+Review round: 1
+
+### Code review evidence for step 11 changelog-management (round 1)
+
+request_index_tree: d7ecfc6f3edd617d9101e56f0f7dc60e095a5770
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: perf(tests): check fixture declarations directly
+group 1 path: tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py
+group 2: feat(release): rebind a changelog renderer
+group 2 path: tools/release_workflow/changelog/render.py
+group 2 path: tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py
+group 3: feat(release): plan the released heading at release
+group 3 path: tools/release_workflow/changelog/planning.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py
+group 4: feat(release): store the changelog preview record
+group 4 path: tools/release_workflow/changelog/preview_record.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py
+group 5: feat(release): confirm and write a changelog plan
+group 5 path: tools/release_workflow/changelog/transition.py
+group 5 path: tools/release_workflow/changelog/__init__.py
+group 6: test(release): cover the changelog transition
+group 6 path: tests/unit/tools/release_workflow/changelog_support.py
+group 6 path: tests/unit/tools/release_workflow/changelog_transition_support.py
+group 6 path: tests/unit/tools/release_workflow/test_changelog_transition/__init__.py
+group 6 path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py
+group 6 path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py
+group 6 path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py
+group 7: docs(changelog-management): record step 11 validation
+group 7 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_support.py
+staged path: tests/unit/tools/release_workflow/changelog_transition_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_transition/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py
+staged path: tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/planning.py
+staged path: tools/release_workflow/changelog/preview_record.py
+staged path: tools/release_workflow/changelog/render.py
+staged path: tools/release_workflow/changelog/transition.py
+```
+
+### Validation scope for step 11 changelog-management (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 11 changelog-management (round 1)
+
+Step 11 is fully implemented: every deliverable the plan lists for it is in the
+staged work, and the validation plan's Step 11 section records it with its
+evidence and the six differences from the plan's sketch.
+
+- Tests: `ghog day --full=speed --whole-suite`, the speed level of the
+  command `pw scope day` resolves for this effort, reports 9672 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, `proof=speed`), check and the 42 affected tests green, on the
+  staged tree. Before it, `ghog day --whole-suite`, the command
+  `pw scope day` prints, reported `exit=0` with check and 596 affected tests
+  green; `ghog single` on `test_changelog_transition`,
+  `test_changelog_preview_record`, `test_managed_transition` and
+  `test_operation_lock` (the plan's readiness run) and on
+  `test_changelog_planning` and `test_changelog_render` passed. Every new
+  test measures 0.047 s of CPU or less; no exclusion was added.
+- Test budget: an earlier speed walk on a loaded machine (1 h 34 min against
+  4.5 min for the green one) failed only on two unused-fixture declaration cases of
+  `test_audit_declarations_tdd.py`, outside this step, at 0.44 and 0.55 s of
+  CPU against the 0.25 s band top; alone they cost 0.03 s or less. As Step 10
+  did for the mark checks of the same file (a user decision then), the six
+  cases now call the declaration check directly on a decorated stand-in
+  fixture, at 0.016 s or less; real sessions in that file still prove that
+  an invalid declaration stops every test.
+- Plan-named tests: the store keeps a later record, replaces an earlier or
+  damaged one and removes only for its digest; the flow tests check with the
+  lock record present on every record change. An ordinary refresh
+  provisions once and renders once; the write order follows the design's
+  classes; a failure after the first write restores the set with the rules
+  file `init` created; a cleanup failure after the boundary keeps the
+  writes; an empty plan under another lock is status 1. The acceptance flow
+  covers every case the plan names, including
+  `test_renamed_group_between_passes_stops` and
+  `test_comment_edit_between_passes_keeps_confirmation`, and redirected stdin
+  through `invocation.create_context(stdin_console=False)`, whose policy
+  never calls `confirm`. The lifecycle tests cover the released heading and
+  write set, the pending repartition, apply under a held lock with a lock
+  factory that fails on any acquisition, the kept evidence and restore
+  handle, three refusals before any write, and the read-only entry points.
+- Repair found by the tests: a first record where `docs/` does not exist
+  failed and was restored, because the shared transition creates no folder;
+  missing folders of created files are now created before the transition,
+  with a regression test.
+- Completion grep: `rg -n 'print\(|sys\.stdout' tools/release_workflow/changelog`
+  finds nothing.
+- Static checks: ruff, pyright strict and radon (grade B or better) are clean
+  on the changed modules and tests; markdownlint and cSpell report nothing
+  on the changed validation plan.
+- Coverage: pytest-cov on the four test folders measures 100% of the lines
+  of `transition.py`, `preview_record.py`, `planning.py` and `render.py`,
+  with no pragma.
+- Architecture: the transition composes the domain modules with injected
+  ports (git-cliff starter, `confirm`, `TransitionPorts`) and prints
+  nothing; only the standalone flow takes and releases the lock; item 5's
+  apply only verifies the lock it is given. Planning and inputs still import
+  no lock or write module.
+- Performance: both passes share one render cache, so unchanged inputs
+  render once; the second read is the design's fresh read; the only new
+  sort ranks the write set, bounded by the number of files.
+- Feature integrity: planning and rendering behave as before without the new
+  arguments; nothing calls the transition before Step 13.
+- Line counts: `transition.py` 431 (advisory 400), `preview_record.py` 156,
+  `planning.py` 559 (over the 550 advisory, under the 650 ceiling); the new
+  test files 100, 235, 370 and 172 lines, each under its estimate.
+
+### Implementation report for step 11 changelog-management (round 1)
+
+Step 11 confirms, locks, plans again and writes Step 10's generated plan
+through the shared recoverable transition, keeps the preview record under the
+operation lock, and gives item 5's release lifecycle its four entry points.
+Nothing prints: `run_changelog` returns a result that Step 13's command will
+render. No command reaches the transition yet.
+
+- `tools/release_workflow/changelog/transition.py` (new):
+  - `ChangelogContext` is a protocol: planning's `project`, `configuration`
+    and `git`, plus `artifacts` and `non_interactive`; `InvocationContext`
+    fits it. `ChangelogPorts(starter, confirm, transition)` holds the
+    git-cliff starter, the prompt that shows a preview and answers yes or
+    no, and the shared `TransitionPorts`.
+    `ChangelogResult(status, written, preview, notices, diagnostics)` is
+    what a run ends with.
+  - `run_changelog(context, request, ports)`: the first pass provisions
+    git-cliff once (the preflight), reads the inputs, validates the project
+    `cliff.toml` or the default for the preflight's pin, copies it privately
+    and plans with no lock. A status 2 failure of that pass holds the lock
+    briefly when the artifact home exists, so leftover evidence of either
+    domain (status 2) or another operation's lock (status 1) replaces it.
+  - A plan that needs confirmation where no prompt is possible (the
+    context's `non_interactive`, or a request that is not interactive)
+    prepares the home, holds the lock, checks the evidence, writes the
+    record of its digest and returns status 1 with the preview. An
+    interactive run reconciles the same way, releases the lock, then calls
+    `confirm` with the preview text; a no is status 1 with nothing written.
+  - Every run that goes on prepares the home and takes the lock, an empty
+    plan included, so contention is status 1 and never `unchanged`. It
+    removes completed standalone residue with a notice; other evidence
+    stops it with status 2. Under the lock, `--accept` reads the record
+    (none: status 1, saying to preview first); the second pass reads
+    `.release.ini` again, validates and copies `cliff.toml` again, rebinds
+    the renderer to that copy and reuses every render whose range,
+    configuration bytes and pin are unchanged. A confirmed plan (a yes, or
+    the remembered digest for `--accept`) is written only when the second
+    plan has that digest; otherwise status 1 with the new preview, which an
+    `--accept` run remembers. A plan that needed no confirmation forgets any
+    record and is written, unless it now needs one (status 1, its preview,
+    remembered when no prompt is possible). `--accept` on a run with nothing
+    to confirm adds a notice.
+  - `ordered_writes(root, plan)` ranks created archives, replaced archives,
+    the root, the rules file, the provenance record and deleted archives,
+    each class in the plan's byte order, and maps planning's `WriteAction`
+    to the shared `FileAction` by value. Missing folders of created files,
+    such as `docs/` for a first record, are created through
+    `managed_files.prepare_directory` before `apply_writes`, which runs
+    under the owner `standalone` with the changelog domain's messages; after
+    the completion boundary the record of the applied digest is removed.
+  - A lock release failure after an unchanged plan raises a
+    `TransitionError` with status 1; after a write it is status 1 with the
+    files kept; after a remembered preview, status 1 with the record kept.
+  - Item 5:
+    `plan_release_changelog(context, *, version, release_date, ports)`
+    plans with the captured date and fails with status 2 and the
+    preview on a pending repartition;
+    `apply_release_changelog(context, plan, *, version, lifecycle, ports)`
+    refuses a standalone or empty transaction (status 2) and a lock not held
+    for this project (status 1), never acquires or releases the lock, checks
+    evidence under the transaction, writes in the same order and returns
+    the `ManagedResult` with its restore handle, the evidence kept
+    `complete`; `validate_curated_release(context, version)` and
+    `release_rules(context)` only read.
+- `tools/release_workflow/changelog/preview_record.py`: `read_record`,
+  `write_record(..., replace)` and `remove_record(..., digest, remove)` in
+  the prepared artifact home. A write reads the record again and keeps one
+  created later, replacing an earlier or undecodable one; a removal reads it
+  again and removes only a record holding the digest, or any record for
+  `None`. The path is authorized by `managed_files.authorize_write`; the
+  callers hold the lock and pass the transition's ports.
+- `tools/release_workflow/changelog/planning.py`:
+  `ChangelogRequest.release_date` (default `None`); when it is set, the
+  target section gets `released_heading(version, date, title)` and its
+  record baseline, and the assembly is checked at release. The file is 559
+  lines, over the 550 advisory and under the 650 ceiling.
+- `tools/release_workflow/changelog/render.py`:
+  `Renderer.rebound(path, config)` returns a renderer over the new copy and
+  bytes, sharing the
+  starter, cache and pin; an unused preflight moves to it, so only the
+  latest renderer closes it.
+- `tools/release_workflow/changelog/__init__.py`: the docstring names the
+  transition and the record store; CRLF line endings kept.
+- Tests: `changelog_support.transition_context` places a project in the
+  sandbox's repository `A`, whose artifact home Git can prepare;
+  `changelog_transition_support.py` holds the projects (`linked_project` is
+  the cheapest repartition, a root link to an archive no longer declared),
+  ports over the managed-write recorder, the `Prompt` fake, a lock whose
+  release fails and the record reader. `test_changelog_transition/` holds
+  the transition, acceptance flow and lifecycle tests;
+  `test_changelog_preview_record_store_tdd.py` the store; one test each in
+  the render and planning folders covers `rebound` and the release date.
+- `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`
+  (outside this step's file list): the six unused-fixture declaration cases
+  build each declaration on a decorated stand-in fixture and call
+  `AuditSession._declarations` with a fixture index, instead of starting an
+  embedded pytest session each; a loaded speed walk had measured two of
+  them over the CPU band.
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 11
+  reads Yes with six differences from the plan's sketch: `release_date`,
+  `Renderer.rebound`, the store's ports, the entry points' extra
+  parameters, the named port and result shapes, and the folder creation;
+  a test budget note; its opening summary lists Steps 1 to 11 as
+  implemented.
+
+Writer notes: `.reviews/a.changelog-management.step11.journal.md` and
+`.reviews/a.changelog-management.step11.handoff.md`.
+
+### Change summary for step 11 changelog-management (round 1)
+
+Staged paths (17), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `perf(tests): check fixture declarations directly`:
+   `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`
+2. `feat(release): rebind a changelog renderer`:
+   `tools/release_workflow/changelog/render.py`,
+   `tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py`
+3. `feat(release): plan the released heading at release`:
+   `tools/release_workflow/changelog/planning.py`,
+   `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py`
+4. `feat(release): store the changelog preview record`:
+   `tools/release_workflow/changelog/preview_record.py`,
+   `tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py`
+5. `feat(release): confirm and write a changelog plan`:
+   `tools/release_workflow/changelog/transition.py`,
+   `tools/release_workflow/changelog/__init__.py`
+6. `test(release): cover the changelog transition`:
+   `tests/unit/tools/release_workflow/changelog_support.py`,
+   `tests/unit/tools/release_workflow/changelog_transition_support.py`,
+   `tests/unit/tools/release_workflow/test_changelog_transition/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py`
+7. `docs(changelog-management): record step 11 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 1 changes one existing test file and imports nothing new; groups 2 to 4
+change one existing module each with its tests and import only existing
+modules; group 5 imports groups 2 to 4 and the shared transition, lock and
+artifact modules; group 6 imports group 5 and existing test support. Every
+commit imports cleanly. Every staged path is LF in the index except the
+package `__init__.py`, which was CRLF before this step and stays so.
+`commit-plan-check.bat --format json` reports the plan ready (exit 0).
+
+### Writer response for step 11 changelog-management (round 1)
+
+Writer response:
+
+First round of this exchange: no earlier feedback to accept or dispute.
+
+### Reviewer focus for step 11 changelog-management (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-11-round-1 -->
+
+## Round 1 by reviewer - Step 11
+
+- Recorded: 2026-12-10T17:22:06+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 11
+- Outcome: answer
+
+### Assessed index identity for step 11 changelog-management (exchange 1) (round 1)
+
+Baseline index tree: d7ecfc6f3edd617d9101e56f0f7dc60e095a5770
+
+Assessed index tree: 7aa5d06a20e9b4fdc883f7134f2d3765fd4a6dd7
+
+### Implementation check for step 11 changelog-management (exchange 1) (round 1)
+
+Result:
+
+No. Step 11 has NOT been fully implemented.
+
+The standalone transition and four lifecycle entry points are present. The six cases below affect preview ownership, failure reporting and release identity.
+
+Validation plan effects:
+
+Updated the Step 11 verdict, store description, missing-work list and diagnostics. The evidence launcher attributed the four hunks to the review against the recorded pre-edit validation blob. Staged only that file.
+
+### Pre-repair mandatory checks and coverage for step 11 changelog-management (exchange 1) (round 1)
+
+Writer evidence on the submitted index reports 9,672 tests passing, 42 affected tests green and 100% measured line coverage over tools. The independent review traced the branches and their staged tests. It ran no tests and measured no coverage. The sequential two-flow test, the failed evidence-directory cleanup test, and the matching-target lifecycle test leave the cases below uncovered.
+
+### Resolved validation set and sources for step 11 changelog-management (exchange 1) (round 1)
+
+The request and independently recomputed step 11 resolver both give `ghog day --full=speed --whole-suite`, source `project`. The core-owned scope file selects the whole suite, fingerprint `686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6`.
+
+### Resolver drift and direction for step 11 changelog-management (exchange 1) (round 1)
+
+No resolver drift in either direction.
+
+### Repository state around validation for step 11 changelog-management (exchange 1) (round 1)
+
+Request-time and independently captured baseline tree `d7ecfc6f3edd617d9101e56f0f7dc60e095a5770`. Assessed tree `7aa5d06a20e9b4fdc883f7134f2d3765fd4a6dd7`. The validation-state comparison flagged only the reviewed validation plan and its staged index update. The umbrella digest matched. The staged whitespace check passed.
+
+### Repair inventory for step 11 changelog-management (exchange 1) (round 1)
+
+Repairs made:
+
+- Reviewer changes are confined to Step 11 validation metadata. No substantive repair or literal human guidance.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+- `tests/unit/tools/release_workflow/changelog_support.py`
+- `tests/unit/tools/release_workflow/changelog_transition_support.py`
+- `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py`
+- `tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_transition/__init__.py`
+- `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py`
+- `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`
+- `tools/release_workflow/changelog/__init__.py`
+- `tools/release_workflow/changelog/planning.py`
+- `tools/release_workflow/changelog/preview_record.py`
+- `tools/release_workflow/changelog/render.py`
+- `tools/release_workflow/changelog/transition.py`
+
+### Commit plan assessment for step 11 changelog-management (exchange 1) (round 1)
+
+The independent checker returned exit 0, state `valid`, ready `true`, 17 paths, seven groups and zero diagnostics. The post-metadata check also passed. Group order and membership:
+
+1. `perf(tests): check fixture declarations directly` — `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`
+2. `feat(release): rebind a changelog renderer` — `tools/release_workflow/changelog/render.py`, `tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py`
+3. `feat(release): plan the released heading at release` — `tools/release_workflow/changelog/planning.py`, `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py`
+4. `feat(release): store the changelog preview record` — `tools/release_workflow/changelog/preview_record.py`, `tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py`
+5. `feat(release): confirm and write a changelog plan` — `tools/release_workflow/changelog/transition.py`, `tools/release_workflow/changelog/__init__.py`
+6. `test(release): cover the changelog transition` — `tests/unit/tools/release_workflow/changelog_support.py`, `tests/unit/tools/release_workflow/changelog_transition_support.py`, `tests/unit/tools/release_workflow/test_changelog_transition/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py`
+7. `docs(changelog-management): record step 11 validation` — `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+The separate performance group directly exercises all six invalid fixture declarations. Remaining real sessions cover collection wiring and refusal before setup. Its scope and measured motivation are disclosed. The Step 10 decision was for that earlier round.
+
+### Findings and boundaries for step 11 changelog-management (exchange 1) (round 1)
+
+Unresolved findings:
+
+1. Preserve preview ownership across overlapping invocations. `_remember` timestamps the old first-pass plan only after acquiring the lock and ignores the record returned by `write_record`. Interleave A reading P, B recording Q from edited inputs, and A resuming. Keep Q eligible for immediate acceptance and return a truthful result for A, including when a later-dated record is already present.
+2. Preserve the completion result if removal of the accepted preview record fails. `_write` already has an applied result when `remove_record` can raise. Return status 1 with the written plan, the path of the remaining record and any earlier managed diagnostics. Inject a removal failure for the preview file and verify the project bytes stay written.
+3. Keep the remembered preview on a failed write that needed no confirmation. `_unconfirmed` deletes it before folder preparation and `apply_writes`. Defer invalidation until an unchanged or applied outcome is known. Exercise a failed, restored transition with a pre-existing record and verify its original bytes survive.
+4. Carry notices from `check_leftover` through the brief lock. `_held` discards them after actually deleting completed standalone evidence. Cover a non-interactive preview, a declined prompt and an early check failure with completed residue. Preserve the original outcome and report the removed path once.
+5. Give the correct next action when an interactive locked replan first discovers a confirmation requirement. `_unconfirmed` returns the instruction to use `--accept` even though it only stores the preview in the non-interactive branch. Exercise the interactive case with no record and direct the caller to rerun for confirmation.
+6. Bind the lifecycle plan and evidence to the same release target. `plan_release_changelog` currently routes a historical eligible version into ordinary changelog revision, bypassing the release-target refusal. `apply_release_changelog` also labels evidence from a separately supplied version. Refuse mismatched targets before rendering or writing, and test that a plan for one version cannot produce evidence labelled with another.
+
+Boundary-crossing work:
+
+- The writer's audit-test performance adjustment is outside the plan's file list and addresses the reported whole-suite speed gate. It is isolated in its own group. All reviewer edits concern the reviewed validation entry.
+
+### Writer instructions for step 11 changelog-management (exchange 1) (round 1)
+
+Address the six missing-work bullets in the Step 11 validation entry with focused regression tests. Update the implementation evidence and commit grouping, run the bound writer validation and submit the revised step for review.
+
+### Decision rationale for step 11 changelog-management (exchange 1) (round 1)
+
+Changes requested. Exact identity passes. Implementation completeness fails. Writer validation is green, with behavioral test gaps identified by static review. Staging attribution passes. Six findings remain open. The commit-plan check passes.
+
+### Final reviewer decision for step 11 changelog-management (exchange 1) (round 1)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-11-round-1 -->
+
+## Round 2 by requestor - Step 11
+
+- Recorded: 2026-12-10T18:01:35+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 11
+- Outcome: request
+
+### Review identity for step 11 changelog-management (round 2)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 11
+Review round: 2
+
+### Code review evidence for step 11 changelog-management (round 2)
+
+request_index_tree: 5ebd7b92263edde7dbacb2872fc73848cda144a4
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: perf(tests): check fixture declarations directly
+group 1 path: tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py
+group 2: feat(release): rebind a changelog renderer
+group 2 path: tools/release_workflow/changelog/render.py
+group 2 path: tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py
+group 3: feat(release): plan the released heading at release
+group 3 path: tools/release_workflow/changelog/planning.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_pbt.py
+group 4: feat(release): store the changelog preview record
+group 4 path: tools/release_workflow/changelog/preview_record.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py
+group 5: feat(release): confirm and write a changelog plan
+group 5 path: tools/release_workflow/changelog/transition.py
+group 5 path: tools/release_workflow/changelog/__init__.py
+group 6: test(release): cover the changelog transition
+group 6 path: tests/unit/tools/release_workflow/changelog_support.py
+group 6 path: tests/unit/tools/release_workflow/changelog_transition_support.py
+group 6 path: tests/unit/tools/release_workflow/test_changelog_transition/__init__.py
+group 6 path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py
+group 6 path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py
+group 6 path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py
+group 7: docs(changelog-management): record step 11 validation
+group 7 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_support.py
+staged path: tests/unit/tools/release_workflow/changelog_transition_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_transition/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py
+staged path: tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/planning.py
+staged path: tools/release_workflow/changelog/preview_record.py
+staged path: tools/release_workflow/changelog/render.py
+staged path: tools/release_workflow/changelog/transition.py
+```
+
+### Validation scope for step 11 changelog-management (round 2)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 11 changelog-management (round 2)
+
+Step 11 is fully implemented after the six round 1 repairs: every deliverable
+the plan lists for it is in the staged work, each repair has a focused
+regression test, and the validation plan's Step 11 section records it with its
+evidence and the seven differences from the plan's sketch.
+
+- Tests: `ghog day --full=speed --whole-suite`, the speed level of the
+  command `pw scope day` resolves for this effort, run again on the
+  repaired staged tree, reports 9682 tests passing, coverage 100 over
+  `tools`, no duration outlier and no exclusion (`exit=0`, `proof=speed`),
+  check and the 87 affected tests green. Before it, `ghog single` on
+  `test_changelog_transition`, `test_changelog_preview_record`,
+  `test_managed_transition` and `test_operation_lock` (the plan's
+  readiness run) plus `test_changelog_planning` and
+  `test_changelog_render` passed 248 tests (exit 0). Every Step 11 test
+  measures 0.078 s of CPU or less; no exclusion was added. In round 1 the
+  same walk reported 9672 tests, coverage 100, no outlier and no exclusion.
+- Round 1 repairs (details in the writer response): a preview remembered
+  with the time its read began never displaces a newer record of another
+  run, and then returns no preview; a failed record removal after an
+  applied write keeps the written plan with status 1; a failed write keeps
+  the record; residue removed under a brief lock is named once; an
+  interactive replan newly needing confirmation says to run again without
+  `--accept`; a release plans only the `version.txt` version, refused
+  before any render otherwise, and its evidence carries `plan.target`.
+- Test budget: an earlier speed walk on a loaded machine (1 h 34 min against
+  4.5 min for the green one) failed only on two unused-fixture declaration cases of
+  `test_audit_declarations_tdd.py`, outside this step, at 0.44 and 0.55 s of
+  CPU against the 0.25 s band top; alone they cost 0.03 s or less. As Step 10
+  did for the mark checks of the same file (a user decision then), the six
+  cases now call the declaration check directly on a decorated stand-in
+  fixture, at 0.016 s or less; real sessions in that file still prove that
+  an invalid declaration stops every test.
+- Plan-named tests: the store keeps a later record, replaces an earlier or
+  damaged one and removes only for its digest; the flow tests check with the
+  lock record present on every record change. An ordinary refresh
+  provisions once and renders once; the write order follows the design's
+  classes; a failure after the first write restores the set with the rules
+  file `init` created; a cleanup failure after the boundary keeps the
+  writes; an empty plan under another lock is status 1. The acceptance flow
+  covers every case the plan names, including
+  `test_renamed_group_between_passes_stops` and
+  `test_comment_edit_between_passes_keeps_confirmation`, and redirected stdin
+  through `invocation.create_context(stdin_console=False)`, whose policy
+  never calls `confirm`. The lifecycle tests cover the released heading and
+  write set, the pending repartition, apply under a held lock with a lock
+  factory that fails on any acquisition, the kept evidence and restore
+  handle, three refusals before any write, and the read-only entry points;
+  every round 1 repair adds its regression test (writer response).
+- Repair found by the tests: a first record where `docs/` does not exist
+  failed and was restored, because the shared transition creates no folder;
+  missing folders of created files are now created before the transition,
+  with a regression test.
+- Completion grep: `rg -n 'print\(|sys\.stdout' tools/release_workflow/changelog`
+  finds nothing.
+- Static checks: ruff, pyright strict and radon (grade B or better, the
+  release check moved out of `_revision` to keep it at B) are clean
+  on the changed modules and tests; markdownlint and cSpell report nothing
+  on the changed validation plan.
+- Coverage: pytest-cov on the four test folders measures 100% of the lines
+  and branches
+  of `transition.py`, `preview_record.py`, `planning.py` and `render.py`,
+  with no pragma.
+- Architecture: the transition composes the domain modules with injected
+  ports (git-cliff starter, `confirm`, `TransitionPorts`) and prints
+  nothing; only the standalone flow takes and releases the lock; item 5's
+  apply only verifies the lock it is given. Planning and inputs still import
+  no lock or write module.
+- Performance: both passes share one render cache, so unchanged inputs
+  render once; the second read is the design's fresh read; the only new
+  sort ranks the write set, bounded by the number of files.
+- Feature integrity: planning and rendering behave as before without the new
+  arguments; nothing calls the transition before Step 13.
+- Line counts: `transition.py` 495 (advisory 400, over it by the round 1
+  repairs), `preview_record.py` 156,
+  `planning.py` 581 (over the 550 advisory, under the 650 ceiling); the new
+  test files 100, 305, 432 and 193 lines, each under its estimate.
+
+### Implementation report for step 11 changelog-management (round 2)
+
+Step 11 confirms, locks, plans again and writes Step 10's generated plan
+through the shared recoverable transition, keeps the preview record under the
+operation lock, and gives item 5's release lifecycle its four entry points.
+Nothing prints: `run_changelog` returns a result that Step 13's command will
+render. No command reaches the transition yet.
+
+- `tools/release_workflow/changelog/transition.py` (new):
+  - `ChangelogContext` is a protocol: planning's `project`, `configuration`
+    and `git`, plus `artifacts` and `non_interactive`; `InvocationContext`
+    fits it. `ChangelogPorts(starter, confirm, transition)` holds the
+    git-cliff starter, the prompt that shows a preview and answers yes or
+    no, and the shared `TransitionPorts`.
+    `ChangelogResult(status, written, preview, notices, diagnostics)` is
+    what a run ends with.
+  - `run_changelog(context, request, ports)`: the first pass provisions
+    git-cliff once (the preflight), reads the inputs, validates the project
+    `cliff.toml` or the default for the preflight's pin, copies it privately
+    and plans with no lock. A status 2 failure of that pass holds the lock
+    briefly when the artifact home exists, so leftover evidence of either
+    domain (status 2) or another operation's lock (status 1) replaces it;
+    completed residue removed meanwhile is added to the failure as notes.
+  - A plan that needs confirmation where no prompt is possible (the
+    context's `non_interactive`, or a request that is not interactive)
+    prepares the home, holds the lock, checks the evidence, writes the
+    record of its digest with the time its read began (`_Planned.read_at`,
+    taken from the transition clock before the read) and returns status 1
+    with the preview. When `write_record` keeps a record of another plan
+    read later, the run returns status 1 with no preview, saying another run
+    remembered a newer one. An interactive run reconciles the same way,
+    releases the lock, then calls `confirm` with the preview text; a no is
+    status 1 with nothing written. Residue removed under these brief locks
+    is named once in the result's notices.
+  - Every run that goes on prepares the home and takes the lock, an empty
+    plan included, so contention is status 1 and never `unchanged`. It
+    removes completed standalone residue with a notice; other evidence
+    stops it with status 2. Under the lock, `--accept` reads the record
+    (none: status 1, saying to preview first); the second pass reads
+    `.release.ini` again, validates and copies `cliff.toml` again, rebinds
+    the renderer to that copy and reuses every render whose range,
+    configuration bytes and pin are unchanged. A confirmed plan (a yes, or
+    the remembered digest for `--accept`) is written only when the second
+    plan has that digest; otherwise status 1 with the new preview, which an
+    `--accept` run remembers. A plan that needed no confirmation is written,
+    then forgets any record once applied or unchanged (a failed write keeps
+    it), unless it now needs one: status 1 with its preview, remembered when
+    no prompt is possible, else saying to run again to confirm it, with no
+    `--accept` advice. `--accept` on a run with nothing to confirm adds a
+    notice.
+  - `ordered_writes(root, plan)` ranks created archives, replaced archives,
+    the root, the rules file, the provenance record and deleted archives,
+    each class in the plan's byte order, and maps planning's `WriteAction`
+    to the shared `FileAction` by value. Missing folders of created files,
+    such as `docs/` for a first record, are created through
+    `managed_files.prepare_directory` before `apply_writes`, which runs
+    under the owner `standalone` with the changelog domain's messages and the
+    evidence labelled with `plan.target`; after the completion boundary
+    `_forget` removes the record of the applied digest, and a removal failure
+    keeps the written plan and managed diagnostics with status 1, naming the
+    record that remains.
+  - A lock release failure after an unchanged plan raises a
+    `TransitionError` with status 1; after a write it is status 1 with the
+    files kept; after a remembered preview, status 1 with the record kept.
+  - Item 5:
+    `plan_release_changelog(context, *, version, release_date, ports)`
+    plans with the captured date, refuses any version but the one
+    `version.txt` prepares with status 2 before any render, and fails with
+    status 2 and the preview on a pending repartition;
+    `apply_release_changelog(context, plan, *, lifecycle, ports)` takes no
+    version: it labels the evidence with `plan.target`. It
+    refuses a standalone or empty transaction (status 2) and a lock not held
+    for this project (status 1), never acquires or releases the lock, checks
+    evidence under the transaction, writes in the same order and returns
+    the `ManagedResult` with its restore handle, the evidence kept
+    `complete`; `validate_curated_release(context, version)` and
+    `release_rules(context)` only read.
+- `tools/release_workflow/changelog/preview_record.py`: `read_record`,
+  `write_record(..., replace)` and `remove_record(..., digest, remove)` in
+  the prepared artifact home. A write reads the record again and keeps one
+  created later, replacing an earlier or undecodable one; a removal reads it
+  again and removes only a record holding the digest, or any record for
+  `None`. The path is authorized by `managed_files.authorize_write`; the
+  callers hold the lock and pass the transition's ports.
+- `tools/release_workflow/changelog/planning.py`:
+  `ChangelogRequest.release_date` (default `None`); when it is set,
+  `_check_release_target` refuses any version but the one `version.txt`
+  prepares (status 2, before any render) and no revision is planned; the
+  target section gets `released_heading(version, date, title)` and its
+  record baseline, and the assembly is checked at release.
+  `ChangelogPlan.target` holds the classified core version. The file is 581
+  lines, over the 550 advisory and under the 650 ceiling.
+  `test_changelog_planning_pbt.py` builds its plans with a target.
+- `tools/release_workflow/changelog/render.py`:
+  `Renderer.rebound(path, config)` returns a renderer over the new copy and
+  bytes, sharing the
+  starter, cache and pin; an unused preflight moves to it, so only the
+  latest renderer closes it.
+- `tools/release_workflow/changelog/__init__.py`: the docstring names the
+  transition and the record store; CRLF line endings kept.
+- Tests: `changelog_support.transition_context` places a project in the
+  sandbox's repository `A`, whose artifact home Git can prepare;
+  `changelog_transition_support.py` holds the projects (`linked_project` is
+  the cheapest repartition, a root link to an archive no longer declared),
+  ports over the managed-write recorder, the `Prompt` fake, a lock whose
+  release fails, the record reader and `remembered`, which writes a record
+  of another plan at a given time. `test_changelog_transition/` holds
+  the transition, acceptance flow and lifecycle tests, with the round 1
+  regression tests named in the writer response;
+  `test_changelog_preview_record_store_tdd.py` the store; one test each in
+  the render and planning folders covers `rebound` and the release date.
+- `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`
+  (outside this step's file list): the six unused-fixture declaration cases
+  build each declaration on a decorated stand-in fixture and call
+  `AuditSession._declarations` with a fixture index, instead of starting an
+  embedded pytest session each; a loaded speed walk had measured two of
+  them over the CPU band.
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 11
+  reads Yes again with seven differences from the plan's sketch:
+  `release_date`, the plan's `target`, `Renderer.rebound`, the store's
+  ports, the entry points' extra parameters, the named port and result
+  shapes, and the folder creation; a "Code review round 1 repairs" bullet
+  replaces the missing-work list; a test budget note; its opening summary
+  lists Steps 1 to 11 as implemented.
+
+Writer notes: `.reviews/a.changelog-management.step11.journal.md` and
+`.reviews/a.changelog-management.step11.handoff.md`.
+
+### Change summary for step 11 changelog-management (round 2)
+
+Staged paths (18), grouped in the root `a.commit` from least to most
+dependent; round 2 adds
+`tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_pbt.py`
+to group 3, because `ChangelogPlan` gains a required `target`:
+
+1. `perf(tests): check fixture declarations directly`:
+   `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`
+2. `feat(release): rebind a changelog renderer`:
+   `tools/release_workflow/changelog/render.py`,
+   `tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py`
+3. `feat(release): plan the released heading at release`:
+   `tools/release_workflow/changelog/planning.py`,
+   `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_pbt.py`
+4. `feat(release): store the changelog preview record`:
+   `tools/release_workflow/changelog/preview_record.py`,
+   `tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py`
+5. `feat(release): confirm and write a changelog plan`:
+   `tools/release_workflow/changelog/transition.py`,
+   `tools/release_workflow/changelog/__init__.py`
+6. `test(release): cover the changelog transition`:
+   `tests/unit/tools/release_workflow/changelog_support.py`,
+   `tests/unit/tools/release_workflow/changelog_transition_support.py`,
+   `tests/unit/tools/release_workflow/test_changelog_transition/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py`
+7. `docs(changelog-management): record step 11 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 1 changes one existing test file and imports nothing new; groups 2 to 4
+change one existing module each with its tests and import only existing
+modules; group 5 imports groups 2 to 4 and the shared transition, lock and
+artifact modules; group 6 imports group 5 and existing test support. Every
+commit imports cleanly, and each commit's tests pass at that commit: the
+property test that builds a `ChangelogPlan` moves with the field. The bodies
+of groups 3, 5, 6 and 7 now describe the round 1 repairs. Every staged path
+is LF in the index except the package `__init__.py`, which was CRLF before
+this step and stays so. `commit-plan-check.bat --format json` reports the plan
+valid and ready (exit 0, no diagnostics). The review transcript stays out of
+the plan.
+
+### Writer response for step 11 changelog-management (round 2)
+
+Writer response:
+
+Round 1 asked for six repairs. I accept all six; there is no disagreement.
+Each repair has a focused regression test, and the validation plan's Step 11
+entry reads Yes again, with a "Code review round 1 repairs" bullet in place of
+the missing-work list. Your other edits to that entry (the store description
+and the summary of Steps 8 to 11) are kept.
+
+1. Preview ownership across overlapping runs. `_Passes.plan` now reads the
+   transition clock before it reads the inputs and returns a `_Planned`
+   (plan and `read_at`). `_previewed` writes the record with that time and
+   checks the record `write_record` returns: when it holds another digest,
+   the run returns status 1 with no preview and says that another run
+   remembered a newer preview (`_SUPERSEDED`). All three places that remember
+   a preview use it: the non-interactive first pass, `--accept` with a
+   changed plan, and the locked replan. Tests:
+   `test_a_newer_preview_remembered_meanwhile_keeps_its_place` runs B (edited
+   notes, preview remembered) inside A's first render through the fake
+   starter, on one clock that ticks across both runs; B's record stays, A
+   returns no preview, and an immediate `--accept` writes B's files.
+   `test_a_later_dated_record_of_another_plan_is_kept` starts with a record
+   dated a day later: it is kept byte for byte and the run returns no
+   preview.
+2. A record removal failing after an applied write. `_forget` wraps
+   `remove_record`. On `OSError` or `ValueError` it keeps the result's status
+   (at least 1), the written plan and the managed diagnostics, and adds "the
+   changelog is written, but its preview record PATH remains: removing it
+   failed: ...". `test_a_failed_record_removal_after_the_write_keeps_the_written_plan`
+   fails the record's removal through the recorder's evidence hook. It finds
+   status 1, the root holding the plan's new bytes, the record named and
+   still present.
+3. The record kept on a failed write. `_unconfirmed` no longer removes the
+   record before the write. `_write` calls `_forget` only when the managed
+   outcome is applied, and an unchanged plan calls it directly. The
+   restoration test now starts with a remembered record (the new support
+   helper `remembered`) and finds its bytes unchanged after the restored
+   failure.
+4. Residue notices through the brief lock. `_held` yields `check_leftover`'s
+   notices and `_reconcile` returns them. The non-interactive preview and the
+   declined prompt add them to the result's notices; a yes passes them to the
+   locked result; a first-pass status 2 failure carries them as exception
+   notes (`add_note`, the codebase's existing pattern for extra lines on an
+   error). `test_residue_removed_by_the_brief_lock_is_named_once` covers the
+   preview, the declined prompt and the check failure with completed residue:
+   each keeps its outcome, names the removed directory exactly once, and the
+   directory is gone. The locked pass finds no residue left, so nothing is
+   reported twice.
+5. The interactive replan's advice. When the locked replan of an interactive
+   run newly needs confirmation, the run returns `_RECONFIRM`: "nothing is
+   written or remembered; run changelog again to confirm it", with no
+   mention of `--accept`, and still shows the preview.
+   `test_an_interactive_replan_newly_needing_confirmation_asks_for_a_new_run`
+   changes the archive ranges during the first render of an interactive run;
+   `confirm` is never called and no record exists.
+6. One release target. Planning's `_revision` delegates to a new
+   `_check_release_target` when a release date is set. It refuses any version
+   other than the one `version.txt` prepares, with status 2, before any
+   render, and never plans a revision at release. `ChangelogPlan` gains
+   `target`, the classified core version. Both flows label their evidence
+   with `str(plan.target)`, and `apply_release_changelog` no longer takes a
+   `version`, which matches the plan's sketch. Tests:
+   `test_release_planning_refuses_another_version_before_rendering` (0.0.24,
+   a release HEAD reaches, and 0.0.30, unknown) finds status 2 and no
+   git-cliff request; the apply test asserts the manifest's target equals
+   the plan's target, 0.0.25.
+
+While I measured coverage I added
+`test_a_failed_first_render_is_status_1_without_the_lock`. It covers the
+first-pass branch whose failure is not status 2: status 1 as it is, with no
+brief lock and no artifact home created.
+
+### Reviewer focus for step 11 changelog-management (round 2)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-11-round-2 -->
+
+## Round 2 by reviewer - Step 11
+
+- Recorded: 2026-12-10T18:06:05+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 11
+- Outcome: answer
+
+### Assessed index identity for step 11 changelog-management (exchange 1) (round 2)
+
+Baseline index tree: 5ebd7b92263edde7dbacb2872fc73848cda144a4
+
+Assessed index tree: 06dce0bde6ca0d5ea2fce765a507522b6494a6f6
+
+### Implementation check for step 11 changelog-management (exchange 1) (round 2)
+
+Result:
+
+No. Step 11 has NOT been fully implemented.
+
+Four earlier findings close. The applied outcome survives preview-file cleanup failure, restoration retains the previous preview, an interactive replan gives usable advice, and release planning and evidence share one target. The two remaining cases concern preview ordering and cleanup notices.
+
+Validation plan effects:
+
+Updated only the Step 11 verdict and missing-work entries. The evidence launcher attributed both hunks against the writer's recorded validation blob before staging.
+
+### Pre-repair mandatory checks and coverage for step 11 changelog-management (exchange 1) (round 2)
+
+Writer evidence reports 9,682 tests passing, 87 affected tests green, 100% measured coverage over tools, and 248 tests passing in six focused folders. The reviewer statically traced the changed paths and regression tests without running tests or measuring coverage. The overlapping-flow regression forces distinct clock ticks. The brief-lock residue regression covers decline, preview and first-pass failure. Neither exercises the remaining cases.
+
+### Resolved validation set and sources for step 11 changelog-management (exchange 1) (round 2)
+
+The request and independently recomputed step 11 resolver both give `ghog day --full=speed --whole-suite`, source `project`. The core-owned scope selects the whole suite, fingerprint `686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6`.
+
+### Resolver drift and direction for step 11 changelog-management (exchange 1) (round 2)
+
+No resolver drift in either direction.
+
+### Repository state around validation for step 11 changelog-management (exchange 1) (round 2)
+
+Baseline `5ebd7b92263edde7dbacb2872fc73848cda144a4` matches the request. Assessed tree `06dce0bde6ca0d5ea2fce765a507522b6494a6f6`. Only the reviewed validation plan and its index update differ within the captured set. The umbrella digest matched. The staged whitespace check passed.
+
+### Repair inventory for step 11 changelog-management (exchange 1) (round 2)
+
+Repairs made:
+
+- Reviewer edits are confined to validation metadata. No substantive repair or literal human guidance.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+- `tests/unit/tools/release_workflow/changelog_support.py`
+- `tests/unit/tools/release_workflow/changelog_transition_support.py`
+- `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_pbt.py`
+- `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py`
+- `tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_transition/__init__.py`
+- `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py`
+- `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`
+- `tools/release_workflow/changelog/__init__.py`
+- `tools/release_workflow/changelog/planning.py`
+- `tools/release_workflow/changelog/preview_record.py`
+- `tools/release_workflow/changelog/render.py`
+- `tools/release_workflow/changelog/transition.py`
+
+### Commit plan assessment for step 11 changelog-management (exchange 1) (round 2)
+
+Independent checker exit 0, state `valid`, ready `true`, 18 paths in seven groups and zero diagnostics. The check after staging the validation entries also passed. Group order and membership:
+
+1. `perf(tests): check fixture declarations directly` — `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`
+2. `feat(release): rebind a changelog renderer` — `tools/release_workflow/changelog/render.py`, `tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py`
+3. `feat(release): plan the released heading at release` — `tools/release_workflow/changelog/planning.py`, `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_pbt.py`
+4. `feat(release): store the changelog preview record` — `tools/release_workflow/changelog/preview_record.py`, `tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py`
+5. `feat(release): confirm and write a changelog plan` — `tools/release_workflow/changelog/transition.py`, `tools/release_workflow/changelog/__init__.py`
+6. `test(release): cover the changelog transition` — `tests/unit/tools/release_workflow/changelog_support.py`, `tests/unit/tools/release_workflow/changelog_transition_support.py`, `tests/unit/tools/release_workflow/test_changelog_transition/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py`
+7. `docs(changelog-management): record step 11 validation` — `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+### Findings and boundaries for step 11 changelog-management (exchange 1) (round 2)
+
+Unresolved findings:
+
+1. Prevent two differing previews with equal read timestamps from overwriting the newer preview. A can read P, B can record Q after an edit, and A can resume with the same clock reading as B. The strict `current.created > record.created` check lets A replace Q with P, so immediate acceptance of Q fails. Cover this interleaving with a fixed clock, capture Q inside B before A resumes, and also preserve legitimate sequential previews. Resolve ambiguous ordering under the lock using current state, without requiring the wall clock to advance.
+2. Keep the cleanup notice when an interactive yes is followed by a failed locked replan. `_decide` removes residue before the prompt but adds the notice only after `_locked` returns normally. If the header disappears during the prompt, the second plan raises and the notice is lost. Preserve the error status and attach the removed path once. Test that case through `run_changelog`, and preserve notices when `_locked` itself removes residue before a failing replan.
+
+Boundary-crossing work:
+
+- The isolated process-audit speed adjustment is unchanged from round 1. The updated planning property-test constructor follows the additional plan target. No reviewer implementation edits.
+
+### Writer instructions for step 11 changelog-management (exchange 1) (round 2)
+
+Address the two remaining cases in the Step 11 missing-work list, add focused regression coverage, refresh the writer validation and resubmit.
+
+### Decision rationale for step 11 changelog-management (exchange 1) (round 2)
+
+Changes requested. Exact identity passes. Completeness fails in two cases. The writer validation is green with behavioral gaps in the current tests. Staging attribution passes. Two carried findings remain partially open. The commit-plan check passes.
+
+### Final reviewer decision for step 11 changelog-management (exchange 1) (round 2)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-11-round-2 -->
+
+## Round 3 by requestor - Step 11
+
+- Recorded: 2026-12-10T18:23:31+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 11
+- Outcome: request
+
+### Review identity for step 11 changelog-management (round 3)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 11
+Review round: 3
+
+### Code review evidence for step 11 changelog-management (round 3)
+
+request_index_tree: 824cb2981c9172688577e08ea07aa60df1a3707c
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: perf(tests): check fixture declarations directly
+group 1 path: tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py
+group 2: feat(release): rebind a changelog renderer
+group 2 path: tools/release_workflow/changelog/render.py
+group 2 path: tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py
+group 3: feat(release): plan the released heading at release
+group 3 path: tools/release_workflow/changelog/planning.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_pbt.py
+group 4: feat(release): store the changelog preview record
+group 4 path: tools/release_workflow/changelog/preview_record.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py
+group 5: feat(release): confirm and write a changelog plan
+group 5 path: tools/release_workflow/changelog/transition.py
+group 5 path: tools/release_workflow/changelog/__init__.py
+group 6: test(release): cover the changelog transition
+group 6 path: tests/unit/tools/release_workflow/changelog_support.py
+group 6 path: tests/unit/tools/release_workflow/changelog_transition_support.py
+group 6 path: tests/unit/tools/release_workflow/test_changelog_transition/__init__.py
+group 6 path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py
+group 6 path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py
+group 6 path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py
+group 7: docs(changelog-management): record step 11 validation
+group 7 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_support.py
+staged path: tests/unit/tools/release_workflow/changelog_transition_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_transition/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py
+staged path: tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/planning.py
+staged path: tools/release_workflow/changelog/preview_record.py
+staged path: tools/release_workflow/changelog/render.py
+staged path: tools/release_workflow/changelog/transition.py
+```
+
+### Validation scope for step 11 changelog-management (round 3)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 11 changelog-management (round 3)
+
+Step 11 is fully implemented after the six round 1 repairs and the two round 2
+repairs: every deliverable the plan lists for it is in the staged work, each
+repair has a focused regression test, and the validation plan's Step 11 section
+records it with its evidence and the seven differences from the plan's sketch.
+
+- Tests: `ghog day --full=speed --whole-suite`, the speed level of the
+  command `pw scope day` resolves for this effort, run again on the
+  round 2 repaired staged tree, reports 9686 tests passing, coverage 100
+  over `tools`, no duration outlier and no exclusion (`exit=0`,
+  `proof=speed`), check and the 74 affected tests green. Before it,
+  `ghog single` on
+  `test_changelog_transition`, `test_changelog_preview_record`,
+  `test_managed_transition` and `test_operation_lock` (the plan's
+  readiness run) plus `test_changelog_planning` and
+  `test_changelog_render` passed 252 tests (exit 0), none in the CPU band.
+  Every Step 11 test measures 0.094 s of CPU or less; no exclusion was
+  added. In round 2 the same walk reported 9682 tests, coverage 100, no
+  outlier and no exclusion.
+- Round 2 repairs (details in the writer response): on an equal clock
+  reading, a record that is no longer the one a run saw as its read began is
+  kept, while sequential previews still replace each other; residue removed
+  before a locked replan that fails, after a yes or by the locked pass, is
+  named once in the failure's notes.
+- Round 1 repairs: a preview remembered
+  with the time its read began never displaces a newer record of another
+  run, and then returns no preview; a failed record removal after an
+  applied write keeps the written plan with status 1; a failed write keeps
+  the record; residue removed under a brief lock is named once; an
+  interactive replan newly needing confirmation says to run again without
+  `--accept`; a release plans only the `version.txt` version, refused
+  before any render otherwise, and its evidence carries `plan.target`.
+- Test budget: an earlier speed walk on a loaded machine (1 h 34 min against
+  4.5 min for the green one) failed only on two unused-fixture declaration cases of
+  `test_audit_declarations_tdd.py`, outside this step, at 0.44 and 0.55 s of
+  CPU against the 0.25 s band top; alone they cost 0.03 s or less. As Step 10
+  did for the mark checks of the same file (a user decision then), the six
+  cases now call the declaration check directly on a decorated stand-in
+  fixture, at 0.016 s or less; real sessions in that file still prove that
+  an invalid declaration stops every test.
+- Plan-named tests: the store keeps a later record, replaces an earlier or
+  damaged one and removes only for its digest; the flow tests check with the
+  lock record present on every record change. An ordinary refresh
+  provisions once and renders once; the write order follows the design's
+  classes; a failure after the first write restores the set with the rules
+  file `init` created; a cleanup failure after the boundary keeps the
+  writes; an empty plan under another lock is status 1. The acceptance flow
+  covers every case the plan names, including
+  `test_renamed_group_between_passes_stops` and
+  `test_comment_edit_between_passes_keeps_confirmation`, and redirected stdin
+  through `invocation.create_context(stdin_console=False)`, whose policy
+  never calls `confirm`. The lifecycle tests cover the released heading and
+  write set, the pending repartition, apply under a held lock with a lock
+  factory that fails on any acquisition, the kept evidence and restore
+  handle, three refusals before any write, and the read-only entry points;
+  every round 1 repair adds its regression test (writer response).
+- Repair found by the tests: a first record where `docs/` does not exist
+  failed and was restored, because the shared transition creates no folder;
+  missing folders of created files are now created before the transition,
+  with a regression test.
+- Completion grep: `rg -n 'print\(|sys\.stdout' tools/release_workflow/changelog`
+  finds nothing.
+- Static checks: ruff, pyright strict and radon (grade B or better, the
+  release check moved out of `_revision` to keep it at B) are clean
+  on the changed modules and tests; markdownlint and cSpell report nothing
+  on the changed validation plan.
+- Coverage: pytest-cov on the four test folders measures 100% of the lines
+  and branches (after the round 2 repairs as well)
+  of `transition.py`, `preview_record.py`, `planning.py` and `render.py`,
+  with no pragma.
+- Architecture: the transition composes the domain modules with injected
+  ports (git-cliff starter, `confirm`, `TransitionPorts`) and prints
+  nothing; only the standalone flow takes and releases the lock; item 5's
+  apply only verifies the lock it is given. Planning and inputs still import
+  no lock or write module.
+- Performance: both passes share one render cache, so unchanged inputs
+  render once; the second read is the design's fresh read; the only new
+  sort ranks the write set, bounded by the number of files.
+- Feature integrity: planning and rendering behave as before without the new
+  arguments; nothing calls the transition before Step 13.
+- Line counts: `transition.py` 515 (advisory 400, over it by the round 1
+  and round 2 repairs), `preview_record.py` 179 (about 110),
+  `planning.py` 581 (over the 550 advisory, under the 650 ceiling); the new
+  test files 115, 330, 443 and 193 lines (estimates 110, 320, 470 and 240).
+
+### Implementation report for step 11 changelog-management (round 3)
+
+Step 11 confirms, locks, plans again and writes Step 10's generated plan
+through the shared recoverable transition, keeps the preview record under the
+operation lock, and gives item 5's release lifecycle its four entry points.
+Nothing prints: `run_changelog` returns a result that Step 13's command will
+render. No command reaches the transition yet.
+
+- `tools/release_workflow/changelog/transition.py` (new):
+  - `ChangelogContext` is a protocol: planning's `project`, `configuration`
+    and `git`, plus `artifacts` and `non_interactive`; `InvocationContext`
+    fits it. `ChangelogPorts(starter, confirm, transition)` holds the
+    git-cliff starter, the prompt that shows a preview and answers yes or
+    no, and the shared `TransitionPorts`.
+    `ChangelogResult(status, written, preview, notices, diagnostics)` is
+    what a run ends with.
+  - `run_changelog(context, request, ports)`: the first pass provisions
+    git-cliff once (the preflight), reads the inputs, validates the project
+    `cliff.toml` or the default for the preflight's pin, copies it privately
+    and plans with no lock. A status 2 failure of that pass holds the lock
+    briefly when the artifact home exists, so leftover evidence of either
+    domain (status 2) or another operation's lock (status 1) replaces it;
+    completed residue removed meanwhile is added to the failure as notes.
+  - A plan that needs confirmation where no prompt is possible (the
+    context's `non_interactive`, or a request that is not interactive)
+    prepares the home, holds the lock, checks the evidence, writes the
+    record of its digest with the time its read began (`_Planned.read_at`,
+    taken from the transition clock before the read, with the record bytes
+    seen then, `_Planned.seen`) and returns status 1 with the preview. When
+    `write_record` keeps a record of another plan, read later or written
+    since this run's read began on an equal clock reading, the run returns
+    status 1 with no preview, saying another run remembered a newer one. An
+    interactive run reconciles the same way, releases the lock, then calls
+    `confirm` with the preview text; a no is status 1 with nothing written.
+    Residue removed under these brief locks is named once in the result's
+    notices; `_noting` adds it to the notes of any later failure, a locked
+    replan failing after a yes included, and the locked pass does the same
+    for residue it removes itself.
+  - Every run that goes on prepares the home and takes the lock, an empty
+    plan included, so contention is status 1 and never `unchanged`. It
+    removes completed standalone residue with a notice; other evidence
+    stops it with status 2. Under the lock, `--accept` reads the record
+    (none: status 1, saying to preview first); the second pass reads
+    `.release.ini` again, validates and copies `cliff.toml` again, rebinds
+    the renderer to that copy and reuses every render whose range,
+    configuration bytes and pin are unchanged. A confirmed plan (a yes, or
+    the remembered digest for `--accept`) is written only when the second
+    plan has that digest; otherwise status 1 with the new preview, which an
+    `--accept` run remembers. A plan that needed no confirmation is written,
+    then forgets any record once applied or unchanged (a failed write keeps
+    it), unless it now needs one: status 1 with its preview, remembered when
+    no prompt is possible, else saying to run again to confirm it, with no
+    `--accept` advice. `--accept` on a run with nothing to confirm adds a
+    notice.
+  - `ordered_writes(root, plan)` ranks created archives, replaced archives,
+    the root, the rules file, the provenance record and deleted archives,
+    each class in the plan's byte order, and maps planning's `WriteAction`
+    to the shared `FileAction` by value. Missing folders of created files,
+    such as `docs/` for a first record, are created through
+    `managed_files.prepare_directory` before `apply_writes`, which runs
+    under the owner `standalone` with the changelog domain's messages and the
+    evidence labelled with `plan.target`; after the completion boundary
+    `_forget` removes the record of the applied digest, and a removal failure
+    keeps the written plan and managed diagnostics with status 1, naming the
+    record that remains.
+  - A lock release failure after an unchanged plan raises a
+    `TransitionError` with status 1; after a write it is status 1 with the
+    files kept; after a remembered preview, status 1 with the record kept.
+  - Item 5:
+    `plan_release_changelog(context, *, version, release_date, ports)`
+    plans with the captured date, refuses any version but the one
+    `version.txt` prepares with status 2 before any render, and fails with
+    status 2 and the preview on a pending repartition;
+    `apply_release_changelog(context, plan, *, lifecycle, ports)` takes no
+    version: it labels the evidence with `plan.target`. It
+    refuses a standalone or empty transaction (status 2) and a lock not held
+    for this project (status 1), never acquires or releases the lock, checks
+    evidence under the transaction, writes in the same order and returns
+    the `ManagedResult` with its restore handle, the evidence kept
+    `complete`; `validate_curated_release(context, version)` and
+    `release_rules(context)` only read.
+- `tools/release_workflow/changelog/preview_record.py`: `read_record`,
+  `seen_record(home)`, `write_record(..., seen, replace)` and
+  `remove_record(..., digest, remove)` in the prepared artifact home.
+  `seen_record` reads the record's bytes with no lock, for ordering only. A
+  write reads the record again and keeps one created later, or created at
+  the same time but no longer the bytes seen, replacing the record seen, an
+  earlier or an undecodable one; a removal reads it
+  again and removes only a record holding the digest, or any record for
+  `None`. The path is authorized by `managed_files.authorize_write`; the
+  callers hold the lock and pass the transition's ports.
+- `tools/release_workflow/changelog/planning.py`:
+  `ChangelogRequest.release_date` (default `None`); when it is set,
+  `_check_release_target` refuses any version but the one `version.txt`
+  prepares (status 2, before any render) and no revision is planned; the
+  target section gets `released_heading(version, date, title)` and its
+  record baseline, and the assembly is checked at release.
+  `ChangelogPlan.target` holds the classified core version. The file is 581
+  lines, over the 550 advisory and under the 650 ceiling.
+  `test_changelog_planning_pbt.py` builds its plans with a target.
+- `tools/release_workflow/changelog/render.py`:
+  `Renderer.rebound(path, config)` returns a renderer over the new copy and
+  bytes, sharing the
+  starter, cache and pin; an unused preflight moves to it, so only the
+  latest renderer closes it.
+- `tools/release_workflow/changelog/__init__.py`: the docstring names the
+  transition and the record store; CRLF line endings kept.
+- Tests: `changelog_support.transition_context` places a project in the
+  sandbox's repository `A`, whose artifact home Git can prepare;
+  `changelog_transition_support.py` holds the projects (`linked_project` is
+  the cheapest repartition, a root link to an archive no longer declared),
+  ports over the managed-write recorder, the `Prompt` fake, a lock whose
+  release fails, the record reader and `remembered`, which writes a record
+  of another plan at a given time. `test_changelog_transition/` holds
+  the transition, acceptance flow and lifecycle tests, with the round 1 and
+  round 2
+  regression tests named in the writer response;
+  `test_changelog_preview_record_store_tdd.py` the store; one test each in
+  the render and planning folders covers `rebound` and the release date.
+- `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`
+  (outside this step's file list): the six unused-fixture declaration cases
+  build each declaration on a decorated stand-in fixture and call
+  `AuditSession._declarations` with a fixture index, instead of starting an
+  embedded pytest session each; a loaded speed walk had measured two of
+  them over the CPU band.
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 11
+  reads Yes again with seven differences from the plan's sketch:
+  `release_date`, the plan's `target`, `Renderer.rebound`, the store's
+  ports, the entry points' extra parameters, the named port and result
+  shapes, and the folder creation; a "Code review round 1 repairs" bullet
+  and a "Code review round 2 repairs" bullet replace the missing-work
+  list; a test budget note; its opening summary
+  lists Steps 1 to 11 as implemented.
+
+Writer notes: `.reviews/a.changelog-management.step11.journal.md` and
+`.reviews/a.changelog-management.step11.handoff.md`.
+
+### Change summary for step 11 changelog-management (round 3)
+
+Staged paths (18), unchanged since round 2, grouped in the root `a.commit`
+from least to most dependent; round 3 amends only the bodies of groups 4, 5
+and 7 for the two round 2 repairs:
+
+1. `perf(tests): check fixture declarations directly`:
+   `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`
+2. `feat(release): rebind a changelog renderer`:
+   `tools/release_workflow/changelog/render.py`,
+   `tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py`
+3. `feat(release): plan the released heading at release`:
+   `tools/release_workflow/changelog/planning.py`,
+   `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_pbt.py`
+4. `feat(release): store the changelog preview record`:
+   `tools/release_workflow/changelog/preview_record.py`,
+   `tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py`
+5. `feat(release): confirm and write a changelog plan`:
+   `tools/release_workflow/changelog/transition.py`,
+   `tools/release_workflow/changelog/__init__.py`
+6. `test(release): cover the changelog transition`:
+   `tests/unit/tools/release_workflow/changelog_support.py`,
+   `tests/unit/tools/release_workflow/changelog_transition_support.py`,
+   `tests/unit/tools/release_workflow/test_changelog_transition/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py`
+7. `docs(changelog-management): record step 11 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 1 changes one existing test file and imports nothing new; groups 2 to 4
+change one existing module each with its tests and import only existing
+modules; group 5 imports groups 2 to 4 and the shared transition, lock and
+artifact modules; group 6 imports group 5 and existing test support. Every
+commit imports cleanly, and each commit's tests pass at that commit: the
+property test that builds a `ChangelogPlan` moves with the field. The bodies
+of groups 3, 5, 6 and 7 describe the round 1 repairs, and those of groups 4,
+5 and 7 the round 2 repairs. Every staged path
+is LF in the index except the package `__init__.py`, which was CRLF before
+this step and stays so. `commit-plan-check.bat --format json` reports the plan
+valid and ready (exit 0, no diagnostics). The review transcript stays out of
+the plan.
+
+### Writer response for step 11 changelog-management (round 3)
+
+Writer response:
+
+Round 2 left two cases open. I accept both; there is no disagreement. Each now
+has a focused regression test. The validation plan's Step 11 entry reads Yes
+again, with a "Code review round 2 repairs" bullet in place of the missing-work
+list.
+
+1. Equal read timestamps. Ordering now uses the record's current state, not
+   only the clock. `_Passes.plan` reads the record's bytes with no lock just
+   before it reads the inputs (`preview_record.seen_record`) and keeps them in
+   `_Planned.seen`. Under the lock, `write_record(..., seen=...)` still keeps a
+   record created later. It now also keeps a record with the same time whose
+   bytes are not the ones seen: another run wrote it after this run's read
+   began, and the clock cannot order the two. It replaces the record seen, an
+   earlier one or one that does not decode. Sequential previews therefore
+   still replace each other on an unchanged clock:
+   `test_two_flows_accept_the_last_preview` runs on the recorder's fixed clock
+   and passes unchanged. `test_a_newer_preview_remembered_meanwhile_keeps_its_place`
+   is now parametrized on a ticking and a fixed clock. It captures B's record
+   inside B, before A resumes, and asserts that the record after A is that
+   capture, that A returns no preview, and that an immediate `--accept` writes
+   B's files. The store test
+   `test_an_equal_time_keeps_a_record_written_since_it_was_seen` checks both
+   outcomes of an equal time directly.
+2. Residue notices on a failing locked replan. A `_noting(removed)` context
+   manager adds the removed-residue notices as notes to any failure raised
+   inside it, and the run then re-raises. It wraps:
+   - the prompt and the locked run after a yes;
+   - the locked pass after its own `check_leftover`;
+   - a non-interactive preview's record write;
+   - the release failure after an unchanged plan;
+   - the first-pass check failure, which already carried them.
+
+   `test_residue_removed_before_a_failing_replan_is_named_once` covers both
+   cases through `run_changelog`. "after-a-yes": the brief lock removes the
+   residue and the prompt answers yes after removing the header, so the
+   locked replan fails. "by-the-locked-pass": a run needing no confirmation
+   removes the header during its first render, and the locked pass removes
+   the residue before its replan fails. Each ends with status 2, names the
+   residue once in the notes, and leaves no residue directory.
+
+### Reviewer focus for step 11 changelog-management (round 3)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-11-round-3 -->
+
+## Round 3 by reviewer - Step 11
+
+- Recorded: 2026-12-10T18:26:30+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 11
+- Outcome: answer
+
+### Assessed index identity for step 11 changelog-management (exchange 1) (round 3)
+
+Baseline index tree: 824cb2981c9172688577e08ea07aa60df1a3707c
+
+Assessed index tree: 5c005f33d44bb73f3ba3cbc252751d98bd5f32e7
+
+### Implementation check for step 11 changelog-management (exchange 1) (round 3)
+
+Result:
+
+No. Step 11 has NOT been fully implemented.
+
+The cleanup-notice finding closes. The new timestamp tie handling covers the older plan finishing second. A newer plan finishing second can still be suppressed by the older plan.
+
+Validation plan effects:
+
+Updated only the step 11 verdict and concrete missing work. Both hunks were attributable to the review against the recorded pre-edit validation blob.
+
+### Pre-repair mandatory checks and coverage for step 11 changelog-management (exchange 1) (round 3)
+
+Writer reports 9,686 tests passing, 74 affected tests green and 100% measured coverage over tools. The reviewer statically checked the delta, including both new failed-replan notice paths and fixed-clock tests, without running tests or measuring coverage. The overlap test always publishes the newer plan first. The lock-observation test instruments writes and removes only.
+
+### Resolved validation set and sources for step 11 changelog-management (exchange 1) (round 3)
+
+The request and independently recomputed step 11 resolver give `ghog day --full=speed --whole-suite`, source `project`. Core-owned whole-suite scope fingerprint `686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6`.
+
+### Resolver drift and direction for step 11 changelog-management (exchange 1) (round 3)
+
+No resolver drift in either direction.
+
+### Repository state around validation for step 11 changelog-management (exchange 1) (round 3)
+
+Baseline `824cb2981c9172688577e08ea07aa60df1a3707c` matches the request. Assessed tree `5c005f33d44bb73f3ba3cbc252751d98bd5f32e7`. Only the reviewed validation plan and its staging differ in the captured state. The umbrella digest matched. The staged whitespace check passed.
+
+### Repair inventory for step 11 changelog-management (exchange 1) (round 3)
+
+Repairs made:
+
+- Reviewer changes concern only validation metadata. No substantive repair or literal human guidance.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+- `tests/unit/tools/release_workflow/changelog_support.py`
+- `tests/unit/tools/release_workflow/changelog_transition_support.py`
+- `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_pbt.py`
+- `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py`
+- `tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_transition/__init__.py`
+- `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py`
+- `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`
+- `tools/release_workflow/changelog/__init__.py`
+- `tools/release_workflow/changelog/planning.py`
+- `tools/release_workflow/changelog/preview_record.py`
+- `tools/release_workflow/changelog/render.py`
+- `tools/release_workflow/changelog/transition.py`
+
+### Commit plan assessment for step 11 changelog-management (exchange 1) (round 3)
+
+Independent checker exit 0, state valid, ready true, 18 paths in 7 groups, zero diagnostics. The final check also passed.
+
+1. `perf(tests): check fixture declarations directly` — `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`
+2. `feat(release): rebind a changelog renderer` — `tools/release_workflow/changelog/render.py`, `tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py`
+3. `feat(release): plan the released heading at release` — `tools/release_workflow/changelog/planning.py`, `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_pbt.py`
+4. `feat(release): store the changelog preview record` — `tools/release_workflow/changelog/preview_record.py`, `tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py`
+5. `feat(release): confirm and write a changelog plan` — `tools/release_workflow/changelog/transition.py`, `tools/release_workflow/changelog/__init__.py`
+6. `test(release): cover the changelog transition` — `tests/unit/tools/release_workflow/changelog_support.py`, `tests/unit/tools/release_workflow/changelog_transition_support.py`, `tests/unit/tools/release_workflow/test_changelog_transition/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py`
+7. `docs(changelog-management): record step 11 validation` — `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+### Findings and boundaries for step 11 changelog-management (exchange 1) (round 3)
+
+Unresolved findings:
+
+- Resolve differing same-time previews against current project inputs while holding the operation lock. Both runs can initially see no record, A can read P, B can read Q after an edit, and A can publish P before B tries to publish Q. The current comparison rejects B as superseded and leaves P remembered even though Q matches the project. The next acceptance must preview Q again. Remove the unlocked `seen_record` dependency, which also makes release planning read standalone preview bookkeeping. A locked replan on an ambiguous digest is one way to choose the current preview. Cover both publication orders at a fixed clock, sequential previews, and the step's requirement that every preview-record read and change occurs under the lock.
+
+Boundary-crossing work:
+
+- Group 1 retains the separately identified process-audit speed adjustment from the initial submission. No new boundary-crossing work.
+
+### Writer instructions for step 11 changelog-management (exchange 1) (round 3)
+
+Cover both publication orders and keep all preview-record reads under the operation lock. Preserve the completed notice repair, refresh validation, and resubmit.
+
+### Decision rationale for step 11 changelog-management (exchange 1) (round 3)
+
+Changes requested. Exact identity, staging attribution and commit-plan grouping pass. Writer validation is green. Completeness and behavioral coverage remain open for one preview-ordering case.
+
+### Final reviewer decision for step 11 changelog-management (exchange 1) (round 3)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-11-round-3 -->
+
+## Round 4 by requestor - Step 11
+
+- Recorded: 2026-12-10T18:53:30+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 11
+- Outcome: request
+
+### Review identity for step 11 changelog-management (round 4)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 11
+Review round: 4
+
+### Code review evidence for step 11 changelog-management (round 4)
+
+request_index_tree: 5c9a7fa81ed4c5662cfbac28f289d05b1cb00429
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: perf(tests): check fixture declarations directly
+group 1 path: tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py
+group 2: feat(release): rebind a changelog renderer
+group 2 path: tools/release_workflow/changelog/render.py
+group 2 path: tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py
+group 3: feat(release): plan the released heading at release
+group 3 path: tools/release_workflow/changelog/planning.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_pbt.py
+group 4: feat(release): store the changelog preview record
+group 4 path: tools/release_workflow/changelog/preview_record.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py
+group 5: feat(release): confirm and write a changelog plan
+group 5 path: tools/release_workflow/changelog/transition.py
+group 5 path: tools/release_workflow/changelog/__init__.py
+group 6: test(release): cover the changelog transition
+group 6 path: tests/unit/tools/release_workflow/changelog_support.py
+group 6 path: tests/unit/tools/release_workflow/changelog_transition_support.py
+group 6 path: tests/unit/tools/release_workflow/test_changelog_transition/__init__.py
+group 6 path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py
+group 6 path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py
+group 6 path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py
+group 7: docs(changelog-management): record step 11 validation
+group 7 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_support.py
+staged path: tests/unit/tools/release_workflow/changelog_transition_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_pbt.py
+staged path: tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_transition/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py
+staged path: tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/planning.py
+staged path: tools/release_workflow/changelog/preview_record.py
+staged path: tools/release_workflow/changelog/render.py
+staged path: tools/release_workflow/changelog/transition.py
+```
+
+### Validation scope for step 11 changelog-management (round 4)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 11 changelog-management (round 4)
+
+Step 11 is fully implemented after the repairs of review rounds 1 to 3: every
+deliverable the plan lists for it is in the staged work, each repair has a
+focused regression test, and the validation plan's Step 11 section records it
+with its evidence and the seven differences from the plan's sketch.
+
+- Tests: `ghog day --full=speed --whole-suite`, the speed level of the
+  command `pw scope day` resolves for this effort, run again on the
+  round 3 repaired staged tree, reports 9690 tests passing, coverage 100
+  over `tools`, no duration outlier and no exclusion (`exit=0`,
+  `proof=speed`), check and the 78 affected tests green. Before it,
+  `ghog single` on
+  `test_changelog_transition`, `test_changelog_preview_record`,
+  `test_managed_transition` and `test_operation_lock` (the plan's
+  readiness run) plus `test_changelog_planning` and
+  `test_changelog_render` passed 256 tests (exit 0), none in the CPU band.
+  Every Step 11 test measures 0.078 s of CPU or less; no exclusion was
+  added. In round 3 the same walk reported 9686 tests, coverage 100, no
+  outlier and no exclusion.
+- Round 3 repair (details in the writer response): no pass reads the
+  preview record, so it is read and changed only under the lock and release
+  planning reads none of it; a record of another plan with the same time is
+  settled by a replan from a fresh read under the held lock, the record of
+  the current plan staying whichever run remembers first; both orders,
+  sequential previews and the reads under the lock are tested.
+- Round 2 repairs: equal clock readings are tested on a fixed clock (their
+  first ordering was replaced in round 3); residue removed before a locked
+  replan that fails, after a yes or by the locked pass, is named once in
+  the failure's notes.
+- Round 1 repairs: a preview remembered
+  with the time its read began never displaces a newer record of another
+  run, and then returns no preview; a failed record removal after an
+  applied write keeps the written plan with status 1; a failed write keeps
+  the record; residue removed under a brief lock is named once; an
+  interactive replan newly needing confirmation says to run again without
+  `--accept`; a release plans only the `version.txt` version, refused
+  before any render otherwise, and its evidence carries `plan.target`.
+- Test budget: an earlier speed walk on a loaded machine (1 h 34 min against
+  4.5 min for the green one) failed only on two unused-fixture declaration cases of
+  `test_audit_declarations_tdd.py`, outside this step, at 0.44 and 0.55 s of
+  CPU against the 0.25 s band top; alone they cost 0.03 s or less. As Step 10
+  did for the mark checks of the same file (a user decision then), the six
+  cases now call the declaration check directly on a decorated stand-in
+  fixture, at 0.016 s or less; real sessions in that file still prove that
+  an invalid declaration stops every test.
+- Plan-named tests: the store keeps a later record, replaces an earlier or
+  damaged one and removes only for its digest; the flow tests check with the
+  lock record present on every record change. An ordinary refresh
+  provisions once and renders once; the write order follows the design's
+  classes; a failure after the first write restores the set with the rules
+  file `init` created; a cleanup failure after the boundary keeps the
+  writes; an empty plan under another lock is status 1. The acceptance flow
+  covers every case the plan names, including
+  `test_renamed_group_between_passes_stops` and
+  `test_comment_edit_between_passes_keeps_confirmation`, and redirected stdin
+  through `invocation.create_context(stdin_console=False)`, whose policy
+  never calls `confirm`. The lifecycle tests cover the released heading and
+  write set, the pending repartition, apply under a held lock with a lock
+  factory that fails on any acquisition, the kept evidence and restore
+  handle, three refusals before any write, and the read-only entry points;
+  every round 1 repair adds its regression test (writer response).
+- Repair found by the tests: a first record where `docs/` does not exist
+  failed and was restored, because the shared transition creates no folder;
+  missing folders of created files are now created before the transition,
+  with a regression test.
+- Completion grep: `rg -n 'print\(|sys\.stdout' tools/release_workflow/changelog`
+  finds nothing.
+- Static checks: ruff, pyright strict and radon (grade B or better, the
+  release check moved out of `_revision` to keep it at B) are clean
+  on the changed modules and tests; markdownlint and cSpell report nothing
+  on the changed validation plan.
+- Coverage: pytest-cov on the four test folders measures 100% of the lines
+  and branches (after the round 3 repair as well)
+  of `transition.py`, `preview_record.py`, `planning.py` and `render.py`,
+  with no pragma.
+- Architecture: the transition composes the domain modules with injected
+  ports (git-cliff starter, `confirm`, `TransitionPorts`) and prints
+  nothing; only the standalone flow takes and releases the lock; item 5's
+  apply only verifies the lock it is given. Planning and inputs still import
+  no lock or write module.
+- Performance: both passes share one render cache, so unchanged inputs
+  render once; the second read is the design's fresh read; the only new
+  sort ranks the write set, bounded by the number of files.
+- Feature integrity: planning and rendering behave as before without the new
+  arguments; nothing calls the transition before Step 13.
+- Line counts: `transition.py` 521 (advisory 400, over it by the repairs
+  of rounds 1 to 3), `preview_record.py` 169 (about 110),
+  `planning.py` 581 (over the 550 advisory, under the 650 ceiling); the new
+  test files 136, 330, 496 and 193 lines (estimates 110, 320, 470 and 240).
+
+### Implementation report for step 11 changelog-management (round 4)
+
+Step 11 confirms, locks, plans again and writes Step 10's generated plan
+through the shared recoverable transition, keeps the preview record under the
+operation lock, and gives item 5's release lifecycle its four entry points.
+Nothing prints: `run_changelog` returns a result that Step 13's command will
+render. No command reaches the transition yet.
+
+- `tools/release_workflow/changelog/transition.py` (new):
+  - `ChangelogContext` is a protocol: planning's `project`, `configuration`
+    and `git`, plus `artifacts` and `non_interactive`; `InvocationContext`
+    fits it. `ChangelogPorts(starter, confirm, transition)` holds the
+    git-cliff starter, the prompt that shows a preview and answers yes or
+    no, and the shared `TransitionPorts`.
+    `ChangelogResult(status, written, preview, notices, diagnostics)` is
+    what a run ends with.
+  - `run_changelog(context, request, ports)`: the first pass provisions
+    git-cliff once (the preflight), reads the inputs, validates the project
+    `cliff.toml` or the default for the preflight's pin, copies it privately
+    and plans with no lock. A status 2 failure of that pass holds the lock
+    briefly when the artifact home exists, so leftover evidence of either
+    domain (status 2) or another operation's lock (status 1) replaces it;
+    completed residue removed meanwhile is added to the failure as notes.
+  - A plan that needs confirmation where no prompt is possible (the
+    context's `non_interactive`, or a request that is not interactive)
+    prepares the home, holds the lock, checks the evidence, writes the
+    record of its digest with the time its read began (`_Planned.read_at`,
+    taken from the transition clock before the read) and returns status 1
+    with the preview. No pass reads the record. A record of another plan
+    with the same time is settled by `_Run.current_digest`, a replan from a
+    fresh read under the held lock. When `write_record` keeps a record of
+    another plan, read later or current by that replan, the run returns
+    status 1 with no preview, saying another run remembered its preview
+    and this one is not of the current changelog files. An
+    interactive run reconciles the same way, releases the lock, then calls
+    `confirm` with the preview text; a no is status 1 with nothing written.
+    Residue removed under these brief locks is named once in the result's
+    notices; `_noting` adds it to the notes of any later failure, a locked
+    replan failing after a yes included, and the locked pass does the same
+    for residue it removes itself.
+  - Every run that goes on prepares the home and takes the lock, an empty
+    plan included, so contention is status 1 and never `unchanged`. It
+    removes completed standalone residue with a notice; other evidence
+    stops it with status 2. Under the lock, `--accept` reads the record
+    (none: status 1, saying to preview first); the second pass reads
+    `.release.ini` again, validates and copies `cliff.toml` again, rebinds
+    the renderer to that copy and reuses every render whose range,
+    configuration bytes and pin are unchanged. A confirmed plan (a yes, or
+    the remembered digest for `--accept`) is written only when the second
+    plan has that digest; otherwise status 1 with the new preview, which an
+    `--accept` run remembers. A plan that needed no confirmation is written,
+    then forgets any record once applied or unchanged (a failed write keeps
+    it), unless it now needs one: status 1 with its preview, remembered when
+    no prompt is possible, else saying to run again to confirm it, with no
+    `--accept` advice. `--accept` on a run with nothing to confirm adds a
+    notice.
+  - `ordered_writes(root, plan)` ranks created archives, replaced archives,
+    the root, the rules file, the provenance record and deleted archives,
+    each class in the plan's byte order, and maps planning's `WriteAction`
+    to the shared `FileAction` by value. Missing folders of created files,
+    such as `docs/` for a first record, are created through
+    `managed_files.prepare_directory` before `apply_writes`, which runs
+    under the owner `standalone` with the changelog domain's messages and the
+    evidence labelled with `plan.target`; after the completion boundary
+    `_forget` removes the record of the applied digest, and a removal failure
+    keeps the written plan and managed diagnostics with status 1, naming the
+    record that remains.
+  - A lock release failure after an unchanged plan raises a
+    `TransitionError` with status 1; after a write it is status 1 with the
+    files kept; after a remembered preview, status 1 with the record kept.
+  - Item 5:
+    `plan_release_changelog(context, *, version, release_date, ports)`
+    plans with the captured date, refuses any version but the one
+    `version.txt` prepares with status 2 before any render, and fails with
+    status 2 and the preview on a pending repartition;
+    `apply_release_changelog(context, plan, *, lifecycle, ports)` takes no
+    version: it labels the evidence with `plan.target`. It
+    refuses a standalone or empty transaction (status 2) and a lock not held
+    for this project (status 1), never acquires or releases the lock, checks
+    evidence under the transaction, writes in the same order and returns
+    the `ManagedResult` with its restore handle, the evidence kept
+    `complete`; `validate_curated_release(context, version)` and
+    `release_rules(context)` only read.
+- `tools/release_workflow/changelog/preview_record.py`: `read_record`,
+  `write_record(..., replace, current_digest)` and
+  `remove_record(..., digest, remove)` in the prepared artifact home. A
+  write reads the record again and keeps one created later; for a record of
+  another plan created at the same time it calls `current_digest`, the
+  caller's replan under the same lock, and keeps the record of the plan it
+  gives; it replaces an earlier record, one of the same plan or an
+  undecodable one; a removal reads it
+  again and removes only a record holding the digest, or any record for
+  `None`. The path is authorized by `managed_files.authorize_write`; the
+  callers hold the lock and pass the transition's ports.
+- `tools/release_workflow/changelog/planning.py`:
+  `ChangelogRequest.release_date` (default `None`); when it is set,
+  `_check_release_target` refuses any version but the one `version.txt`
+  prepares (status 2, before any render) and no revision is planned; the
+  target section gets `released_heading(version, date, title)` and its
+  record baseline, and the assembly is checked at release.
+  `ChangelogPlan.target` holds the classified core version. The file is 581
+  lines, over the 550 advisory and under the 650 ceiling.
+  `test_changelog_planning_pbt.py` builds its plans with a target.
+- `tools/release_workflow/changelog/render.py`:
+  `Renderer.rebound(path, config)` returns a renderer over the new copy and
+  bytes, sharing the
+  starter, cache and pin; an unused preflight moves to it, so only the
+  latest renderer closes it.
+- `tools/release_workflow/changelog/__init__.py`: the docstring names the
+  transition and the record store; CRLF line endings kept.
+- Tests: `changelog_support.transition_context` places a project in the
+  sandbox's repository `A`, whose artifact home Git can prepare;
+  `changelog_transition_support.py` holds the projects (`linked_project` is
+  the cheapest repartition, a root link to an archive no longer declared),
+  ports over the managed-write recorder, the `Prompt` fake, a lock whose
+  release fails, the record reader and `remembered`, which writes a record
+  of another plan at a given time. `test_changelog_transition/` holds
+  the transition, acceptance flow and lifecycle tests, with the round 1 to 3
+  regression tests named in the writer response;
+  `test_changelog_preview_record_store_tdd.py` the store; one test each in
+  the render and planning folders covers `rebound` and the release date.
+- `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`
+  (outside this step's file list): the six unused-fixture declaration cases
+  build each declaration on a decorated stand-in fixture and call
+  `AuditSession._declarations` with a fixture index, instead of starting an
+  embedded pytest session each; a loaded speed walk had measured two of
+  them over the CPU band.
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`: Step 11
+  reads Yes again with seven differences from the plan's sketch:
+  `release_date`, the plan's `target`, `Renderer.rebound`, the store's
+  ports, the entry points' extra parameters, the named port and result
+  shapes, and the folder creation; a "Code review round 1 repairs" bullet
+  and the "Code review round 2 repairs" and "Code review round 3 repair"
+  bullets replace the missing-work
+  list; a test budget note; its opening summary
+  lists Steps 1 to 11 as implemented.
+
+Writer notes: `.reviews/a.changelog-management.step11.journal.md` and
+`.reviews/a.changelog-management.step11.handoff.md`.
+
+### Change summary for step 11 changelog-management (round 4)
+
+Staged paths (18), unchanged since round 2, grouped in the root `a.commit`
+from least to most dependent; round 4 amends the bodies of groups 4, 5, 6
+and 7 for the round 3 repair:
+
+1. `perf(tests): check fixture declarations directly`:
+   `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`
+2. `feat(release): rebind a changelog renderer`:
+   `tools/release_workflow/changelog/render.py`,
+   `tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py`
+3. `feat(release): plan the released heading at release`:
+   `tools/release_workflow/changelog/planning.py`,
+   `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_pbt.py`
+4. `feat(release): store the changelog preview record`:
+   `tools/release_workflow/changelog/preview_record.py`,
+   `tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py`
+5. `feat(release): confirm and write a changelog plan`:
+   `tools/release_workflow/changelog/transition.py`,
+   `tools/release_workflow/changelog/__init__.py`
+6. `test(release): cover the changelog transition`:
+   `tests/unit/tools/release_workflow/changelog_support.py`,
+   `tests/unit/tools/release_workflow/changelog_transition_support.py`,
+   `tests/unit/tools/release_workflow/test_changelog_transition/__init__.py`,
+   `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py`
+7. `docs(changelog-management): record step 11 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+Group 1 changes one existing test file and imports nothing new; groups 2 to 4
+change one existing module each with its tests and import only existing
+modules; group 5 imports groups 2 to 4 and the shared transition, lock and
+artifact modules; group 6 imports group 5 and existing test support. Every
+commit imports cleanly, and each commit's tests pass at that commit: the
+property test that builds a `ChangelogPlan` moves with the field. The bodies
+of groups 3, 5, 6 and 7 describe the round 1 repairs, and those of groups 4,
+5 and 7 the round 2 repairs, and those of groups 4 to 7 the round 3
+repair. Every staged path
+is LF in the index except the package `__init__.py`, which was CRLF before
+this step and stays so. `commit-plan-check.bat --format json` reports the plan
+valid and ready (exit 0, no diagnostics). The review transcript stays out of
+the plan.
+
+### Writer response for step 11 changelog-management (round 4)
+
+Writer response:
+
+Round 3 left one case open. I accept it and the requested direction, with no
+disagreement. The validation plan's Step 11 entry reads Yes again, with a "Code
+review round 3 repair" bullet in place of the missing-work list. The round 2
+notice repair is unchanged.
+
+1. Same-time previews of different plans. The unlocked record read is gone:
+   `seen_record` and `_Planned.seen` are removed, so no pass reads the
+   preview record. Release planning therefore reads no standalone preview
+   bookkeeping, and the record is read and changed only with the lock held.
+   Under the lock, `write_record(prepared, record, *, replace, current_digest)`
+   still keeps a record created later. When it meets a record of another
+   plan with the same time, it calls `current_digest`, which is
+   `_Run.current_digest`: a replan from a fresh read under the same held
+   lock, reusing unchanged renders. The new record replaces the old one only
+   when it holds the plan that replan gives. Otherwise the record stays, and
+   this run's preview is neither remembered nor returned. The diagnostic now
+   says another run remembered its preview and this one is not of the
+   current changelog files. That wording holds whether the other record is
+   current or, after a third edit, neither is. An earlier record, one of the
+   same plan or an undecodable one is replaced, and those writes ask for no
+   replan.
+
+   Coverage:
+   - The first order on a fixed clock, where B remembers first:
+     `test_a_newer_preview_remembered_meanwhile_keeps_its_place[fixed-clock]`.
+     A's replan reads B's notes, so B's record stays. A returns no preview,
+     and an immediate `--accept` writes B's files.
+   - The other order, which the finding describes:
+     `test_an_older_preview_remembered_first_gives_way_to_the_current_one`.
+     B reads the edited notes. A runs inside B's first render with the edit
+     undone, remembers its preview first, and the edit is redone. B then
+     meets A's record of the same time, and its replan reads B's notes. B's
+     record replaces A's, B returns its preview, and an immediate `--accept`
+     writes B's files. On the fixed clock the order of the two reads cannot
+     be told apart, so this is the state the finding describes. The test
+     fails with the round 3 code.
+   - Sequential previews on the recorder's fixed clock:
+     `test_two_flows_accept_the_last_preview`. The second flow meets the
+     first flow's record of the same time, and its locked replan settles
+     it; `--accept` then writes the second flow's files.
+   - Reads under the lock: the flow tests' watcher now notes each read of
+     the record through `Path.read_bytes`, which is the store's only read,
+     and each change through the ports, with whether the lock record exists
+     at that moment. The preview test sees a read then a change. The
+     `--accept` test sees two reads then a change. The second of two flows
+     sees a read then a change. Every one happens with the lock held.
+   - The store: `test_an_equal_time_keeps_the_record_of_the_current_plan`
+     covers the record's plan being current, neither plan being current,
+     and the new plan being current. `test_an_equal_time_of_the_same_plan_needs_no_replan`
+     covers the same plan. The other store tests pass a stand-in that fails
+     if a replan is asked.
+
+### Reviewer focus for step 11 changelog-management (round 4)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-11-round-4 -->
+
+## Round 4 by reviewer - Step 11
+
+- Recorded: 2026-12-10T18:57:25+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 11
+- Outcome: answer
+
+### Assessed index identity for step 11 changelog-management (exchange 1) (round 4)
+
+Baseline index tree: 5c9a7fa81ed4c5662cfbac28f289d05b1cb00429
+
+Assessed index tree: 5c9a7fa81ed4c5662cfbac28f289d05b1cb00429
+
+### Implementation check for step 11 changelog-management (exchange 1) (round 4)
+
+Result:
+
+Yes. Step 11 implements the confirmed changelog transition and the release lifecycle entry points. The previous finding is closed. With a fixed clock, different preview digests trigger a fresh plan under the operation lock. Both publication orders and sequential previews retain the preview that can immediately be accepted. If neither candidate matches, the incoming stale preview cannot displace the record. The transition tests observe the lock at each record read, replacement and removal.
+
+Validation plan effects:
+
+The staged step 11 Yes entry describes the implemented behavior and the regression cases. It required no reviewer edit.
+
+### Pre-repair mandatory checks and coverage for step 11 changelog-management (exchange 1) (round 4)
+
+The writer reports 78 affected tests passing and 9,690 passing in the whole-suite speed walk with 100% measured coverage over tools, no duration outliers and no exclusions. The reviewer independently checked the resolver, staged tests, coverage evidence and repository state. Test execution and coverage measurement are attributed to the writer.
+
+### Resolved validation set and sources for step 11 changelog-management (exchange 1) (round 4)
+
+The request and independently recomputed step 11 resolver give `ghog day --full=speed --whole-suite`, source `project`. Core-owned whole-suite scope fingerprint `686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6`.
+
+### Resolver drift and direction for step 11 changelog-management (exchange 1) (round 4)
+
+No resolver drift in either direction.
+
+### Repository state around validation for step 11 changelog-management (exchange 1) (round 4)
+
+Baseline `5c9a7fa81ed4c5662cfbac28f289d05b1cb00429` matches the request. Assessed tree `5c9a7fa81ed4c5662cfbac28f289d05b1cb00429`. The validation-state comparison was clean. The umbrella digest matched. The staged whitespace check passed.
+
+### Repair inventory for step 11 changelog-management (exchange 1) (round 4)
+
+Repairs made:
+
+- No reviewer repairs or literal human guidance.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+- `tests/unit/tools/release_workflow/changelog_support.py`
+- `tests/unit/tools/release_workflow/changelog_transition_support.py`
+- `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_pbt.py`
+- `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py`
+- `tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_transition/__init__.py`
+- `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py`
+- `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py`
+- `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`
+- `tools/release_workflow/changelog/__init__.py`
+- `tools/release_workflow/changelog/planning.py`
+- `tools/release_workflow/changelog/preview_record.py`
+- `tools/release_workflow/changelog/render.py`
+- `tools/release_workflow/changelog/transition.py`
+
+### Commit plan assessment for step 11 changelog-management (exchange 1) (round 4)
+
+Independent checker exit 0, state valid, ready true, 18 paths in 7 groups, zero diagnostics. The final check also passed.
+
+1. `perf(tests): check fixture declarations directly` — `tests/unit/tools/shared_lifecycle/test_audit_declarations/test_audit_declarations_tdd.py`
+2. `feat(release): rebind a changelog renderer` — `tools/release_workflow/changelog/render.py`, `tests/unit/tools/release_workflow/test_changelog_render/test_changelog_render_tdd.py`
+3. `feat(release): plan the released heading at release` — `tools/release_workflow/changelog/planning.py`, `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_planning/test_changelog_planning_pbt.py`
+4. `feat(release): store the changelog preview record` — `tools/release_workflow/changelog/preview_record.py`, `tests/unit/tools/release_workflow/test_changelog_preview_record/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_preview_record/test_changelog_preview_record_store_tdd.py`
+5. `feat(release): confirm and write a changelog plan` — `tools/release_workflow/changelog/transition.py`, `tools/release_workflow/changelog/__init__.py`
+6. `test(release): cover the changelog transition` — `tests/unit/tools/release_workflow/changelog_support.py`, `tests/unit/tools/release_workflow/changelog_transition_support.py`, `tests/unit/tools/release_workflow/test_changelog_transition/__init__.py`, `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_transition_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_acceptance_flow_tdd.py`, `tests/unit/tools/release_workflow/test_changelog_transition/test_changelog_lifecycle_tdd.py`
+7. `docs(changelog-management): record step 11 validation` — `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`
+
+### Findings and boundaries for step 11 changelog-management (exchange 1) (round 4)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 11 changelog-management (exchange 1) (round 4)
+
+No further changes requested for step 11. The requestor owns the commit decision.
+
+### Decision rationale for step 11 changelog-management (exchange 1) (round 4)
+
+All six criteria pass. The plan, step, round, occurrence and index tree match the request. The staged implementation completes step 11. Writer validation and coverage meet the resolved whole-suite speed gate. All 18 staged paths are accounted for, including the separately grouped speed adjustment. No findings remain open. The independent commit-plan checker accepts all seven groups.
+
+### Final reviewer decision for step 11 changelog-management (exchange 1) (round 4)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-11-round-4 -->
+
+## Round 4 by human - Step 11 - human-confirmation
+
+- Recorded: 2026-12-10T19:17:18+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 11
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-4 -->
