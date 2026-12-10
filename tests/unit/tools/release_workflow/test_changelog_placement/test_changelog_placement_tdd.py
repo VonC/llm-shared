@@ -12,7 +12,10 @@ an archive is refused; a curated section naming no version takes no part.
 The split of `0.1.0-0.13.9` into two ranges is a repartition with the
 design's preview; the target's rebuild and a creation-only first render are
 none; a link that goes or a section that changes file is one, and its
-preview shows every change of the root's link block.
+preview shows every change of the root's link block. Step 10 splits the
+preview into its rows, `preview_rows`, and their layout, `row_lines`, which
+drops the trailing spaces of a row without detail, so the generated plan
+reuses both.
 """
 
 from __future__ import annotations
@@ -43,6 +46,8 @@ from tools.release_workflow.changelog.placement import (
     is_repartition,
     place,
     preview_lines,
+    preview_rows,
+    row_lines,
 )
 from tools.release_workflow.changelog.text import ChangelogError
 from tools.release_workflow.sources.model import VersionToken
@@ -220,6 +225,17 @@ def test_a_link_that_goes_is_a_repartition() -> None:
         "preview: confirmation needed",
         "replace  CHANGELOG.md    link block: 1 link, now 0",
         "end of preview",
+    )
+
+
+def test_the_preview_rows_and_their_layout_make_the_preview() -> None:
+    """The rows come back as (verb, path, detail); their layout drops the trailing spaces of a row without detail."""
+    root = parsed(ROOT, root_text([unreleased("0.14.0")], [_OLD]))
+    placement = place(root.sections, _SPLIT, (ROOT,))
+    assert preview_rows((_OLD,), placement) == (("replace", ROOT, "link block: 1 link, now 0"),)
+    assert row_lines([("replace", ROOT, ""), ("create", "docs/x.md", "new")]) == (
+        "replace  CHANGELOG.md",
+        "create   docs/x.md       new",
     )
 
 

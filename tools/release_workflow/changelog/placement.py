@@ -24,7 +24,8 @@ Q13, Q22):
   file is deleted, or a link to a file the run does not create appears or
   goes. The target's rebuild and a creation-only first render are none.
   `preview_lines` writes the preview the design shows; its root row reports
-  every change of the link block, links to created archives included.
+  every change of the link block, links to created archives included. Its
+  rows (`preview_rows`) and layout (`row_lines`) serve Step 10's plan too.
 - `assemble` gives the bytes of every file the run leaves among the sources;
   `check_assembled` parses them again: completeness and order, the target
   transition (the target's unreleased section is the only one kept, an
@@ -73,6 +74,7 @@ if TYPE_CHECKING:
     from tools.release_workflow.tags import ReleaseHistoryResult
 
 ROOT = "CHANGELOG.md"
+PREVIEW_FIRST, PREVIEW_LAST = "preview: confirmation needed", "end of preview"
 _GAP = "lies in a gap of .release.ini: "
 _REMEDY = "widen one of them to hold it or declare an archive range for it, then rerun"
 _REFUSED = ("the assembled changelog set differs from its sources by more than the run's own changes, so nothing is "
@@ -297,22 +299,30 @@ def _written_rows(planned: Placement, lost: Mapping[str, Sequence[VersionToken]]
     return rows
 
 
-def preview_lines(current: Sequence[ArchiveRange], planned: Placement) -> tuple[str, ...]:
-    """Write the preview of a repartition: each file created, replaced or deleted, with what moves.
+def preview_rows(current: Sequence[ArchiveRange], planned: Placement) -> tuple[tuple[str, str, str], ...]:
+    """Return a repartition's preview rows: each file created, replaced or deleted, with what moves, in placement order.
 
     Args:
         current: The archives the root links now.
         planned: The placement of the run.
     """
-    moves = planned.moves
     lost: dict[str, list[VersionToken]] = {}
-    for move in moves:
+    for move in planned.moves:
         lost.setdefault(move.source, []).append(move.version)
     rows = _written_rows(planned, lost, _link_change(current, planned))
     rows.extend(("delete", path, "every section moved" if path in lost else "no section") for path in planned.deleted)
-    width = max((len(path) for _verb, path, _detail in rows), default=0) + 4
-    body = (f"{verb:<9}{path:<{width}}{detail}" for verb, path, detail in rows)
-    return ("preview: confirmation needed", *body, "end of preview")
+    return tuple(rows)
+
+
+def row_lines(rows: Sequence[tuple[str, str, str]]) -> tuple[str, ...]:
+    """Lay out preview rows: the verb in 9 columns, the name padded to the longest plus 4, then the detail."""
+    width = max((len(name) for _verb, name, _detail in rows), default=0) + 4
+    return tuple(f"{verb:<9}{name:<{width}}{detail}".rstrip() for verb, name, detail in rows)
+
+
+def preview_lines(current: Sequence[ArchiveRange], planned: Placement) -> tuple[str, ...]:
+    """Write the preview of a repartition: its first line, the rows of `preview_rows`, then its last line."""
+    return (PREVIEW_FIRST, *row_lines(preview_rows(current, planned)), PREVIEW_LAST)
 
 
 def assemble(placement: Placement, before: Mapping[str, bytes], *, header: bytes, ending: LineEnding) -> dict[str, bytes]:
