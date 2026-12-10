@@ -2683,9 +2683,20 @@ validation and the lookup.
 
 ### Analysis of Step 10 implementation state
 
-Not started. Step 10 is not implemented because the changelog pieces are not
-assembled into one plan with its digest and its preview, and no request type
-states what a run asks for.
+Yes. Step 10 has been fully implemented.
+
+One call now plans a generated run from one read of its inputs: the complete
+write set with its digest, a preview without digest, and the bytes of the
+preview record, with no lock, prompt or write. Round 1 of the code review
+found three gaps, round 2 one more, each now repaired and covered: a
+revision keeps every byte around its commit list, a release only an
+unowned archive holds is named with that file and the manual move before
+any render, with or without a root, and the deleted archives are filtered
+through a set. The code differs from the plan's sketch in four recorded
+ways: the request has no `revision` field (a user decision), the input
+reading moved to `inputs.py` under the plan's split guidance, the plan
+carries its preview rows, and placement shares its preview rows and their
+layout.
 
 ### Goal for Step 10
 
@@ -2706,27 +2717,311 @@ decoding of the private preview record.
 
 ### What was implemented for Step 10
 
-_(empty — no check has taken place yet.)_.
+- **Request** (`changelog/planning.py`): `ChangelogRequest(version, lines,
+  accept, interactive)`. `version` is the version the operation token names,
+  `None` for no token or `latest`; `lines` is the `--commit-list-lines`
+  region; `accept` and `interactive` are the confirmation options. Planning
+  alone reads `version.txt` and the tags, so it decides what the version
+  means: an eligible release HEAD reaches asks for its revision, the
+  `version.txt` version tagged on HEAD included (case 1); otherwise the
+  `version.txt` version renders as usual; any other version fails with
+  status 2, naming both choices. A region without a revision fails too.
+- **Inputs** (`changelog/inputs.py`, split from `planning.py`):
+  `read_inputs(context, *, fresh_settings)` takes any `PlanningContext`
+  (project, loaded configuration, Git port; `InvocationContext` and the
+  tests' context both fit). It reads the changelog settings as loaded, or
+  `.release.ini` again with `fresh_settings`, then `version.txt`,
+  `changelog-header.md`, the root, each declared archive that exists, the
+  provenance record, read once into its record, the undeclared
+  archive-named files with one Git status call, the rules file, or
+  `.changelog.fixes` only when the rules file is missing, the commented
+  starter, the release history, the reservation of the `version.txt`
+  version and the HEAD commit. It returns `ChangelogInputs`.
+- **Planning**: `plan_generated(inputs, request, renderer)` refuses curated
+  mode, classifies the version and applies Step 4's `refusal` except to a
+  revision. It parses the root, then the declared archives and the obsolete
+  archives the engine owns in the root's line ending, checking archive
+  preambles, the candidates, the root preamble and its links, duplicates, a
+  released-form target heading, the history when the root exists, and gaps.
+  The automatic `init` then runs in memory: the rules file is read, or
+  converted from `.changelog.fixes`, or taken from the starter, and a
+  created file joins the write set. An ordinary run drops the root's
+  unreleased sections of other versions and names each, renders a first
+  render's missing releases from their tags when the root is missing, and
+  rebuilds the target in case 4, keeping an identical present section. A
+  revision needs a root, refuses while the root holds another version's
+  unreleased section, renders its release again, composes the fresh list
+  under the section's own heading, locates the region from the baseline or
+  the given lines and replaces only it. The set is placed, a revision
+  refused while a repartition is pending, assembled and checked by Step 7's
+  `check_assembled`.
+- **Write set**: `PlannedWrite(path, action, captured, new)` with planning's
+  own `WriteAction` (create, replace, delete): one entry per changed or
+  deleted changelog file, the rules file created by the automatic `init`,
+  and the provenance record when the run writes or deletes an archive or
+  writes a released section. The record keeps its entries, drops the
+  deleted archives, adds each written archive's normalized digest and the
+  baseline of each released section the run writes (first render or
+  revision), taken from the assembled spans. The writes are sorted once by
+  the bytes of their paths.
+- **Digest**: `plan_listing(plan)` writes one tab-separated line per path in
+  byte order: the action, the path, the SHA-256 of the captured bytes and of
+  the new bytes, or `absent`; `plan_digest(plan)` is the SHA-256 of that
+  listing. Neither reaches the preview.
+- **Preview**: the plan's `preview` holds placement's rows, then a row for
+  each other written file in path order with what changes in it (the
+  record, the rules file and where it comes from, the revised file, the
+  root's rebuilt or dropped unreleased sections), then a revision's line
+  differences, computed on the whole file that holds the section, so they
+  carry its line numbers. `preview_text(plan)` frames them between
+  `preview: confirmation needed` and `end of preview`, LF lines. A
+  repartition and a changed revision need confirmation; the target's
+  rebuild, a creation-only first render, links to archives that exist
+  included, and an unchanged revision do not.
+- **Preview record** (`changelog/preview_record.py`): `PreviewRecord(digest,
+  created)` refuses a digest other than 64 lowercase hexadecimal characters
+  and a time without an offset; `encode_record` writes the two values as
+  JSON with sorted keys, two-space indentation and LF lines;
+  `decode_record` reads them back and refuses with status 2 bytes that are
+  not UTF-8 JSON, another value than an object, another set of keys, values
+  that are not strings and the values a record refuses, saying to preview
+  again. `RECORD_FILE` names `a.changelog-preview.local.json`.
+- **Placement** (`changelog/placement.py`): `preview_lines` is split into
+  `preview_rows`, the (verb, path, detail) rows, and `row_lines`, their
+  layout, which drops the trailing spaces of a row without detail;
+  `PREVIEW_FIRST` and `PREVIEW_LAST` hold the frame lines. `preview_lines`
+  prints the same lines as before.
+- **Package docstring** (`changelog/__init__.py`): names `inputs`,
+  `planning` and `preview_record`; the file keeps its CRLF line endings.
+- **Test side**: `changelog_support.py` gains `RELEASES` (`v0.0.23` and
+  `v0.0.24`, annotated and dated), `CLIFF`, `archive_ini`,
+  `PlanningProject`, `PlanningSources`, `planning_context`,
+  `planning_inputs` and `planning_renderer`, over the fake starter.
+- **Test budget** (`test_release_history_tdd.py`, Step 1's, outside this
+  step's file list): its long mixed history now has 30 commits and tags,
+  the snapshot on `c15`, instead of 99. The history runs the selector once
+  per release and the test's reference once more, so the 99-commit case
+  went over the CPU budget in the speed walk and alone (0.16 s to 0.27 s
+  against 0.1 s); at 30 it measures 0.03 s. The selector test keeps its 99
+  tags (user decision of 2026-12-10). Likewise, the process audit plugin's
+  malformed-reason and class-mark checks
+  (`test_audit_declarations_tdd.py`, shared lifecycle) no longer start an
+  embedded pytest session: speed walks measured them at 0.109 s to 0.19 s;
+  the bare mark now fails `AuditSession.validate` on a stand-in session and
+  the class mark the collector check, at 0.03 s and less (user decision of
+  2026-12-10).
+- **Differences from the plan's sketch**:
+  - `ChangelogRequest` has no `revision` field: one typed version cannot
+    fill two fields, and only planning can tell a revision from a refresh,
+    so the field would repeat planning's decision (user decision of
+    2026-12-09, confirmed on 2026-12-10).
+  - `ChangelogInputs`, `read_inputs`, `PlanningContext`, `HEADER_FILE` and
+    `STARTER` live in the new `changelog/inputs.py`, with its own test
+    folder `test_changelog_inputs/`, because `planning.py` passed 550 lines,
+    as the plan's split guidance asks. `ChangelogInputs` carries the record
+    read once (`provenance`) and no root path.
+  - `ChangelogPlan` adds `preview`, the formatted rows, since the plan's
+    fields alone cannot rebuild placement's row details; `revised` holds
+    versions.
+  - `placement.py`, outside the step's file list, shares its rows and
+    layout through `preview_rows` and `row_lines` instead of planning
+    parsing its text back.
+  - `PlannedWrite` and `WriteAction` are planning's own: the completion
+    grep forbids importing the shared managed-file modules, and Step 11
+    maps the action by value.
+- **Code review round 1 repairs** (step 10):
+  - A revision keeps its section as a read `Section` with the revised span,
+    no longer a `NewSection`, so assembly writes it as it is: editorial text
+    after the list, a space-only line, extra blank lines and an unterminated
+    last line keep their bytes.
+  - With a root, the unowned candidates are checked against the source
+    sections before the history check, so a release only an unowned archive
+    holds fails naming that file, the section's line, the missing ownership
+    evidence and the manual move, instead of a release without a section.
+  - `_record` takes the deleted paths as a set the caller builds once, so
+    filtering the recorded archives is linear.
+- **Code review round 2 repair**: the unowned check against the source
+  sections runs with or without a root, before any render, so without a
+  root a release only an unowned archive holds fails with the manual move
+  instead of a first render recreating it and the later notice asking to
+  delete a copy whose other copy was never written.
+- **Line counts** (before, after, advisory estimate): `planning.py` 0, 549,
+  490; `inputs.py` 0, 130, none; `preview_record.py` 0, 93, 50;
+  `placement.py` 539, 549, none; `changelog_support.py` 198, 284, +80;
+  `test_changelog_planning_tdd.py` 0, 485, 340;
+  `test_changelog_planning_pbt.py` 0, 76, 70;
+  `test_changelog_preview_record_tdd.py` 0, 84, 90;
+  `test_changelog_inputs_tdd.py` 0, 100, none;
+  `test_changelog_placement_tdd.py` 287, 303. Every file stays below 550;
+  the planning tests pass their estimate by 145 lines for the revision,
+  refusal, case 1 and review round 1 and 2 cases.
+- **Validation evidence**: `ghog single` on `test_changelog_planning`,
+  `test_changelog_preview_record`, `test_changelog_inputs` and
+  `test_changelog_placement`: exit 0; on `test_release_history_tdd.py` at
+  the speed level: exit 0, its 30-commit case at 0.03 s. pytest-cov on
+  the four step folders, 108 tests: `planning.py`, `inputs.py`,
+  `preview_record.py` and `placement.py` at 100% of lines and branches.
+  ruff, pyright strict and radon (grade B or better) are clean.
+  `rg -n 'transition|operation_lock|managed_files'` on `planning.py`,
+  `preview_record.py` and `inputs.py` finds nothing, and
+  `rg -n 'digest' planning.py` shows no digest in `preview_text`. The
+  resolved validation set, `ghog day --full=speed --whole-suite`, reports
+  `exit=0`, coverage 100, no outlier and no exclusion.
 
 ### New types or classes introduced for Step 10
 
-_(empty — no check has taken place yet.)_.
+- `planning.ChangelogRequest` (`version`, `lines`, `accept`,
+  `interactive`), `WriteAction` (`CREATE`, `REPLACE`, `DELETE`),
+  `PlannedWrite` (`path`, `action`, `captured`, `new`), `Rendered`
+  (`version`, `range`, `commits`) and `ChangelogPlan` (`writes`, `created`,
+  `revised`, `moved`, `dropped`, `renders`, `notices`,
+  `needs_confirmation`, `preview`), with the functions `plan_generated`,
+  `plan_listing`, `plan_digest` and `preview_text`.
+- `inputs.PlanningContext` (a protocol: `project`, `configuration`, `git`),
+  `ChangelogInputs` (`settings`, `document`, `header`, `files`, `record`,
+  `provenance`, `candidates`, `rules`, `legacy`, `starter`, `history`,
+  `reservations`, `head`), `read_inputs`, `HEADER_FILE` and `STARTER`.
+- `preview_record.PreviewRecord` (`digest`, `created`), `encode_record`,
+  `decode_record` and `RECORD_FILE`.
+- `placement.preview_rows`, `row_lines`, `PREVIEW_FIRST` and
+  `PREVIEW_LAST`.
+- Test side: `changelog_support.RELEASES`, `CLIFF`, `archive_ini`,
+  `PlanningProject`, `PlanningSources`, `planning_context`,
+  `planning_inputs` and `planning_renderer`.
 
 ### Architecture check for Step 10
 
-_(empty — no check has taken place yet.)_.
+- **Planning apart from reading**: `plan_generated`, `plan_listing`,
+  `plan_digest` and `preview_text` take values (the inputs, the request,
+  the plan) and return values or raise; they read no file and start no
+  process. The renderer is passed in, built by the caller on the invocation
+  the git-cliff preflight provisioned, so planning never provisions.
+  `read_inputs` alone reads, through the ports the release workflow already
+  defines: `FileView`, the configuration reader, the shared tag selector and
+  the Git context passed in, as Step 9's curated reader does.
+- **No lock and no write**: neither `planning.py`, `inputs.py` nor
+  `preview_record.py` imports `transition`, `operation_lock`,
+  `managed_files` or `managed_evidence`; the planning test checks the import
+  statements of `planning.py` and `inputs.py` with `ast`. The write set is
+  data; Step 11 performs it.
+- **Imports**: `planning.py` imports `hashlib`, `dataclasses`, `enum` and
+  `typing` from the standard library, Steps 3 to 8's `classification`,
+  `compose`, `document`, `first_render`, `headings`, `legacy_rules`,
+  `placement`, `provenance`, `render` (the request type), `revision`,
+  `rules`, `settings` and `text`, `inputs` for the header file name, and
+  version-sources' `VersionToken`. `inputs.py` adds the shared `tags`
+  selector, `configuration.read_domain`, the changelog schema and
+  version-sources' `read_document` and `FileView`. `preview_record.py`
+  imports `json`, `re`, `dataclasses`, `datetime` and `typing` and Step 3's
+  `text`. None imports an adapter or a git-cliff module, and the imports
+  form no cycle.
+- **Responsibilities**: what a run asks for and what it would write sit in
+  `planning.py`; what it reads in `inputs.py`; the bytes of the preview
+  record in `preview_record.py`; where sections go and how the preview rows
+  read stay in `placement.py`. Reading and changing the record under the
+  lock, the prompt and the write come with Step 11, the command with
+  Step 13.
+- **Existing features**: `placement.preview_lines` prints the same lines;
+  its rows and their layout are now public for the plan's preview.
+
+No, there is nothing that needs fixing: no DDD-Hexagonal violation or smell
+is visible in Step 10.
 
 ### Performance check for Step 10
 
-_(empty — no check has taken place yet.)_.
+- **Reading**: each input file is read once; the record is parsed once;
+  the candidates take one listing and one status call; the history, the
+  reservation and the HEAD commit are read once.
+- **Planning**: each source file is parsed once; the source sections are
+  walked a fixed number of times; one render per missing release, one for
+  the target or the revised release; placement and the assembled-set
+  checks keep Step 7's bounds; each file holding a released section the
+  run writes is parsed once more for its baseline spans.
+- **Sorts**: only the write set by path, bounded by the number of files,
+  which the plan's complexity clarification allows; the provenance record
+  keeps Step 7's sorted encoding.
+- **Digest and preview**: the listing is linear in the write set; the
+  line differences scan the revised file once from each end.
+- **Provenance**: the deleted archives form a set built once, so the
+  recorded archives are filtered in one pass, linear in the entries plus
+  the deletions (code review round 1).
+- **Revision and unowned files**: the revised section is written as read,
+  with no layout pass. Planning checks the unowned files against one
+  dictionary of the source sections before any render, with or without a
+  root, then once more against the planned destinations for the notices.
+- No new computation is O(n^2) or O(n log n) in lines, sections, files or
+  releases.
+
+No, there is no performance issue that needs to be addressed for Step 10.
 
 ### Unit test coverage check for Step 10
 
-_(empty — no check has taken place yet.)_.
+The gate measures line coverage of `tools` (`[tool.coverage.run] source`),
+omitting `__init__.py` files, with `fail_under = 100`.
+
+- **`planning.py`** (`test_changelog_planning/`): two plans of unchanged
+  files equal with the same digest, the notes once and one render each; a
+  hash-bearing heading replaced; an identical section planning nothing;
+  another version's unreleased section dropped and named; a first render
+  writing the root, the starter rules and the record of both baselines,
+  with no confirmation; its listing in byte order with `absent`; a first
+  render beside an existing archive needing no confirmation; the automatic
+  `init` from the starter and from `.changelog.fixes`, with its preview
+  rows; a rerun on the tagged HEAD planning nothing, or only a missing
+  rules file; a stale unreleased section beside its release failing;
+  `test_real_request_gives_preview_bytes` on a non-interactive split, with
+  the design's preview bytes, the deletion line, the record of its digest
+  decoding back and the `ast` import check; a revision replacing only lines
+  19 to 21, its preview rows and line differences without digest, the same
+  revision planning nothing once written, the `version.txt` release on HEAD
+  revised, and the version being prepared planning an ordinary refresh;
+  from code review round 1, a revision keeping every byte around its
+  region, interior with editorial text, a space-only line and extra blank
+  lines, and final with an unterminated last line; a release only an
+  unowned archive holds named with its file, line and remedy through the
+  planning call, with and without a root and before any render (round 2);
+  an unowned copy of a held release asking to delete one copy, and an
+  unowned file holding no release kept with a notice; a merge deleting two
+  archives the engine wrote and keeping an unrelated record entry; nine
+  refusals with status 2. The
+  property-based tests check that the digest ignores the order of the
+  writes and changes with any byte of any side.
+- **`inputs.py`** (`test_changelog_inputs/`): every file and Git answer
+  read, the legacy rules read only without the rules file, missing files
+  read as `None` and the record as empty, and `fresh_settings` reading
+  `.release.ini` again.
+- **`preview_record.py`** (`test_changelog_preview_record/`): the round
+  trip, the exact bytes with only two keys, the record refusing an
+  uppercase or short digest and a naive time, and nine decoding refusals
+  with status 2.
+- **`placement.py`** (`test_changelog_placement/`): the existing preview
+  tests keep their lines; a new test checks `preview_rows` and the layout
+  of a row without detail.
+
+Measured with pytest-cov on the four folders, the four files reach 100% of
+their lines and branches.
+
+No, no unit-tested class of Step 10 is below 100%.
 
 ### Feature integrity for Step 10
 
-_(empty — no check has taken place yet.)_.
+- **Existing feature behavior**: `preview_lines` prints the same lines and
+  every other module keeps its behavior; the affected tests pass. Nothing
+  calls planning until Step 11's transition and Step 13's commands.
+- **Reporting or diagnostics**: every refusal carries status 2 and names its
+  cause and the way out: curated mode, a refused case, a missing header, a
+  version that is neither the prepared one nor a release, a region without
+  a revision, a revision without a root, beside another unreleased section
+  or while a repartition is pending. A release held only in an unowned
+  archive names that file, its line and the manual move before any render,
+  with or without a root, so a first render never recreates it and then
+  asks to delete a copy. A damaged preview record says to preview again.
+  No preview, notice or message shows a digest.
+- **Compatibility or rollout note**: the plan's `revision` field is absent,
+  so Step 11 and Step 13 build `ChangelogRequest` with four fields. A
+  revision writes every byte around its commit list as it was.
+
+The intended output difference is none until Steps 11 and 13 call planning.
 
 ---
 
