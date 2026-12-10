@@ -8,9 +8,11 @@ sibling release tooling umbrella. Step 1, the foundation extensions, Step 2,
 the shared managed-file transition, Step 3, the changelog document model,
 Step 4, the version classification and release agreement, Step 5, the
 fix rules with the legacy conversion and the Perl corpus, Step 6, the
-git-cliff configuration, rendering and section composition, and Step 7,
-placement, provenance and repartition, are implemented;
-the rest of the changelog package, the parity recordings, the
+git-cliff configuration, rendering and section composition, Step 7,
+placement, provenance and repartition, Step 8, the first render and the
+explicit revision, Step 9, curated validation, Step 10, the plan and its
+preview, and Step 11, the confirmed transition with item 5's entry points,
+are implemented; the parity recordings, the
 `changelog` and `fixes`
 commands (the first word typed after the engine's launcher, as `changelog` in
 `release_alias.bat changelog`, which `uc` types) and their documentation all
@@ -3029,9 +3031,40 @@ The intended output difference is none until Steps 11 and 13 call planning.
 
 ### Analysis of Step 11 implementation state
 
-Not started. Step 11 is not implemented because Step 10's plan is not
-confirmed, locked, replanned or written, its preview record is not kept, and
-item 5 has no entry point.
+Yes. Step 11 has been fully implemented.
+
+A generated `changelog` run is now confirmed, locked, planned again and
+written through the shared recoverable transition, and its preview record
+is read, written and removed under the operation lock; item 5 has its four
+entry points. The first pass plans with no lock; a check failure, a
+non-interactive preview and a prompt first hold the lock briefly, so
+leftover evidence or another operation's lock replaces their outcome; every
+run that goes on takes the lock, plans again from a fresh read and writes
+only a plan whose digest is the confirmed one. The code differs from the
+plan's sketch in seven recorded ways: the request gains `release_date` for
+item 5, the plan gains its `target`, the renderer gains `rebound` for the
+locked pass, the store and the entry points take their ports and context
+explicitly, the run's port and result shapes are named, and missing
+folders of created files are created before the transition.
+
+Code review round 1 found six gaps, now repaired with regression tests: a
+preview is remembered with the time its read began and never displaces a
+newer record of another run; a failed record removal keeps an applied
+write; a failed write keeps the record; residue removed under the brief
+lock is reported; an interactive replan newly needing confirmation says to
+run again; and a release plan and its evidence name only the version
+`version.txt` prepares.
+
+Code review round 2 found two cases left, now repaired with regression
+tests: two previews of the same clock reading are ordered, and residue
+removed before a locked replan that fails, after a yes or by the locked
+pass itself, is named once in the failure's notes. Code review round 3
+found that its first ordering of equal readings depended on which run
+finished first and read the record with no lock. A record of another plan
+with the same time is now settled by a replan from a fresh read under the
+lock: the record of the plan the project inputs give now stays, whichever
+run remembers first, sequential previews still replace each other, and
+the record is read and changed only with the lock held.
 
 ### Goal for Step 11
 
@@ -3058,27 +3091,385 @@ writes through the shared transition and item 5's four entry points.
 
 ### What was implemented for Step 11
 
-_(empty — no check has taken place yet.)_.
+- **Preview record store** (`changelog/preview_record.py`):
+  `read_record(prepared)` reads `a.changelog-preview.local.json` in the
+  prepared artifact home, `None` when absent, a damaged record failing with
+  status 2;
+  `write_record(prepared, record, *, replace, current_digest)` reads the
+  record again first and keeps one with a later timestamp; for one of
+  another plan with the same timestamp it calls `current_digest`, the
+  caller's replan under the same lock, and keeps the record of the plan it
+  gives; it replaces an earlier record, one of the same plan or an
+  undecodable one;
+  `remove_record(prepared, *, digest, remove)` reads it again and removes it
+  only while it holds that digest, or, with no digest, removes whatever is
+  there. The path is authorized by `managed_files.authorize_write` and the
+  writes go through the transition's ports; every caller holds the lock.
+- **Standalone flow** (`changelog/transition.py`,
+  `run_changelog(context, request, ports) -> ChangelogResult`):
+  - First pass, no lock: git-cliff is provisioned once (the preflight), the
+    inputs are read, the project `cliff.toml` or the default is validated
+    for the preflight's pin and copied privately, and Step 10 plans over a
+    renderer whose cache serves both passes.
+  - A status 2 failure of that pass holds the lock briefly when the
+    artifact home exists, so leftover evidence of either domain (status 2)
+    or another operation's lock (status 1) replaces the failure.
+  - A plan that needs confirmation where no prompt is possible (the
+    context's `non_interactive`, set by `--non-interactive` or by standard
+    input that is not a console, or a request that is not interactive)
+    prepares the home, holds the lock, checks the evidence, remembers its
+    digest with the time its read began and returns status 1 with the
+    preview; a record of another plan read later keeps its place, one of
+    the same time is settled by a replan under the lock, and when the
+    record kept holds another plan the
+    run then returns no preview, saying to run again. An interactive run
+    reconciles the same way, releases the lock, then asks the `confirm`
+    port, which shows the preview; a no is status 1 with nothing written.
+    Completed residue removed under such a brief lock is named once, in the
+    outcome's notices or in the notes of the failure.
+  - Every run that goes on prepares the home and takes the lock, an empty
+    plan included, so contention is status 1, never `unchanged`; completed
+    standalone residue is removed with a notice, and any other evidence
+    stops the run with status 2.
+  - Under the lock, `--accept` reads the record (none: status 1, saying to
+    preview first). The second pass reads `.release.ini` again, validates
+    and copies `cliff.toml` again and rebinds the renderer to that copy,
+    reusing every render whose range, configuration bytes and pin are
+    unchanged. A confirmed plan is written only when the second plan has
+    the confirmed digest; otherwise status 1 with the new preview, which an
+    `--accept` run remembers. A plan that needed no confirmation is
+    written and forgets any record once applied or unchanged, a failed
+    write keeping it, unless it now needs one (status 1, its preview,
+    remembered when no prompt is possible, else saying to run again to
+    confirm it). `--accept` on a run with nothing to confirm adds a notice.
+  - Writes: `ordered_writes` ranks created archives, replaced archives, the
+    root, the rules file, the provenance record and deleted archives, each
+    class in byte order of its paths (the plan's own sort), and maps
+    planning's `WriteAction` to the shared `FileAction` by value. Missing
+    folders of created files, such as `docs/` for a first record, are
+    created through `managed_files.prepare_directory`, then `apply_writes`
+    runs under the owner `standalone` with the changelog domain's messages,
+    the evidence labelled with the plan's `target`. After the completion
+    boundary the record of the applied digest is removed; a removal failure
+    keeps the written plan and the managed diagnostics with status 1 and
+    names the record that remains.
+  - A lock release failure after an unchanged plan raises a
+    `TransitionError` with status 1; after a write it is status 1 with the
+    files kept; after a remembered preview, status 1 with the record kept.
+- **Item 5's entry points**:
+  `plan_release_changelog(context, *, version, release_date, ports)` plans
+  with the captured date, never prompts, refuses any version but the one
+  `version.txt` prepares, a release HEAD reaches included, with status 2
+  before any render, and fails with status 2 and the preview on a pending
+  repartition;
+  `apply_release_changelog(context, plan, *, lifecycle, ports)` labels the
+  evidence with the plan's `target`, refuses a transaction without its own
+  identity (status 2), verifies the
+  supplied lock with `verify_held` (status 1 when it is not held for this
+  project), never acquires or releases it, checks leftover evidence under
+  the transaction, writes in the same order and returns the `ManagedResult`
+  with its restore handle, the evidence kept `complete`;
+  `validate_curated_release(context, version)` and `release_rules(context)`
+  only read.
+- **Planning** (`changelog/planning.py`): `ChangelogRequest.release_date`;
+  when it is set, only the version `version.txt` prepares may be named,
+  never as a revision, any other failing with status 2 before any render;
+  the target section gets `released_heading(version, date, title)` and its
+  record baseline, and the assembled set is checked at release.
+  `ChangelogPlan.target` holds the core version `version.txt` prepares.
+- **Renderer** (`changelog/render.py`):
+  `Renderer.rebound(config_path, config)` returns a renderer over the new
+  copy and bytes that shares the starter, cache and pin; an unused
+  preflight moves to it, so only the latest renderer closes it.
+- **Package docstring** (`changelog/__init__.py`): names `transition` and
+  the record store; the file keeps its CRLF line endings.
+- **Test side**: `changelog_support.TransitionSources` and
+  `transition_context` (the project in the sandbox's repository `A`, its
+  declared artifact home and the input policy);
+  `changelog_transition_support.py` (projects, among them `linked_project`,
+  the cheapest repartition, which only drops a root link; `ports`,
+  `Prompt`, `release_fails`, `record_bytes` and `remembered`, which writes
+  a record of another plan made at a given time).
+- **Code review round 1 repairs**, each with its regression test:
+  - A preview's record carries the time its plan's read began, taken from
+    the transition clock before the read, and `write_record`'s returned
+    record is checked: when a record read later holds another plan, the run
+    returns status 1 with no preview, saying another run remembered its
+    preview and this one is not of the current files
+    (`test_a_newer_preview_remembered_meanwhile_keeps_its_place`, two
+    runs interleaved through the fake starter on one ticking clock, and
+    `test_a_later_dated_record_of_another_plan_is_kept`).
+  - Removing the accepted record after the boundary can fail: the result
+    keeps the written plan and the managed diagnostics, status 1, naming the
+    record (`test_a_failed_record_removal_after_the_write_keeps_the_written_plan`).
+  - A plan that needed no confirmation forgets the record only once it is
+    applied or unchanged; the restoration test now starts with a remembered
+    record and finds its bytes unchanged.
+  - `_held` yields the residue notices and `_reconcile` returns them; a
+    first-pass failure carries them as exception notes
+    (`test_residue_removed_by_the_brief_lock_is_named_once`: preview,
+    declined prompt, check failure).
+  - An interactive locked replan newly needing confirmation says to run
+    again to confirm it and never mentions `--accept`
+    (`test_an_interactive_replan_newly_needing_confirmation_asks_for_a_new_run`).
+  - At release, planning refuses any version but the `version.txt` one
+    before any render, and apply labels the evidence with `plan.target`,
+    taking no version of its own
+    (`test_release_planning_refuses_another_version_before_rendering`, and
+    the apply test asserting the manifest's target).
+  - `test_a_failed_first_render_is_status_1_without_the_lock` covers the
+    first-pass failure that takes no brief lock.
+- **Code review round 2 repairs**, each with its regression test:
+  - Equal clock readings: `test_a_newer_preview_remembered_meanwhile_keeps_its_place`
+    now runs on a ticking and on a fixed clock and captures B's record
+    inside B, before A resumes. The ordering this round first used, the
+    record's bytes read with no lock as each pass began, was replaced in
+    round 3.
+  - `_noting` names residue removed earlier on any failure raised after
+    it, as notes: after a yes whose locked replan fails, after the locked
+    pass itself removed it, around a non-interactive preview's record write,
+    and on a release failure after an unchanged plan
+    (`test_residue_removed_before_a_failing_replan_is_named_once`: the
+    header removed during the prompt, and during the first render of a run
+    needing no confirmation; status 2, the residue named once).
+- **Code review round 3 repair**, with its regression tests: no pass reads
+  the record any more, so release planning reads no standalone preview
+  bookkeeping, and the record is read and changed only with the lock held.
+  When `write_record` meets a record of another plan with the same time,
+  it calls `_Run.current_digest`, a replan from a fresh read under the held
+  lock, and keeps the record of the plan the project inputs give now; a
+  record of neither plan stays, and this run's preview is then neither
+  remembered nor returned, its diagnostic saying it is not of the current
+  changelog files.
+  - Both publication orders on a fixed clock: B remembering first keeps
+    its place
+    (`test_a_newer_preview_remembered_meanwhile_keeps_its_place[fixed-clock]`),
+    and B remembering second replaces A's record, returns its preview and
+    is accepted
+    (`test_an_older_preview_remembered_first_gives_way_to_the_current_one`).
+  - Sequential previews on the recorder's fixed clock:
+    `test_two_flows_accept_the_last_preview`, the second flow watched.
+  - Reads under the lock: the flow tests' watcher notes each read of the
+    record through `Path.read_bytes` and each change through the ports,
+    with whether the lock record exists; a preview, an `--accept` and the
+    second of two flows see every one with the lock held.
+  - The store: `test_an_equal_time_keeps_the_record_of_the_current_plan`
+    (the record's plan, the new one or neither current) and
+    `test_an_equal_time_of_the_same_plan_needs_no_replan`; the other store
+    tests fail if a replan is asked.
+- **Test budget** (`test_audit_declarations_tdd.py`, shared lifecycle,
+  outside this step's file list): the six unused-fixture declaration cases
+  no longer start an embedded pytest session. A loaded speed walk measured
+  two of them at 0.44 and 0.55 s of CPU against the 0.25 s band top, while
+  each costs 0.03 s or less alone; each declaration, built on a decorated
+  stand-in fixture, now fails the declaration check directly, at 0.016 s or
+  less, as Step 10 did for the mark checks of the same file. Real sessions
+  in that file still prove that an invalid declaration stops every test.
+- **Differences from the plan's sketch**:
+  - `ChangelogRequest` gains `release_date` (default `None`): item 5's
+    planning needs the released heading, and the request is planning's
+    only input from a caller.
+  - `Renderer.rebound`, in `render.py` outside the step's file list: the
+    locked pass validates and copies `cliff.toml` again, and the shared
+    cache keys on the configuration bytes, so a comment edit renders again
+    while an unchanged file reuses every render.
+  - The store takes the transition's `replace` and `remove` ports, so the
+    transition's tests can fail a write; `remove_record(digest=None)`
+    forgets any record when the locked plan needs no confirmation.
+  - `ChangelogPlan` gains `target`, the core version `version.txt`
+    prepares: the evidence of both flows is labelled with it, so a release
+    plan cannot produce evidence naming another version.
+  - `plan_release_changelog` takes `ports` (the git-cliff starter);
+    `apply_release_changelog` takes `context` (the project root) and the
+    transition ports, and, as in the sketch, no version.
+  - `ChangelogPorts(starter, confirm, transition)` and
+    `ChangelogResult(status, written, preview, notices, diagnostics)` name
+    the run's port and result shapes, which the plan left open.
+  - Missing folders of created files are created before the transition:
+    the shared transition creates no folder, so a first record in a project
+    without `docs/` failed and was restored (found by the lifecycle test).
+- **Line counts** (before, after, advisory estimate): `transition.py` 0,
+  521, 400; `preview_record.py` 93, 169, about 110; `planning.py` 549, 581,
+  none; `render.py` 214, 229, none; `changelog_support.py` 284, 308, none;
+  `changelog_transition_support.py` 0, 175, none;
+  `test_changelog_preview_record_store_tdd.py` 0, 136, 110;
+  `test_changelog_transition_tdd.py` 0, 330, 320;
+  `test_changelog_acceptance_flow_tdd.py` 0, 496, 470;
+  `test_changelog_lifecycle_tdd.py` 0, 193, 240;
+  `test_changelog_planning_tdd.py` 485, 498;
+  `test_changelog_planning_pbt.py` 76, 77; `test_changelog_render_tdd.py`
+  284, 306. `planning.py` passes 550 by 31 lines after the round 1
+  repairs, below the 650 ceiling; every other file stays below 550, and
+  `transition.py`, `preview_record.py` and three test files exceed their
+  estimates by the repairs of review rounds 1 to 3, variance rather than
+  missing work.
+- **Validation evidence**: `ghog single` on `test_changelog_transition`,
+  `test_changelog_preview_record`, `test_managed_transition` and
+  `test_operation_lock`: exit 0, every step 11 test at 0.047 s CPU or less;
+  on `test_changelog_planning` and `test_changelog_render`: exit 0. After
+  the round 1 repairs, `ghog single` on those six folders: exit 0, 248
+  tests, every step 11 test at 0.078 s CPU or less; after the round 2
+  repairs: exit 0, 252 tests, every step 11 test at 0.094 s CPU or less;
+  after the round 3 repair: exit 0, 256 tests, none in the CPU band, every
+  step 11 test at 0.078 s CPU or less.
+  pytest-cov on the four step folders: `transition.py`, `planning.py`,
+  `preview_record.py` and `render.py` at 100% of lines and branches. ruff,
+  pyright strict and radon (grade B or better, the release check of
+  planning in its own function) are clean.
+  `rg -n 'print\(|sys\.stdout' tools/release_workflow/changelog` finds
+  nothing. `ghog day --whole-suite`,
+  the command `pw scope day` printed, reports `exit=0`. After the round 1
+  repairs, `ghog day --full=speed --whole-suite` reports `exit=0` with 9682
+  tests, coverage 100, no duration outlier and no exclusion; after the
+  round 2 repairs, with 9686 tests, and after the round 3 repair, with
+  9690 tests, each with coverage 100, no duration outlier and
+  no exclusion.
 
 ### New types or classes introduced for Step 11
 
-_(empty — no check has taken place yet.)_.
+- `transition.ChangelogContext` (a protocol: planning's `project`,
+  `configuration` and `git`, plus `artifacts` and `non_interactive`, which
+  `InvocationContext` fits), `ChangelogPorts` (`starter`, `confirm`,
+  `transition`), `ChangelogResult` (`status`, `written`, `preview`,
+  `notices`, `diagnostics`), with the functions `run_changelog`,
+  `ordered_writes`, `plan_release_changelog`, `apply_release_changelog`,
+  `validate_curated_release` and `release_rules`; private `_Passes` (the
+  starter, preflight, render cache and latest renderer both passes share)
+  and `_Run`.
+- `preview_record.read_record`, `write_record` and `remove_record`.
+- `planning.ChangelogRequest.release_date` and `ChangelogPlan.target`;
+  `render.Renderer.rebound`; private `transition._Run.current_digest` (a
+  replan under the held lock, for a record of the same time); private
+  `transition._Planned` (a pass's plan and the time its read began).
+- Test side: `changelog_support.TransitionSources` and
+  `transition_context`; `changelog_transition_support` with `Prompt`,
+  `ports`, `release_fails`, `record_bytes`, `remembered`, `split_project`
+  and `linked_project`.
 
 ### Architecture check for Step 11
 
-_(empty — no check has taken place yet.)_.
+- **Application service over ports**: `transition.py` composes the domain
+  modules (inputs, planning, preview record, curated validation, legacy
+  rules) with the shared ports: the git-cliff starter, the `confirm` prompt,
+  and `TransitionPorts` for the lock, writes, removals, probe and clock. It
+  prints nothing and reads no console; Step 13's command renders its
+  result. The domain modules still import no transition, lock or managed
+  module, except the record store, which writes through
+  `managed_files.authorize_write` and the injected ports.
+- **Lock discipline**: the standalone flow alone acquires and releases the
+  operation lock; item 5's apply only verifies the lock it is given, and the
+  lifecycle test replaces the lock factory with one that fails on any
+  acquisition.
+- **Imports**: `transition.py` imports `contextlib`, `dataclasses` and
+  `typing` from the standard library, the changelog modules `cliff_config`,
+  `curated`, `inputs`, `legacy_rules`, `placement`, `planning`,
+  `preview_record`, `provenance`, `render`, `rules`, `settings` and `text`,
+  and the shared `artifacts`, `managed_evidence`, `managed_files`,
+  `managed_transition` and `operation_lock`. No module imports
+  `transition`, and the imports form no cycle.
+- **Responsibilities**: what a run asks for and what it plans stay in
+  `planning.py`; the record's bytes and store in `preview_record.py`; the
+  order of the passes, the lock and the writes in `transition.py`; how a
+  render reuses its cache in `render.py`.
+- **Existing features**: `render.Renderer` and `plan_generated` behave as
+  before without the new arguments; the shared transition is called, not
+  changed.
+
+No, there is nothing that needs fixing: no DDD-Hexagonal violation or smell
+is visible in Step 11.
 
 ### Performance check for Step 11
 
-_(empty — no check has taken place yet.)_.
+- **Renders**: both passes share one cache keyed by the range's commit ids,
+  the configuration bytes' SHA-256 and the pin, so an ordinary refresh with
+  unchanged inputs renders once and provisions git-cliff once (asserted).
+- **Reads**: the second pass reads the inputs once more, by design, to
+  catch edits between the passes; the record is read once per change.
+- **Writes**: `ordered_writes` sorts the write set by a class rank, stable
+  over the plan's byte order, bounded by the number of files, which the
+  plan's complexity clarification allows; the missing folders are
+  collected in one pass.
+- No new computation is O(n^2) or O(n log n) in lines, sections, files or
+  releases.
+
+No, there is no performance issue that needs to be addressed for Step 11.
 
 ### Unit test coverage check for Step 11
 
-_(empty — no check has taken place yet.)_.
+The gate measures line coverage of `tools` (`[tool.coverage.run] source`),
+omitting `__init__.py` files, with `fail_under = 100`.
+
+- **`transition.py`** (`test_changelog_transition/`):
+  `test_changelog_transition_tdd.py` covers the ordinary refresh rendering
+  once with one provisioning and the unchanged rerun, the design's write
+  order on a split, a first render creating `docs/`, a failure after the
+  first write restoring the set and the created rules file while keeping a
+  remembered record, a cleanup failure after the boundary, a failed record
+  removal after an accepted write, an empty plan under another lock, a lock
+  release failure after an unchanged plan, a write and a remembered
+  preview, a first pass failing before any render still closing the
+  preflight, a failed first render taking no lock, completed residue
+  removed with a notice, also under the brief lock of a preview, a declined
+  prompt and a check failure, residue named once when the locked replan
+  fails after a yes or after the locked pass removed it, and unfinished
+  evidence of either domain stopping the run.
+  `test_changelog_acceptance_flow_tdd.py` covers the non-interactive
+  preview remembered with the lock record present, `--accept` writing and
+  forgetting it with the lock record present, `--accept` without a record,
+  the root edited before the first plan and between the plan and the lock,
+  `.release.ini` ranges changed between the passes, contention during a
+  would-be preview, a fresh checkout's home holding only `.gitignore` and
+  the record, two flows, a newer preview remembered by an interleaved run
+  on a ticking and on a fixed clock, the other order on a fixed clock
+  replacing the older record, and a later-dated record already
+  present, a check failure between
+  preview and `--accept`, the prompt shown with no lock held (yes and no),
+  a yes then a change before the lock, an interactive replan newly needing
+  confirmation, redirected stdin through the real invocation context
+  built with `stdin_console=False`, leftover evidence replacing a preview
+  or a check failure, and both `cliff.toml` edits between the passes.
+  `test_changelog_lifecycle_tdd.py` covers item 5's planning with the
+  released heading and write set, the pending repartition, another version
+  refused before any render, apply under a held lock with no acquisition,
+  the kept evidence labelled with the plan's target and the restore handle,
+  the three refusals before any write, and the read-only curated
+  validation and rules reader.
+- **`preview_record.py`** (`test_changelog_preview_record/`): the store
+  file covers the read of nothing, the round trip, keeping a later record,
+  an equal time of another plan keeping the record of the plan the replan
+  gives (the record's, the new one's or neither), the same plan needing no
+  replan, replacing an earlier or undecodable one, removing for one
+  digest only and
+  removing whatever is there; the Step 10 file keeps the bytes.
+- **`planning.py`** (`test_changelog_planning/`): a new test covers the
+  release date's heading and baseline.
+- **`render.py`** (`test_changelog_render/`): a new test covers `rebound`:
+  the new bytes, the shared cache and the moved preflight.
+
+Measured with pytest-cov on the four folders after the round 1 repairs,
+the four files reach 100% of their lines and of their branches.
+
+No, no unit-tested class of Step 11 is below 100%.
 
 ### Feature integrity for Step 11
 
-_(empty — no check has taken place yet.)_.
+- **Existing feature behavior**: no command calls `run_changelog` until
+  Step 13; planning and rendering keep their behavior without the new
+  arguments, and the affected tests of the whole suite pass.
+- **Reporting or diagnostics**: the tested outcomes report the preview
+  needing `--accept` or a console, a newer preview another run remembered,
+  a declined preview, `--accept` with no record, files changed since the
+  preview, an interactive replan to confirm in a new run, an ignored
+  `--accept`, contention, a lock that could not be released, a preview
+  record that could not be removed after a write, leftover evidence and
+  the residue removed under a brief lock, another version named at
+  release and a pending repartition at release. No message shows a digest.
+- **Compatibility or rollout note**: the preview record lives in the
+  ignored artifact home; a damaged record is replaced by the next preview
+  and refused by `--accept` with status 2, saying to preview again.
+
+The intended output difference is none until Step 13's commands call the
+transition.
 
 ---
 
