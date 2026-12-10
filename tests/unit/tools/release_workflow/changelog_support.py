@@ -32,6 +32,17 @@ archives and `recent-from`, `write_project` writes `version.txt` and the
 changelog files under a folder, and `curated_inputs` writes a
 `CuratedProject`, declares its tags (workspace-halo's by default, HEAD one
 commit after `v0.0.24`) and reads its inputs as curated mode does.
+
+Step 10 adds the generated project to plan: `PlanningProject` holds the
+files (LF text, or raw bytes), the `.release.ini` text, the `version.txt`
+version and notes, and the tags (`RELEASES` by default: `v0.0.23` and
+`v0.0.24`, annotated and dated, HEAD one commit after `v0.0.24`);
+`planning_context` writes it and returns a small context of project,
+loaded configuration and Git port, the three things `read_inputs` needs,
+and `planning_inputs` reads its inputs through it. `archive_ini` declares
+an archive range in `.release.ini`, and `planning_renderer` builds a
+renderer over the fake starter, its preflight and a private copy of a
+one-line configuration, as the render tests do.
 """
 
 from __future__ import annotations
@@ -45,25 +56,40 @@ from typing import TYPE_CHECKING
 from tests.unit.tools.release_workflow.changelog_history_support import (
     WORKSPACE_HALO,
     Tag,
+    annotated,
+    message,
     repository,
 )
+from tests.unit.tools.release_workflow.version_support import (
+    project_identity,
+    write_release_ini,
+)
+from tools.release_workflow.changelog.cliff_config import ValidatedConfig
 from tools.release_workflow.changelog.curated import read_inputs
 from tools.release_workflow.changelog.document import parse_generated_file
+from tools.release_workflow.changelog.inputs import read_inputs as read_planning_inputs
+from tools.release_workflow.changelog.render import Renderer
 from tools.release_workflow.changelog.settings import (
     ArchiveRange,
     ChangelogSettings,
     Mode,
 )
 from tools.release_workflow.changelog.text import LineEnding
+from tools.release_workflow.configuration import load_configuration
 from tools.release_workflow.sources.model import VersionToken
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Mapping, Sequence
     from pathlib import Path
 
+    from tests.unit.tools.release_workflow.changelog_cliff_fake import FakeStarter
     from tests.unit.tools.release_workflow.git_test_support import GitSandbox
     from tools.release_workflow.changelog.curated import CuratedInputs
     from tools.release_workflow.changelog.document import ParsedFile
+    from tools.release_workflow.changelog.inputs import ChangelogInputs
+    from tools.release_workflow.configuration import Configuration
+    from tools.release_workflow.git import GitExecutionContext
+    from tools.release_workflow.paths import ProjectIdentity
     from tools.release_workflow.tags import ReleaseHistoryResult
 
 HEADER = (
@@ -193,6 +219,66 @@ def curated_inputs(sandbox: GitSandbox, root: Path, project: CuratedProject) -> 
     write_project(root, project.files, version=project.version, ending=project.ending)
     git = repository(sandbox, root, project.length, project.declared, side=project.side).git
     return read_inputs(root, project.settings, git)
+
+
+RELEASES = (annotated("v0.0.23", "c4", message("Lantern Lights the Way", "Lantern notes.\n"), "2026-11-10T09:30"),
+            annotated("v0.0.24", "c5", message("Groundhog Shares the Stopwatch", "Stopwatch notes.\n"), "2026-11-12T09:30"))
+CLIFF = ValidatedConfig("cliff.toml", b"[git]\n", ())
+
+
+def archive_ini(first: str, last: str) -> str:
+    """Declare the archive of `first` to `last` in `.release.ini`, with its `docs/CHANGELOG.v<first>-v<last>.md` file."""
+    return f"[changelog-archive:{first}-{last}]\nfrom = {first}\nto = {last}\nfile = docs/CHANGELOG.v{first}-v{last}.md\n"
+
+
+@dataclass(frozen=True)
+class PlanningProject:
+    """A generated project to plan: its files, `.release.ini`, `version.txt` version and notes, tags and history length."""
+
+    files: Mapping[str, str]
+    release_ini: str = ""
+    version: str = "0.0.25-SNAPSHOT"
+    notes: str = "\nConsumer runs choose their budgets.\n"
+    declared: Sequence[Tag] = RELEASES
+    length: int = 6
+    ending: LineEnding = LineEnding.LF
+    raw: Mapping[str, bytes] = field(default_factory=dict[str, bytes])
+
+
+@dataclass(frozen=True)
+class PlanningSources:
+    """The project, its loaded configuration and its Git port: what `read_inputs` needs from an invocation."""
+
+    project: ProjectIdentity
+    configuration: Configuration
+    git: GitExecutionContext
+
+
+def planning_context(sandbox: GitSandbox, root: Path, project: PlanningProject) -> PlanningSources:
+    """Write the project under `root`, `.release.ini` only when given, declare its history, and load its configuration."""
+    write_project(root, project.files, version=project.version, ending=project.ending)
+    (root / "version.txt").write_bytes(f"{project.version} -- Next Steps\n{project.notes}".encode())
+    for path, content in project.raw.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_bytes(content)
+    if project.release_ini:
+        write_release_ini(root, project.release_ini)
+    git = repository(sandbox, root, project.length, project.declared).git
+    identity = project_identity(root)
+    return PlanningSources(identity, load_configuration(identity), git)
+
+
+def planning_inputs(sandbox: GitSandbox, root: Path, project: PlanningProject) -> ChangelogInputs:
+    """Write the project, then read its inputs once as a generated run does, with the invocation's settings."""
+    return read_planning_inputs(planning_context(sandbox, root, project), fresh_settings=False)
+
+
+def planning_renderer(root: Path, starter: FakeStarter) -> Renderer:
+    """Build a renderer over the fake starter, its preflight and a private copy of `CLIFF` outside the project files."""
+    copy = root.parent / f"{root.name}.private" / "cliff.toml"
+    copy.parent.mkdir(exist_ok=True)
+    copy.write_bytes(CLIFF.content)
+    return Renderer(starter, starter.preflight(), copy, {}, root=root, config=CLIFF)
 
 
 # eof
