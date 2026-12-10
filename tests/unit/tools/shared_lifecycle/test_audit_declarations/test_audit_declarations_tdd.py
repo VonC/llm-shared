@@ -1,12 +1,7 @@
 """Reject invalid declarations before setup, including unused fixture entries.
 
-Step 1 of v0.14.0 git-cliff-provisioning lowered the cost of the malformed
-test-permission cases after a whole-suite walk measured 0.11 to 0.125 s of
-lifecycle CPU for one of their seven embedded sessions: one embedded session
-still proves that a malformed reason is a usage error before any setup, and
-the plugin's mark validation refuses each malformed form directly, since every
-form reaches that same check. The `pytest.mark.process_allowed()` spelling
-builds the same mark as the bare decorator, so the direct cases list it once.
+The setup-order check collects an already-loaded module in a real pytest
+session. The remaining malformed forms exercise the same mark validator.
 """
 
 # pyright: reportPrivateUsage=false
@@ -14,6 +9,8 @@ builds the same mark as the bare decorator, so the direct cases list it once.
 from __future__ import annotations
 
 import ast
+import os
+import sys
 from pathlib import Path, PureWindowsPath
 from types import ModuleType, SimpleNamespace
 from typing import cast
@@ -40,24 +37,35 @@ _MALFORMED_MARKS: dict[str, tuple[tuple[object, ...], dict[str, object]]] = {
 }
 
 
-def test_malformed_test_permission_prevents_setup(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_malformed_test_permission_prevents_setup(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """A malformed named-test reason is a usage error before any setup."""
-    configuration = tmp_path / "pytest.ini"
-    configuration.write_text(
-        "[pytest]\nmarkers = process_allowed(reason): process permission\n", encoding="utf-8")
-    (tmp_path / "test_case.py").write_text("""
-import pytest
-@pytest.fixture(autouse=True)
-def never():
-    raise AssertionError('SETUP STARTED')
-@pytest.mark.process_allowed
-def test_case(): pass
-""", encoding="utf-8")
-    assert run_inline(tmp_path, "-c", str(configuration), "--noconftest", plugins=(audit,)) == pytest.ExitCode.USAGE_ERROR
+    module = ModuleType("test_malformed_permission_case")
+    (tmp_path / f"{module.__name__}.py").touch()
+    monkeypatch.setitem(sys.modules, module.__name__, module)
+    setup_started: list[bool] = []
+
+    @pytest.fixture(autouse=True)
+    def observe_setup() -> None:
+        setup_started.append(True)
+
+    def test_case() -> None:
+        pass
+
+    class CasePlugin:
+        """Bind the mark after the child has registered its marker names."""
+
+        def pytest_sessionstart(self) -> None:
+            module.__dict__.update(test_case=pytest.mark.process_allowed(test_case), observe_setup=observe_setup)
+
+    code = run_inline(tmp_path, "-c", os.devnull, "--noconftest", "-o", "markers=process_allowed(reason): process permission",
+                      plugins=(audit, CasePlugin()))
+    assert code == pytest.ExitCode.USAGE_ERROR
     output = capsys.readouterr()
     assert "process_allowed" in output.err
-    assert "test_case" in output.err
-    assert "SETUP STARTED" not in output.out
+    assert "::test_case" in output.err
+    assert not setup_started
 
 
 @pytest.mark.parametrize(("args", "kwargs"), list(_MALFORMED_MARKS.values()), ids=list(_MALFORMED_MARKS))
