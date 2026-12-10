@@ -6,8 +6,12 @@ shared selector"; plan decision Q13). On every selector fixture of
 against the repository simulation: the HEAD selection first, then each
 eligible release reachable from HEAD, newest first, with its range, count
 and predecessor; the first selection that fails makes the history fail with
-the same message. Snapshot markers never appear; unvalidated engine releases
-are returned as excluded data with the selector's warnings. New fixtures: a
+the same message. The long mixed history keeps its tag mix over 30 commits,
+the snapshot on `c15`, instead of the selector test's 99: the history runs
+the selector once per release and the reference once more, so 99 commits
+went over the CPU budget (Step 10 of changelog-management). Snapshot markers
+never appear; unvalidated engine releases are returned as excluded data with
+the selector's warnings. New fixtures: a
 chain `v1.0.0`, `v1.1.0`, `v1.2.0`; a tagged merge of the parallel `v1.0.0`
 and `v1.1.0` by `v1.2.0`, which fails naming both; an untagged HEAD merging
 those parallel tips, where each tip's own range is valid and the history
@@ -88,8 +92,8 @@ _LINEAR: list[tuple[int, Declared]] = [
     (3, {"v0.13.0": (2, None), "0.14.0": (3, None), "v0.14.0": (3, _VALID)}),
     (3, {"v0.13.0": (2, _UNVALIDATED)}),
     (14, {f"v0.{minor}.0": (minor - 1, annotation(f"0.{minor}.0 -- Release", valid=True)) for minor in range(2, 14)}),
-    (99, {f"v0.{position // 10}.{position % 10}" + ("-SNAPSHOT" if position == 50 else ""):  # noqa: PLR2004 - c50 holds the snapshot
-          (position, None if position % 7 == 0 else annotation(valid=position % 3 != 0)) for position in range(1, 100)}),
+    (30, {f"v0.{position // 10}.{position % 10}" + ("-SNAPSHOT" if position == 15 else ""):  # noqa: PLR2004 - c15 holds the snapshot
+          (position, None if position % 7 == 0 else annotation(valid=position % 3 != 0)) for position in range(1, 31)}),
     (5, {name: (position, annotation()) for position, name in enumerate(["v0.0.20", "0.0.21", "0.0.22", "v0.0.23", "v0.0.24"], 1)}),
     (8, {"v1.0.0": (2, None), "v1.1.0": (5, None)}),
     (4, {"v1.0.0": (1, None), "v1.1.0": (2, None), "v1.2.0": (3, None)}),
