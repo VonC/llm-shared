@@ -43,6 +43,10 @@ and `planning_inputs` reads its inputs through it. `archive_ini` declares
 an archive range in `.release.ini`, and `planning_renderer` builds a
 renderer over the fake starter, its preflight and a private copy of a
 one-line configuration, as the render tests do.
+
+Step 11 adds `transition_context`: the same project written in the
+sandbox's repository `A`, whose artifact home Git can prepare and lock, with
+its declared home and the input policy, as `TransitionSources`.
 """
 
 from __future__ import annotations
@@ -64,6 +68,7 @@ from tests.unit.tools.release_workflow.version_support import (
     project_identity,
     write_release_ini,
 )
+from tools.release_workflow.artifacts import resolve_artifacts
 from tools.release_workflow.changelog.cliff_config import ValidatedConfig
 from tools.release_workflow.changelog.curated import read_inputs
 from tools.release_workflow.changelog.document import parse_generated_file
@@ -84,6 +89,7 @@ if TYPE_CHECKING:
 
     from tests.unit.tools.release_workflow.changelog_cliff_fake import FakeStarter
     from tests.unit.tools.release_workflow.git_test_support import GitSandbox
+    from tools.release_workflow.artifacts import ArtifactDeclaration
     from tools.release_workflow.changelog.curated import CuratedInputs
     from tools.release_workflow.changelog.document import ParsedFile
     from tools.release_workflow.changelog.inputs import ChangelogInputs
@@ -266,6 +272,24 @@ def planning_context(sandbox: GitSandbox, root: Path, project: PlanningProject) 
     git = repository(sandbox, root, project.length, project.declared).git
     identity = project_identity(root)
     return PlanningSources(identity, load_configuration(identity), git)
+
+
+@dataclass(frozen=True)
+class TransitionSources:
+    """What a run needs from an invocation: planning's sources, the declared artifact home and the input policy."""
+
+    project: ProjectIdentity
+    configuration: Configuration
+    git: GitExecutionContext
+    artifacts: ArtifactDeclaration
+    non_interactive: bool
+
+
+def transition_context(sandbox: GitSandbox, project: PlanningProject, *, non_interactive: bool = True) -> TransitionSources:
+    """Write the project in the sandbox's repository `A`, whose artifact home Git can prepare, and declare that home."""
+    sources = planning_context(sandbox, sandbox.home / "A", project)
+    return TransitionSources(sources.project, sources.configuration, sources.git,
+                             resolve_artifacts(sources.project, sources.git), non_interactive)
 
 
 def planning_inputs(sandbox: GitSandbox, root: Path, project: PlanningProject) -> ChangelogInputs:
