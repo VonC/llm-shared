@@ -26,6 +26,7 @@ from tools.release_workflow.changelog.planning import (
     WriteAction,
     plan_digest,
 )
+from tools.release_workflow.sources.model import VersionToken
 
 _PATHS = st.lists(st.text(alphabet="abcdefghij./-_", min_size=1, max_size=8), min_size=1, max_size=3, unique=True)
 _SIDE = st.none() | st.binary(max_size=16)
@@ -40,7 +41,7 @@ def _writes(draw: st.DrawFn) -> list[PlannedWrite]:
 def _plan(writes: list[PlannedWrite]) -> ChangelogPlan:
     """Hold the writes in a plan whose other fields are empty."""
     return ChangelogPlan(tuple(writes), created=(), revised=(), moved=(), dropped=(), renders=(), notices=(),
-                         needs_confirmation=False, preview=())
+                         needs_confirmation=False, preview=(), target=VersionToken.parse("0.0.1"))
 
 
 def _with_side(write: PlannedWrite, *, captured: bool, content: bytes) -> PlannedWrite:

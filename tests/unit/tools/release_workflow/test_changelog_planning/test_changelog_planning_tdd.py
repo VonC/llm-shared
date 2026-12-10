@@ -30,6 +30,8 @@ default run lists `### Features` and `- one`:
   version tagged on HEAD included, every other byte kept, with its line
   differences after the rows and no digest; once written, the same revision
   plans nothing. The version being prepared plans an ordinary refresh.
+- Step 11: a release date (item 5's request) gives the target's section the
+  released heading with that date, and the record its baseline.
 - Round 1 of the code review: a revision keeps every byte around its region,
   editorial text after the list, a space-only line, extra blank lines and an
   unterminated last line included; a release only an unowned file holds is
@@ -400,6 +402,17 @@ def test_the_version_being_prepared_is_an_ordinary_refresh(git_sandbox: GitSandb
     context = planning_context(git_sandbox, tmp_path, _STANDARD)
     named = _again(read_inputs(context, fresh_settings=False), tmp_path, ChangelogRequest(VersionToken.parse("0.0.25")))
     assert named == _again(read_inputs(context, fresh_settings=False), tmp_path)
+
+
+def test_a_release_date_composes_the_released_heading_and_its_baseline(git_sandbox: GitSandbox, tmp_path: Path) -> None:
+    """Item 5's request: the target's section gets the released heading with the captured date and a record baseline."""
+    release = VersionToken.parse("0.0.25")
+    plan, _starter = _plan(git_sandbox, tmp_path, _STANDARD, ChangelogRequest(release, release_date="2026-12-10"))
+    root = _new(plan, ROOT)
+    assert b"## [v0.0.25] - 2026-12-10 - Next Steps\n" in root
+    assert b"unreleased" not in root
+    assert release in [baseline.version for baseline in read_record(_new(plan, RECORD)).sections]
+    assert not plan.needs_confirmation
 
 
 @pytest.mark.parametrize(("root", "version", "region"), [

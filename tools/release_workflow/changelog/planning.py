@@ -4,35 +4,37 @@ Step 10 of v0.14.0 changelog-management (design "Target flow of the
 changelog commands", "Commands, operation tokens and options", "Explicit
 revision of a released section" and "Pending repartition, preview and
 acceptance"; design decisions Q01 and Q29; requirement Q11 and Q19; plan
-decision Q06). Planning takes no lock, asks nothing and writes nothing, so it
-passes with Step 11 absent; `inputs.read_inputs` reads what it plans from.
+decision Q06). Planning takes no lock, asks nothing and writes nothing;
+`inputs.read_inputs` reads what it plans from.
 
-- `ChangelogRequest`: the version the token names (`None` for none or
-  `latest`), the `--commit-list-lines` region, `--accept`, and whether the
-  run may prompt. Only planning reads `version.txt` and the tags, so it tells
-  the token's meaning: an eligible release HEAD reaches is a revision, the
-  `version.txt` version tagged on HEAD included; else the `version.txt`
-  version renders as usual; any other version fails with status 2. The
-  plan's `revision` field would repeat that: left out (a Step 10 decision).
+- `ChangelogRequest`: the token's version (`None` for none or `latest`), the
+  `--commit-list-lines` region, `--accept`, whether the run may prompt and,
+  from Step 11, item 5's release date. Planning tells the token's meaning:
+  an eligible release HEAD reaches is a revision, the `version.txt` version
+  tagged on HEAD included; else the `version.txt` version renders as usual;
+  any other version fails with status 2 (no `revision` field: Step 10). At
+  release (Step 11) only the `version.txt` version may be named, never a
+  revision: any other version fails with status 2 before any render.
 - `plan_generated` classifies the version (never refusing a revision),
   checks the sources (a release only an unowned file holds is named before
   any render) and runs the automatic `init`, so a new rules file joins the
   write set. An ordinary run first-renders a missing root, rebuilds the
-  target in case 4 unless identical and drops other unreleased sections; a
-  revision replaces only the located list, its section kept as read so
-  every other byte stays, and waits while an ordinary run has work. The set
-  is placed, assembled and checked; the record is rewritten when an archive
-  or released section is written or deleted. A repartition and a changed
-  revision need confirmation.
-- `PlannedWrite`: one root-relative path, its `WriteAction` and its captured
-  and new bytes; Step 11 maps the action by value to its shared write.
+  target in case 4 unless identical and drops other unreleased sections; at
+  release the target gets the released heading with the date, its baseline
+  is recorded and the set is checked at release. A revision replaces only
+  the located list, its section kept as read so every other byte stays, and
+  waits while an ordinary run has work. The set is placed, assembled and
+  checked; the record is rewritten when an archive or released section is
+  written or deleted. A repartition and a changed revision need confirmation.
+- `PlannedWrite`: a root-relative path, its `WriteAction`, its captured and
+  new bytes; Step 11 maps the action by value to its shared write.
 - `plan_listing`: one tab-separated line per path in byte order (action,
   path, SHA-256 of the captured and new bytes, or `absent`); `plan_digest`
   is its SHA-256 and stays internal.
 - The plan's `preview`: placement's rows, then each other written file in
-  path order with what changes in it, then a revision's line differences in
-  the file that holds the section; `preview_text` frames them between
-  `preview: confirmation needed` and `end of preview`, with no digest.
+  path order with what changes in it, then a revision's line differences;
+  `preview_text` frames them between `preview: confirmation needed` and
+  `end of preview`, with no digest.
 
 Each source is parsed once, each file holding a released section the run
 writes once more; the write set is sorted once by path.
@@ -53,7 +55,11 @@ from tools.release_workflow.changelog.classification import (
     classify,
     refusal,
 )
-from tools.release_workflow.changelog.compose import ComposedSection, compose
+from tools.release_workflow.changelog.compose import (
+    ComposedSection,
+    compose,
+    released_heading,
+)
 from tools.release_workflow.changelog.document import (
     check_archive_preamble,
     check_root_preamble,
@@ -139,12 +145,13 @@ _RECORD_DETAIL = "the provenance record of the archives and commit lists the eng
 
 @dataclass(frozen=True)
 class ChangelogRequest:
-    """What a generated run asks for: the version its token names, the revised region and how it may confirm."""
+    """What a run asks for: the token's version, the revised region, how it may confirm, and item 5's release date."""
 
     version: VersionToken | None = None
     lines: tuple[int, int] | None = None
     accept: bool = False
     interactive: bool = False
+    release_date: str | None = None
 
 
 class WriteAction(StrEnum):
@@ -176,7 +183,11 @@ class Rendered:
 
 @dataclass(frozen=True)
 class ChangelogPlan:
-    """The complete write set of a run, what happens to its sections, its notices and its preview rows."""
+    """The complete write set of a run, what happens to its sections, its notices, its preview rows and its target.
+
+    `target` is the core version `version.txt` prepares, the version the run plans for; Step 11 labels the run's
+    evidence with it, so a release plan and its evidence always name one version.
+    """
 
     writes: tuple[PlannedWrite, ...]
     created: tuple[VersionToken, ...]
@@ -187,6 +198,7 @@ class ChangelogPlan:
     notices: tuple[str, ...]
     needs_confirmation: bool
     preview: tuple[str, ...]
+    target: VersionToken
 
 
 @dataclass(frozen=True)
@@ -216,6 +228,7 @@ class _Run:
     rules: tuple[Rule, ...]
     created_rules: bytes | None
     renderer: Renderer
+    release_date: str | None
 
 
 @dataclass(frozen=True)
@@ -243,8 +256,14 @@ class _Built:
 
 
 def _revision(request: ChangelogRequest, classification: Classification, history: ReleaseHistoryResult) -> ReleaseEntry | None:
-    """Return the release a token asks to revise, `None` for an ordinary run; refuse any other version or a lone region."""
+    """Return the release a token asks to revise, `None` for an ordinary run; refuse any other version or a lone region.
+
+    At release, only the version `version.txt` prepares may be named, and it is never a revision.
+    """
     version = request.version
+    if request.release_date is not None:
+        _check_release_target(version, classification)
+        return None
     entry = None if version is None else next((item for item in history.entries if item.boundary.version.key == version.key), None)
     if entry is None and version is not None and version.key != classification.version.key:
         msg = (f"changelog v{version}: v{version} is neither v{classification.token}, the version version.txt prepares, "
@@ -253,6 +272,14 @@ def _revision(request: ChangelogRequest, classification: Classification, history
     if entry is None and request.lines is not None:
         raise ChangelogError(_LINES_ALONE)
     return entry
+
+
+def _check_release_target(version: VersionToken | None, classification: Classification) -> None:
+    """At release, accept only the version `version.txt` prepares: any other fails with status 2, before any render."""
+    if version is not None and version.key != classification.version.key:
+        msg = (f"changelog at the release of v{version}: version.txt prepares v{classification.token}, and a release "
+               "writes the changelog of that version only; release the version version.txt prepares")
+        raise ChangelogError(msg)
 
 
 def _parse_set(before: Mapping[str, bytes], archives: Sequence[ArchiveRange]) -> list[ParsedFile]:
@@ -308,20 +335,23 @@ def _rules(inputs: ChangelogInputs) -> tuple[tuple[Rule, ...], bytes | None, tup
 
 
 def _target(run: _Run, built: _Built, replaced: Section | None) -> None:
-    """Render the target over HEAD's range and compose its unreleased section, keeping an identical present one."""
-    inputs, classification = run.inputs, run.classification
+    """Render the target over HEAD's range and compose its section, unreleased or, at release, released and baselined."""
+    inputs, version, title = run.inputs, run.classification.version, run.inputs.document.title
     head = inputs.history.head
     commits = {entry.boundary.name: entry.boundary.commit for entry in inputs.history.entries}
     request = RenderRequest(head.range, None if head.baseline is None else commits[head.baseline], inputs.head, head.commits)
     rendered = run.renderer.render(request)
-    composed = compose(classification.heading(inputs.document.title), inputs.document.notes, rendered.content,
-                       version=classification.version, rules=run.rules, ending=run.sources.ending)
-    built.renders.append(Rendered(classification.token, head.range, head.commits))
+    heading = run.classification.heading(title) if run.release_date is None else released_heading(version, run.release_date, title)
+    composed = compose(heading, inputs.document.notes, rendered.content, version=version, rules=run.rules, ending=run.sources.ending)
+    built.renders.append(Rendered(run.classification.token, head.range, head.commits))
     if replaced is not None and same_as_generated(replaced.span, composed.content):
         built.pieces.append(replaced)
         return
-    built.pieces.append(NewSection(classification.version.key, composed.content, SectionKind.UNRELEASED))
-    built.created.add(classification.version.key)
+    built.pieces.append(NewSection(version.key, composed.content,
+                                   SectionKind.UNRELEASED if run.release_date is None else SectionKind.RELEASED))
+    built.created.add(version.key)
+    if run.release_date is not None:
+        built.composed[version.key] = (version, composed)
 
 
 def _first_render(run: _Run, built: _Built) -> None:
@@ -491,11 +521,13 @@ def _finish(run: _Run, built: _Built, revision: ReleaseEntry | None) -> Changelo
     after = assemble(placement, sources.before, header=sources.header, ending=sources.ending)
     revised = () if built.revision is None else (built.revision.version.key,)
     changes = check_assembled(sources.before, after, created=built.created, revised=revised,
-                              context=Assembly(inputs.settings, sources.header, inputs.history, run.classification.version))
+                              context=Assembly(inputs.settings, sources.header, inputs.history, run.classification.version,
+                                               at_release=run.release_date is not None))
     writes = _writes(sources.before, after, placement.deleted, _extra(run, built, placement, after))
     preview = _preview(run, built, preview_rows(current, placement), writes, after)
     return ChangelogPlan(writes, changes.created, changes.revised, changes.moved, built.dropped, tuple(built.renders),
-                         _notices(run, built, placement), is_repartition(current, placement) or bool(changes.revised), preview)
+                         _notices(run, built, placement), is_repartition(current, placement) or bool(changes.revised), preview,
+                         run.classification.version)
 
 
 def plan_generated(inputs: ChangelogInputs, request: ChangelogRequest, renderer: Renderer) -> ChangelogPlan:
@@ -521,7 +553,7 @@ def plan_generated(inputs: ChangelogInputs, request: ChangelogRequest, renderer:
     sources = _sources(inputs)
     _check_sources(sources, inputs, classification)
     rules, created_rules, rule_notices = _rules(inputs)
-    run = _Run(inputs, sources, classification, rules, created_rules, renderer)
+    run = _Run(inputs, sources, classification, rules, created_rules, renderer, request.release_date)
     built = _ordinary(run) if revision is None else _revise(run, revision, request.lines)
     built.notices[:0] = rule_notices
     return _finish(run, built, revision)
