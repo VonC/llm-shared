@@ -22,6 +22,12 @@ before any setup, on a stand-in collected session, and the class mark is
 refused by the collector check like the module mark, in one parametrized
 test. Real sessions still prove the wiring: conflicting reasons fail
 collection, and an invalid declaration stops every test from running.
+
+Step 11 removed the six embedded sessions of the unused-fixture declaration
+cases, after a loaded whole-suite walk measured 0.44 and 0.55 s for two of
+them while each costs 0.03 s or less alone: each declaration, built on a
+decorated stand-in fixture, now fails the declaration check the session's
+validation runs before setup, called directly with the fixture index.
 """
 
 # pyright: reportPrivateUsage=false
@@ -32,12 +38,15 @@ import ast
 import re
 from pathlib import Path, PureWindowsPath
 from types import ModuleType, SimpleNamespace
-from typing import cast
+from typing import TYPE_CHECKING, Any, cast
 
 import llm_shared_process_audit as audit
 import pytest
 
 from tests.unit.tools.shared_lifecycle.inline_session import run_inline
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 _REGISTER = """
 import pytest
@@ -99,21 +108,28 @@ def test_an_inherited_permission_is_refused_by_the_collector_check(tmp_path: Pat
         state._modules(_collected([]))
 
 
-@pytest.mark.parametrize("declaration", [
-    "[]", "{object(): 'why'}", "{service: ''}", "{service: 4}",
-    "{service.__wrapped__: 'why'}",
-    "{pytest.fixture(lambda: None): 'unregistered'}",
-])
-def test_all_fixture_entries_are_validated(tmp_path: Path, capsys: pytest.CaptureFixture[str], declaration: str) -> None:
-    """Unused fixtures still require a dict, decorated registered keys and reasons."""
-    (tmp_path / "conftest.py").write_text(_REGISTER + f"""
-@pytest.fixture
-def service(): pass
-LLM_SHARED_PROCESS_FIXTURES = {declaration}
-""", encoding="utf-8")
-    (tmp_path / "test_case.py").write_text("def test_case(): pass\n", encoding="utf-8")
-    assert run_inline(tmp_path, plugins=(audit,)) == pytest.ExitCode.USAGE_ERROR
-    assert "LLM_SHARED_PROCESS_FIXTURES" in capsys.readouterr().err
+_DECLARATIONS: dict[str, Callable[[Any], object]] = {
+    "[]": lambda _service: [],
+    "{object(): 'why'}": lambda _service: {object(): "why"},
+    "{service: ''}": lambda service: {service: ""},
+    "{service: 4}": lambda service: {service: 4},
+    "{service.__wrapped__: 'why'}": lambda service: {service.__wrapped__: "why"},
+    "{pytest.fixture(lambda: None): 'unregistered'}": lambda _service: {pytest.fixture(lambda: None): "unregistered"},
+}
+
+
+@pytest.mark.parametrize("build", list(_DECLARATIONS.values()), ids=list(_DECLARATIONS))
+def test_all_fixture_entries_are_validated(tmp_path: Path, build: Callable[[Any], object]) -> None:
+    """Unused fixtures still require a dict, decorated registered keys and reasons, refused by the check before setup."""
+    def service() -> None:
+        """Stand for a conftest fixture no test uses."""
+
+    decorated = pytest.fixture(service)
+    module = ModuleType("conftest")
+    module.__dict__["LLM_SHARED_PROCESS_FIXTURES"] = build(decorated)
+    index = {id(service): [cast("audit.Fixture", SimpleNamespace(argname="service"))]}
+    with pytest.raises(pytest.UsageError, match="conftest LLM_SHARED_PROCESS_FIXTURES"):
+        audit.AuditSession(tmp_path)._declarations(module, index, type(decorated))
 
 
 def test_empty_collected_module_is_validated(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
