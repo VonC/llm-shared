@@ -1,22 +1,22 @@
 # v0.14.0 changelog-management implementation tracking and validation
 
-No, it is not implemented.
+Yes, it is implemented.
 
 This document tracks the thirteen steps of the
 [implementation plan](plan.v0.14.0.changelog-management.md) for item 4 of the
-sibling release tooling umbrella. Step 1, the foundation extensions, Step 2,
-the shared managed-file transition, Step 3, the changelog document model,
-Step 4, the version classification and release agreement, Step 5, the
-fix rules with the legacy conversion and the Perl corpus, Step 6, the
-git-cliff configuration, rendering and section composition, Step 7,
-placement, provenance and repartition, Step 8, the first render and the
-explicit revision, Step 9, curated validation, Step 10, the plan and its
-preview, and Step 11, the confirmed transition with item 5's entry points,
-are implemented; the parity recordings, the
-`changelog` and `fixes`
-commands (the first word typed after the engine's launcher, as `changelog` in
-`release_alias.bat changelog`, which `uc` types) and their documentation all
-remain to be written.
+sibling release tooling umbrella, and all thirteen are implemented: Step 1,
+the foundation extensions, Step 2, the shared managed-file transition, Step
+3, the changelog document model, Step 4, the version classification and
+release agreement, Step 5, the fix rules with the legacy conversion and the
+Perl corpus, Step 6, the git-cliff configuration, rendering and section
+composition, Step 7, placement, provenance and repartition, Step 8, the first
+render and the explicit revision, Step 9, curated validation, Step 10, the
+plan and its preview, Step 11, the confirmed transition with item 5's entry
+points, Step 12, the parity recordings and the membership check, and Step 13,
+the `changelog` and `fixes` commands (the first word typed after the engine's
+launcher, as `changelog` in `release_alias.bat changelog`, which `uc` types),
+the `uc` and `uvf` aliases, the acceptance matrix through `cli.main` and
+their documentation.
 
 > Initial-skeleton note: this first version was written by the `write-plans`
 > skill, before any implementation check. It fills `Goal for Step N` and
@@ -3824,9 +3824,24 @@ legacy pipeline are listed above, with their reasons.
 
 ### Analysis of Step 13 implementation state
 
-Not started. Step 13 is not implemented because `changelog` and `fixes` are
-not shipped operations, the two options do not parse, and no alias fragment
-or reference page exists.
+Yes. Step 13 has been fully implemented.
+
+The `changelog` and `fixes` commands, their two options, the alias fragment,
+the reference pages and the whole acceptance matrix are in place: every row
+of the design's acceptance table runs through `cli.main` in the file the
+ownership map names. A first check found fifteen rows without that proof;
+they are now written. Code review round 1 found six more gaps and round 2
+two more in the curated lookup, each now repaired with its regression test
+(see "Code review round 1 repairs" and "Code review round 2 repairs"). The
+round 2 reviewer verified the six round 1 repairs, and its independent
+affected run finished with exit 0, zero failures and zero warnings.
+
+The round 3 reviewer verified both lookup repairs. The CLI regression
+checks status 2, empty stdout and the byte location for malformed UTF-8.
+The missing-version regression records one parse each for the root and its
+destination archive. The independent whole-scope affected run exited 0
+with zero failures and warnings. The commit-plan checker accounted for
+all 37 staged paths in eight groups and returned zero diagnostics.
 
 ### Goal for Step 13
 
@@ -3848,24 +3863,215 @@ end and the reference documentation.
 
 ### What was implemented for Step 13
 
-_(empty — no check has taken place yet.)_.
+- **Command surface**: `cli.py` parses `--accept` (no value) and
+  `--commit-list-lines` (once); `Handler` gains `options` and
+  `validate_options`; `SHIPPED_HANDLERS` adds `changelog` and `fixes`.
+  `_select` refuses an option the handler does not declare, with status 2
+  before any read, through `_check_tokens` and `_check_options` (split for
+  the complexity gate). `invocation.py` carries `accept` and
+  `commit_list_lines` on the request and the context.
+- **`changelog` handler**: `commands.py` validates the tokens (none,
+  `latest`, `vX.Y.Z` or `X.Y.Z`; a snapshot, a malformed version or an extra
+  token fails with status 2) and the options (`--commit-list-lines` only on
+  a revision). Generated mode runs Step 11's `run_changelog` with the console
+  prompt, the production git-cliff starter and the preview record, and prints
+  the `created`, `replaced` and `deleted` records then the `rendered` lines,
+  `unchanged`, or the complete preview. `--accept` on a run with nothing to
+  confirm is a notice. Curated mode prints `valid sections=<n>` or the looked-up
+  section.
+- **`fixes` handler**: `fixes_command.py` runs `init`, `convert` and
+  `dry-run`; the two writing operations go through the changelog transition
+  under the lock; curated mode prints the three plain-language notices, with
+  `unchanged` for `init` and `convert`, and reads no rules or changelog file.
+- **Notices outside the file list**: `planning._notices` opens with the
+  release selector's warnings, and `transition._Passes.plan` with the notices
+  of the git-cliff configuration's discovery, so the unvalidated-release
+  warning and the not-read configuration files reach standard error (design
+  acceptance rows on both).
+- **Alias fragment and documentation**: `bin/changelog.doskey` holds the `uc`
+  and `uvf` lines; `wiki/reference/changelog-management.md` is new (commands,
+  options, aliases, output, statuses, configuration, both modes, fix rules,
+  recovery, and where to change release notes and wording, requirement Q06);
+  `aliases-and-launchers.md`, `automation-and-direct-invocation.md`,
+  `templates.md` and `wiki/README.md` list the new commands, aliases and the
+  starter rules template.
+- **Tests**: `test_cli_tdd.py`, `test_invocation_tdd.py`,
+  `test_changelog_commands_tdd.py` and `test_changelog_fixes_command_tdd.py`
+  cover the parsing, the output contract, the statuses and the curated
+  notices. Six acceptance files run the design rows through `cli.main` with
+  the repository simulation, the fake starter and `tmp_path`:
+  generated, history (split from generated by the plan's split guidance),
+  archive, curated, rules and recovery, with
+  `test_ordering_keys_keep_commits` and `test_frozen_inputs_root_only`
+  replaying Step 12's recordings. `changelog_command_support.py` binds the
+  seams; `launcher_simulation.py` routes the Git calls the commands make.
+- **Rows the first check found missing**: the history file now holds the
+  revision after a byte-preserving move to an archive, the old list quoted in
+  the notes and the editorial heading above the list (both refused with the
+  two candidate ranges, the second then revised at the named lines), blank
+  lines causing no false refusal, a bullet also in the notes kept, `18:18`
+  on a section with no list (the `40:40` row), and the equal-instant and
+  cleaned-annotation first renders. The archive file holds the former last
+  section followed directly, the section moved to the end of a new archive
+  with its empty lines, and the check failure repaired otherwise (status 1,
+  new preview). The recovery file holds the run killed after the archive's
+  write (a `BaseException` from the recorder, so no handler restores), named
+  by the next run and restored by hand from the retained copies, and each
+  domain's evidence meeting the other domain's writer, `uc` or
+  `versions set`, `writing` evidence stopping it and completed residue
+  removed with a notice, with a free lock and after recovering a dead
+  owner's.
+- **Native record refreshed**: `native_checks.v1.json` was taken again at
+  milestone `final`, since its two `gcliff` checks bind `invocation.py`; all
+  sixteen checks and the timeout check passed.
+- **Code review round 1 repairs**:
+  - A curated lookup printed a lone carriage return inside a line as a line
+    break: `OperationResult` gains `verbatim`, written unchanged by
+    `render`, and the lookup's section is `verbatim`
+    (`test_verbatim_data_keeps_its_carriage_returns`; the CLI lookup test
+    now holds a lone return).
+  - A curated lookup read every declared archive, so an unreadable unrelated
+    one failed it: `curated.lookup_section` reads the root, then the
+    destination archive only when the root lacks the section
+    (`test_curated_lookup_opens_no_unrelated_archive`, both lookups run
+    over the Step 9 lookup cases).
+  - `production_starter` resolved the pin and the download budget before
+    the transition, so a refused budget hid leftover evidence and another
+    operation's lock: they now resolve at the starter's first call, inside
+    the reconciled check (`test_a_refused_budget_is_reconciled_like_a_check`:
+    alone status 2 naming the variable, with unfinished evidence status 2
+    naming it, under another lock status 1).
+  - `test_ordering_keys_keep_commits` filtered the written lines: it now
+    runs the four recorded orderings (`topo_order = false` or `true`,
+    `topo_order_commits`, `sort_commits = "newest"`) and compares the whole
+    written list with each recording, in order.
+  - The release reader's legacy-only row now also runs through
+    `fixes dry-run` (`test_fixes_dry_run_reads_the_legacy_rules_in_memory`):
+    the converted rule changes the report, both notices reach stderr, no
+    rules file appears. Its other caller, item 5's release lifecycle, is not
+    shipped yet; `release_rules` stays checked directly for it.
+  - The reference page's first script invocation now names the project with
+    `--project-root` or `--project-root-env`.
+  - Test budget: the speed walk on the repaired tree measured
+    `test_a_byte_preserving_move_keeps_the_recorded_offset` at 0.109 s of
+    lifecycle CPU, over the 0.100 s ceiling. It now runs on a project whose
+    HEAD carries `v0.0.25`, so its three runs render only the two
+    revisions, not an unreleased section each time: 0.0625 s, the same row
+    checked.
+- **Code review round 2 repairs**, each with its regression test:
+  - A found curated section holding bytes that are not UTF-8 is refused
+    with status 2 and nothing on stdout, named by file, line and byte as
+    `text.line_text` names them for the grammar checks; the command decodes
+    the section strictly, so no replacement character is ever printed. Bytes
+    elsewhere in the file are not checked, as the design's lookup runs no
+    other check. Proven through `cli.main` on a CRLF root
+    (`test_curated_lookup_refuses_a_section_that_is_not_utf8`) and on both
+    lookups (`test_a_found_section_that_is_not_utf8_fails_naming_its_line`,
+    where the same byte in another section does not stop a lookup).
+  - `lookup_section` reports a missing section from the files it already
+    parsed, the searched and absent paths kept, instead of handing the bytes
+    to `lookup` for a second parse;
+    `test_lookup_section_parses_each_file_once_for_a_missing_section`
+    counts one parse of the root and one of its archive, and the four
+    missing-section cases still give the same message for both lookups.
+- **Validation evidence**: `ghog day --whole-suite` (the command `pw scope
+  day` prints) exit 0 at 2026-12-11T13:53:31+01:00, with every row above;
+  `ghog day --full=cov --whole-suite` exit 0, `cov=100`, at
+  2026-12-11T13:26:23+01:00, the production modules unchanged since;
+  `ghog day --full=speed --whole-suite`, the review's validation set, exit
+  0 at 2026-12-11T14:04:04+01:00 (9947 tests), on the tree repaired after
+  code review round 1 at 2026-12-11T15:58:59+01:00 (9965 tests) and after
+  round 2 at 2026-12-11T16:29:48+01:00: 9969 tests, `cov=100`, no duration
+  outlier, no exclusion, check and affected run afresh;
+  `rg -n 'uv=|uvr=' bin/changelog.doskey` and
+  `rg -n 'sha256|digest' wiki/reference/changelog-management.md` find
+  nothing; `spellcheck.bat check` and `markdown-check.bat` pass on the
+  changed pages.
 
 ### New types or classes introduced for Step 13
 
-_(empty — no check has taken place yet.)_.
+- `ChangelogCommand` (`changelog/commands.py`): the `changelog` handler,
+  with `validate_changelog`, `validate_options`, `console_confirm`,
+  `production_starter` and `written_records`.
+- `FixesCommand` (`changelog/fixes_command.py`): the `fixes` handler, with
+  `validate_fixes`.
+- `Handler.options` and `Handler.validate_options` (`cli.py`), and the
+  `accept` and `commit_list_lines` fields of `InvocationRequest` and
+  `InvocationContext`: the option allowance per handler.
+- `Commands` (`tests/.../changelog_command_support.py`): the test seam that
+  writes a project and runs one command through `cli.main` with the fake
+  starter, the confirmation, the recorder and the lock factory.
+- Code review round 1: `OperationResult.verbatim` (`results.py`), data
+  written without line-ending normalization, and `curated.lookup_section`,
+  the lookup that reads only the files its search needs.
 
 ### Architecture check for Step 13
 
-_(empty — no check has taken place yet.)_.
+- **Handlers at the command boundary**: `commands.py` and `fixes_command.py`
+  translate tokens and options into Step 11's `ChangelogRequest` and the
+  transition, and render an `OperationResult`; they hold no changelog rule.
+  The console prompt and the production starter are the two adapters the
+  handler wires, and tests replace both.
+- **Load-time cost**: `cli.py` imports the two handler modules for its table;
+  their domain imports stay inside the functions, so the version commands
+  load no changelog module.
+- **Domain direction**: the two notice changes stay inside planning and the
+  transition, which already owned the selector and the configuration's
+  discovery; no domain module imports the CLI.
+
+No DDD-Hexagonal violation or adapter smell is visible: nothing needs fixing
+in the architecture for Step 13.
 
 ### Performance check for Step 13
 
-_(empty — no check has taken place yet.)_.
+- **No new `O(n^2)` or `O(n log n)` path**: the handlers parse a bounded
+  token list and print one record per written file and per rendered range.
+- **Hot-path bound**: a command run costs what Step 11's transition costs,
+  linear in the bytes of the managed files; the option check is constant.
+- **Startup or background path**: the lazy imports keep `version` and
+  `versions` from loading the changelog package.
+- **Plan-bound alignment**: within the plan's linear bound; the acceptance
+  tests stay inside the 0.1 s CPU budget or its band.
+
+A curated lookup parses each file it reads once, a missing version
+included (code review round 2), and its UTF-8 check is linear in the bytes
+of the found section. No performance issue needs addressing for Step 13.
 
 ### Unit test coverage check for Step 13
 
-_(empty — no check has taken place yet.)_.
+The coverage gate measures `tools` (`[tool.coverage.run] source`), so every
+changed production module is in scope; `changelog/__init__.py` is omitted by
+the gate and holds only its docstring; `bin/changelog.doskey` and the pages
+are not Python.
+
+- **`changelog/commands.py`**: 100%, `test_changelog_commands_tdd.py`.
+- **`changelog/fixes_command.py`**: 100%,
+  `test_changelog_fixes_command_tdd.py`.
+- **`cli.py`**: 100%, `test_cli_tdd.py`.
+- **`invocation.py`**: 100%, `test_invocation_tdd.py`.
+- **`changelog/planning.py`**, **`changelog/transition.py`**: 100%, with the
+  new notice lines reached by their own test folders and the acceptance rows.
+- **`results.py`**, **`changelog/curated.py`** (code review round 1): 100%,
+  `test_results_tdd.py` and `test_changelog_curated_tdd.py`.
+
+No, there is no unit-tested class below 100% that needs completing for
+Step 13.
 
 ### Feature integrity for Step 13
 
-_(empty — no check has taken place yet.)_.
+- **Existing feature behavior**: `version` and `versions` keep their tokens
+  and outputs; they now refuse `--accept` and `--commit-list-lines` with
+  status 2, as the step requires. Three existing tests that pinned the
+  shipped table were widened to the four operations.
+- **Reporting or diagnostics**: the release selector's warning and the
+  not-read configuration notice now reach standard error, as the design rows
+  require. `render` still normalizes every other operation's data and every
+  diagnostic to LF; only data marked `verbatim`, the curated lookup's, is
+  written unchanged.
+- **Compatibility or rollout note**: `senv.bat` does not load
+  `bin/changelog.doskey` yet; item 8 copies the lines into `senv.doskey`.
+
+A curated lookup prints its section exactly or fails: since code review
+round 2, a section that is not UTF-8 gives status 2 and nothing on stdout,
+never a replacement character. No existing feature or reporting capability
+appears impaired.
