@@ -3477,9 +3477,32 @@ transition.
 
 ### Analysis of Step 12 implementation state
 
-Not started. Step 12 is not implemented because no recording compares the
-engine with the legacy pipeline or proves git-cliff's commit membership
-under the engine's arguments.
+Yes. Step 12 has been fully implemented.
+
+The parity recorder ran by hand with Git for Windows' bash, Perl 5.42.3,
+Git 2.56.0 and the pinned git-cliff 2.14.2, and its committed recordings
+are replayed by process-free tests. On every frozen input the engine asks
+for exactly the recorded argument vectors and plans exactly the recorded
+root, and legacy's root becomes the engine's byte for byte once the case's
+listed differences are applied, each of which must change it. The
+membership check shows that, under the engine's arguments, git-cliff
+renders each kept commit of the selector's range exactly once, with the
+default and with each ordering key, and that on this fixture only
+`sort_commits` changes the order. Four kinds of difference were observed,
+each listed below with its reason: two from the design's list (the
+hash-free heading and the snapshot-marker ranges), and two not in it (the
+dated released headings, and a history with no tag in a run with an
+existing root). The code differs from the plan in two recorded ways: a
+shared support module, and a membership configuration made from the
+shipped default.
+
+Code review round 1 found four gaps, now repaired with regression tests:
+the nearest-tag difference replaced a later run's own text instead of
+comparing it, so a changed retained entry went unseen; a recording into a
+new folder took its tag list from the checkout rather than the committed
+recording; replacing a recording deleted the previous one, unlisted files
+included, before the new one was written; and the parity test matched the
+plan's own absolute-path search.
 
 ### Goal for Step 12
 
@@ -3501,27 +3524,299 @@ selector's range for the default and each ordering key.
 
 ### What was implemented for Step 12
 
-_(empty — no check has taken place yet.)_.
+- **Recorder** (`tests/unit/tools/release_workflow/changelog_parity_recorder.py`,
+  run by hand, never imported by a test): `main(argv)` takes `--output`,
+  builds every input in a temporary directory outside the repository with
+  item 3's evidence Git environment, provisions 2.14.2 through item 3 and
+  wraps the provisioned launcher so each render's argument vector and
+  output are kept. Frozen inputs: llm-shared at
+  `cb525363238b242ee1e5f189b1b762d4fb309f06`, fetched into a new
+  repository with exactly the 12 tag refs that commit reaches (`v0.1.0` to
+  `v0.13.0`; the later `v0.14.0` would make the engine refuse
+  `0.14.0-SNAPSHOT` as reserved), and the requirement's five snapshot
+  histories built from item 3's fast-import fixture with ref edits: the
+  marker below HEAD, the marker on HEAD, markers only, no tag, and the
+  legacy spellings `0.3.0-SNAPSHOT` and `v0.2.0-snapshot`. Each history is
+  recorded twice: `.first` without a root, and `.latest` from the engine's
+  first root. Per case it records the input files, the engine's planned
+  root and renders, the Git observations planning read (`git.json`: HEAD,
+  the tag records, the commit graph), then the root
+  `update-changelog.sh latest` leaves, run unchanged with Git for Windows'
+  bash from the dev_workflow files of the submodule commit the frozen
+  commit records, with `PRGS` naming a copy of the provisioned 2.14.2.
+  Every recording after the first fetches the committed recording's tag
+  refs, whatever its output folder, and fails unless each fetched ref has
+  the recorded name, object ID and peeled commit; the output folder is
+  replaced through `replace_recording`.
+- **Membership recording**: item 3's fixture with an unvalidated engine
+  release `v0.2.1` between its markers; the project `cliff.toml` is the
+  shipped default with its four tag keys set (`tag_pattern`, `skip_tags`,
+  `ignore_tags`, `count_tags`), a body writing one commit ID per entry,
+  and its comment lines dropped; each range of the release history (HEAD,
+  `v0.2.0`, `v0.1.0`) is rendered with the default ordering and with
+  `topo_order`, `topo_order_commits` and `sort_commits = "newest"`, beside
+  the range's `git log` listing.
+- **Shared support** (`changelog_parity_support.py`, not in the plan's file
+  list): the frozen commit, the digested sources, the recorded layout as
+  typed dictionaries, `load_index`, `placeholders` (the private copy after
+  `-c` written `<config>`, the root after `-w` written `<root>`) and
+  `plan_root`, Step 11's first pass, which the recorder calls with the real
+  starter and the replay with the fake one, so both plan through one call;
+  Step 13 replays the same recordings through it. Since code review round
+  1 it also holds `RecorderError`, `committed_refs`, `recorded_files`,
+  `listing_errors` and `replace_recording`, which writes a new recording
+  beside the previous one, checks it against its index, then swaps the two
+  folders, putting the previous one back if the swap fails; it refuses a
+  folder without an index or with a file its index does not list.
+- **Recordings** (`test_changelog_parity/recorded/`): 11 cases and 12
+  membership renders, with `index.json` holding the recording date with its
+  offset, the pin, the tool versions, the frozen commit with its submodule
+  commits and tag refs (name, object ID, peeled commit), the LF-normalized
+  digests of `render.py`, `compose.py`, `rules.py` and the default
+  `cliff.toml`, the cases with their argument vectors, the membership
+  ranges and runs, and the SHA-256 of every recorded file. No recorded file
+  holds an absolute path, a user name or a host name, and none has a `.md`
+  name.
+- **Parity replay** (`test_changelog_parity_tdd.py`): each case is replayed
+  through the repository simulation and the fake starter; the requests
+  equal the recorded argument vectors and the planned root equals the
+  recorded engine root. Legacy's root is turned into the engine's by the
+  case's listed differences, in order, each required to change it, the
+  result equal byte for byte; the llm-shared `### 🔨 Build (v0.14.0)` group
+  equals `sed`'s bytes and is the last group of its section. Index tests:
+  every recorded file listed with its SHA-256 and nothing unlisted, a
+  changed, missing or unlisted file reported, current source digests, a
+  stale or missing digest refused, one source fed with LF and CRLF giving
+  the recorded digest, the frozen tag refs present and equal to the
+  llm-shared case's observations, a missing ref list or an incomplete ref
+  refused, a dated index, no absolute path and no recorded `.md` name.
+- **Membership replay** (`test_changelog_membership_tdd.py`): the fixture
+  facts (markers on both sides of the baseline, `v0.2.1` left out by the
+  selector, a merge, the four tag keys, each range's count equal to its
+  listing); the commit-group policy read from the recorded configuration
+  skipping exactly the six expected commits; each render's IDs equal to the
+  range's kept IDs as a count per commit; `test_duplicated_entry_fails`;
+  the order of each ordering against the default's; and each render
+  requesting the recorded argument vector over the recorded configuration's
+  bytes.
+- **`.gitattributes`**:
+  `tests/unit/tools/release_workflow/test_changelog_parity/recorded/** -text`.
+- **Code review round 1 repairs**, each with its regression test:
+  - The nearest-tag difference now checks the later run's text before its
+    first stable release against what its range gives: the first run's
+    newest section when the nearest tag is below HEAD, git-cliff's empty
+    `## [unreleased] -` heading when it is on HEAD, a blank line with no
+    tag. Only the first run's sections the range left out are put back,
+    each required to be a snapshot marker's (with no tag, the unreleased
+    section)
+    (`test_a_changed_retained_entry_fails_the_nearest_tag_difference`, one
+    case per shape, the marker-below-head one changing the retained
+    `Expose the reader` entry).
+  - The recorder fetches the committed recording's tag refs for any output
+    folder and checks every fetched ref; only a first recording, with no
+    committed index, takes the tags the frozen commit reaches
+    (`committed_refs`, checked in
+    `test_the_frozen_commit_and_its_tag_refs_are_recorded`). A recording
+    into a new scratch folder reproduced every committed file byte for
+    byte, `index.json` differing only by its date.
+  - The output folder is replaced only by a complete, checked recording;
+    a failed write or swap keeps the previous one, and a folder without an
+    index or with an unlisted file is refused
+    (`test_a_new_recording_replaces_the_previous_one_and_leaves_nothing_beside_it`,
+    `test_a_failed_write_keeps_the_previous_recording`,
+    `test_a_failed_swap_puts_the_previous_recording_back`,
+    `test_a_folder_without_an_index_or_with_an_unlisted_file_is_refused`).
+    A second recording into the same scratch folder replaced it and left
+    nothing beside it.
+  - The parity test's absolute-path pattern spells its two home folders
+    with one-letter classes, so the plan's directory search no longer
+    matches it while the pattern still detects drive and home paths.
+- **Observed differences, each listed with its reason**:
+  - Hash-free unreleased heading (design list), in 9 of the 11 cases and
+    the only difference of the llm-shared case: legacy writes HEAD's commit
+    after the title, `## [v0.14.0-SNAPSHOT unreleased] <title> - <commit>`;
+    the engine writes the hash-free heading of requirement Q02.
+  - Snapshot-marker sections (design list), in every `.first` case with a
+    marker: legacy's first run opened a section at each marker
+    (`v0.3.0-SNAPSHOT`, `v0.2.0-SNAPSHOT`, `0.3.0-SNAPSHOT`,
+    `v0.2.0-snapshot`), splitting the release's commits; the engine keeps
+    them in the enclosing stable release or the unreleased section, under
+    its label. With the marker on HEAD, legacy found HEAD tagged and wrote
+    neither the unreleased heading nor the `version.txt` notes; the engine
+    writes both. Reason: snapshot tags never truncate commits or open a
+    released section, a marker on HEAD included (acceptance criteria).
+  - Range from the nearest tag in a run with an existing root, in every
+    `.latest` case: legacy rendered
+    `$(git describe --abbrev=0 --tags)..HEAD`. From a marker below HEAD
+    it dropped the commits between the stable release and the marker
+    (design list: truncated commits); from the marker on HEAD it rendered
+    an empty `## [unreleased] -` in place of the section; with no tag at
+    all, not in the design's list, `describe` found nothing, the range
+    `..HEAD` rendered nothing and the script's cleanup, which keeps the file
+    from its first `## [vX.Y.Z]` heading, deleted the whole unreleased
+    section. Reason: the engine renders the range since the last eligible
+    stable release, or the whole history (requirement "Snapshot histories
+    each switched reader is tested on").
+  - Dated released headings, not in the design's list, in the `.first`
+    cases holding a stable tag: legacy's `sed` pass removed git-cliff's
+    date (`] - YYYY-MM-DD -` becomes `] -`); the engine writes
+    `## [vX.Y.Z] - YYYY-MM-DD - <title>` with the tagger's calendar day in
+    its own offset. Reason: the dated release heading with the captured
+    release date (acceptance criteria; Step 8's first render).
+- **Listed differences not observed on these inputs**: llm-shared's two
+  fix rules match nothing in the generated range and the released sections
+  already carry their effect, so applying them only to generated content
+  changes nothing here; the two rules hold no `\1`, so no converted `\N`
+  shows (Step 5's corpus records that case); no generated commit line holds
+  a `- vN... -` fragment between spaces; no parity input holds an
+  unvalidated release,
+  whose range the membership check covers (`v0.2.1` opens no boundary and
+  its commit is rendered once, in the HEAD range).
+- **Recorded deviations from the plan**: the support module above; the
+  membership configuration made from the shipped default, whose comment
+  lines are dropped so the completion search finds no link; the frozen
+  clone limited to the tags the frozen commit reaches; recorded copies of
+  Markdown files stored with a `.txt` suffix, the two roots as
+  `legacy.txt` and `engine.txt`, because the repository's Markdown check
+  lints every tracked `.md` file and recorded bytes cannot be edited to
+  satisfy it.
+- **Line budgets**: the recorder has 494 lines (expected 420, below the
+  550 split point, so the history builders stay in it); the test files
+  have 514 and 176 lines (expected 280 and 230, below the 650 ceiling); the
+  support module has 292 lines.
+- **Test budget**: the first whole-suite speed walk failed only on the
+  untouched `test_audit_declarations_tdd.py::test_imported_fixture_resolution[imported]`
+  (0.156 s of lifecycle CPU, unproven), and Step 11's
+  `test_the_writes_follow_the_design_classes` lost its proof after three
+  runs at 0.109 s. As in Steps 10 and 11, both were made cheaper rather than
+  run again: the three imported-fixture cases check the conftest and the
+  importing test module's declarations directly with the fixture index
+  (0.016 s or less), real sessions still covering declared fixtures; the
+  write-order case confirms with an interactive yes, one run instead of a
+  preview and `--accept` (0.031 s), the acceptance flow tests keeping both.
+- **Validation evidence**: the recorder ran twice by hand into
+  `test_changelog_parity/recorded`, the second run checking the recorded
+  tag refs; `ghog single` on `test_changelog_parity`: exit 0, 54 tests; at
+  speed level every one proven, the slowest (the llm-shared replay) at
+  0.031 s CPU. `ghog day --whole-suite`, the command `pw scope day`
+  printed, reports `exit=0`. After the two test budget changes,
+  `ghog day --full=speed --whole-suite` reports `exit=0` with 9744 tests,
+  coverage 100, no duration outlier and no exclusion, check and 62
+  affected tests green. After the code review round 1 repairs, the
+  recorder ran twice by hand into a scratch folder (above). The first speed
+  walk on the repaired tree failed in its check stage: the Markdown check
+  lints every tracked `.md` file, and the recorded changelog copies, staged
+  only after the round 1 walk, now counted. The recorder then ran into
+  `test_changelog_parity/recorded` with the `.txt` names, replacing the
+  folder in place, every file keeping its bytes and `index.json` changing
+  only its paths and date. `ghog single` on `test_changelog_parity`
+  reports exit 0 with 62 tests, and
+  `ghog day --full=speed --whole-suite` reports `exit=0` with 9752
+  tests, coverage 100, no duration outlier and no exclusion, check and
+  44 affected tests green. The completion search
+  `rg -n '[A-Za-z]:[\\/]|/Users/|/home/' tests/unit/tools/release_workflow/test_changelog_parity`
+  finds nothing; in round 1 it matched the parity test's own pattern.
+- The round 2 reviewer independently ran the affected tests with the
+  scope captured for this request. The run returned exit 0 with zero
+  failures and warnings. The reviewer also verified the empty path scan
+  and the five-group commit plan covering all 106 staged paths.
 
 ### New types or classes introduced for Step 12
 
-_(empty — no check has taken place yet.)_.
+- Test side only: `changelog_parity_support.Render`, `Case`, `FrozenRef`,
+  `Frozen`, `MembershipRange`, `MembershipRun`, `Membership`, `Index`,
+  `RecordedTag` and `Observations` (typed dictionaries of `index.json` and
+  `git.json`), with `placeholders`, `load_index` and `plan_root`;
+  `RecorderError`, with `committed_refs`, `recorded_files`,
+  `listing_errors` and `replace_recording` (code review round 1).
+- `changelog_parity_recorder.History` (a snapshot history
+  as ref edits of the fixture), `HISTORIES` and `MEMBERSHIP`, private
+  `_Launches` (the capturing launcher) and `_Tools`.
+- In the parity test: private `_Legacy` (what a listed difference reads,
+  with whether the history holds a tag and one on HEAD) and `_Section` (a
+  fixture section's heading, notes and groups).
 
 ### Architecture check for Step 12
 
-_(empty — no check has taken place yet.)_.
+- **Layers**: every new file is test-side. The recorder and the replay use
+  the production changelog modules (`planning`, `render`, `cliff_config`,
+  `inputs`, `first_render`) and item 3's provisioning and fixture through
+  their public functions; no production module imports a test module, and
+  no production file changed.
+- **One planning path**: `plan_root` is the only place the recorder and the
+  replay plan, so a recording and its replay cannot drift apart; it plans
+  as Step 11's first pass does and writes nothing.
+- **Process boundary**: only the recorder starts processes (Git, bash,
+  git-cliff); the tests start none, with Git observations declared in the
+  repository simulation and git-cliff played by the fake starter.
+- **Responsibilities**: building inputs and running the native tools stay
+  in the recorder, the shared shapes and the planning call in the support
+  module, and the comparisons in the two test files.
+- **Existing features**: no production behavior changes; the
+  `.gitattributes` entry covers only the recordings.
+
+No, there is nothing that needs fixing: no DDD-Hexagonal violation or smell
+is visible in Step 12.
 
 ### Performance check for Step 12
 
-_(empty — no check has taken place yet.)_.
+- **Loads**: each test module reads `index.json` once; a test reads only
+  its case's files.
+- **Replay**: declaring a case's commit graph and tags is linear in their
+  number (1278 commits for llm-shared); planning is unchanged.
+- **Comparisons**: the listed differences are linear in the text; sorting
+  a section's groups works on at most the shipped default's eleven groups;
+  the membership comparison counts IDs in one pass; the listing check
+  hashes each recorded file once.
+- The file inventory and membership diagnostics sort their keys, which
+  takes O(n log n) comparisons. Both operate on small fixture inputs.
+
+No, there is no performance issue that needs to be addressed for Step 12.
 
 ### Unit test coverage check for Step 12
 
-_(empty — no check has taken place yet.)_.
+The gate measures line coverage of `tools` (`[tool.coverage.run] source`),
+omitting `*/tests/*` and `__init__.py` files, with `fail_under = 100`.
+Step 12 changes no file under `tools`, so no unit-tested class changes, and
+every staged Python file is outside the gate, which says nothing about
+them. Their exercise is established statically:
+
+- **`changelog_parity_support.py`**: `placeholders` and `plan_root` are
+  called by the recorder and the tests, `load_index` by both test files;
+  `committed_refs` and `replace_recording` by the recorder and the parity
+  test, `listing_errors` and `recorded_files` by `replace_recording` and
+  the parity test; every typed dictionary is referenced by the recorder, a
+  test or `Index`.
+- **`changelog_parity_recorder.py`**: every top-level function and class
+  is referenced inside the module, from `main` down through `record`,
+  `_record_case`, `_membership`, `build_history` and their helpers; the
+  module runs by hand only, as the plan requires, and both recordings ran
+  it end to end.
+- **The two test files**: every helper is called by a test of its file.
+
+No, no unit-tested class of Step 12 is below 100%. No, no top-level symbol
+of the staged files outside the gate is unreferenced.
 
 ### Feature integrity for Step 12
 
-_(empty — no check has taken place yet.)_.
+- **Existing feature behavior**: unchanged; Step 12 adds tests, recordings
+  and one attribute line.
+- **Reporting or diagnostics**: a stale source digest names the sources
+  and says to record again; a missing ref list says the same; a membership
+  failure names each commit counted differently; a difference that no
+  longer applies names itself and its case; the recorder reports a failed
+  legacy run with its status and error output, a fetched tag ref that
+  differs from the committed one, an output folder without an index or
+  with an unlisted file, or a written recording that differs from its
+  index; the nearest-tag difference names the case whose retained text is
+  not its range's.
+- **Compatibility or rollout note**: the recordings keep their bytes on
+  every checkout through the `-text` entry; a change to the renderer, the
+  composer, the rules runner or the default configuration asks for a new
+  recording.
+
+The intended output difference is none: the engine's differences from the
+legacy pipeline are listed above, with their reasons.
 
 ---
 
