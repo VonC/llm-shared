@@ -32,7 +32,11 @@ then read through `read_inputs` as curated mode reads it:
   classification, and links only from files read whole.
 - The lookup prints a section with LF, every other byte kept, from the root
   or its destination archive, without any other check, and names the files
-  searched when the section is missing.
+  searched when the section is missing. Since code review round 1 of Step
+  13, `lookup_section`, the command's lookup, passes the same cases, and
+  finds a section of the root without opening an unreadable archive. Since
+  round 2, both refuse a found section that is not UTF-8, naming its line and byte,
+  and `lookup_section` parses each file once for a missing section.
 - Isolation: `changelog-header.md`, both rules files and `cliff.toml` are
   never opened, and nothing is created.
 """
@@ -59,13 +63,16 @@ from tests.unit.tools.release_workflow.changelog_support import (
     encoded,
     write_project,
 )
+from tools.release_workflow.changelog import curated
 from tools.release_workflow.changelog.curated import (
     CuratedReport,
     lookup,
+    lookup_section,
     read_files,
     read_inputs,
     validate,
 )
+from tools.release_workflow.changelog.document import read_curated_file
 from tools.release_workflow.changelog.text import ChangelogError, LineEnding
 from tools.release_workflow.sources.model import FileView, VersionToken
 
@@ -73,7 +80,10 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
     from tests.unit.tools.release_workflow.git_test_support import GitSandbox
+    from tools.release_workflow.changelog.document import CuratedRead
     from tools.release_workflow.changelog.settings import ChangelogSettings
+
+    _LookUp = Callable[[Path, ChangelogSettings, VersionToken], bytes]
 
 _INVALID = 2
 _HALO = ("0.0.24", "0.0.23", "0.0.22", "0.0.21", "0.0.20")
@@ -129,6 +139,19 @@ def _files(root: Path, files: Mapping[str, str], ending: LineEnding = LineEnding
     """Write the files under `root` without any history, for a lookup."""
     write_project(root, files, version="0.0.25-SNAPSHOT", ending=ending)
     return root
+
+
+def _read_then_look_up(root: Path, settings: ChangelogSettings, version: VersionToken) -> bytes:
+    """Read the root and every declared archive, then look the section up."""
+    return lookup(read_files(root, settings, FileView()), version)
+
+
+def _look_up_lazily(root: Path, settings: ChangelogSettings, version: VersionToken) -> bytes:
+    """Look the section up reading only the root, then the destination archive when needed: the command's lookup."""
+    return lookup_section(root, settings, FileView(), version)
+
+
+_LOOKUPS = pytest.mark.parametrize("look_up", [_read_then_look_up, _look_up_lazily], ids=["read-then-look-up", "lookup-section"])
 
 
 @pytest.mark.parametrize("ending", list(LineEnding))
@@ -325,21 +348,32 @@ def test_the_lookup_fails_on_an_open_fence_in_a_file_searched(tmp_path: Path) ->
         lookup(read_files(root, curated_settings(), FileView()), VersionToken.parse("0.0.24"))
 
 
+@_LOOKUPS
 @pytest.mark.parametrize("ending", list(LineEnding))
-def test_the_lookup_prints_the_section_with_lf(tmp_path: Path, ending: LineEnding) -> None:
+def test_the_lookup_prints_the_section_with_lf(tmp_path: Path, ending: LineEnding, look_up: _LookUp) -> None:
     """A CRLF file prints the same text with LF; a lone carriage return and the trailing empty line stay."""
     settings = curated_settings()
     text = "# Changelog\n\n## 0.0.24 - 2026-11-12\n\n- Keep a\rlone return.\n\n## 0.0.23\n"
     root = _files(tmp_path, {"CHANGELOG.md": text}, ending)
     expected = b"## 0.0.24 - 2026-11-12\n\n- Keep a\rlone return.\n\n"
-    assert lookup(read_files(root, settings, FileView()), VersionToken.parse("0.0.24")) == expected
+    assert look_up(root, settings, VersionToken.parse("0.0.24")) == expected
 
 
-def test_the_lookup_reads_the_destination_archive(tmp_path: Path) -> None:
+@_LOOKUPS
+def test_the_lookup_reads_the_destination_archive(tmp_path: Path, look_up: _LookUp) -> None:
     """`0.0.20` is found in the archive of its range."""
     files = {"CHANGELOG.md": _changelog(*_HALO[:3], head=_LINKED_ROOT), _ARCHIVE: _changelog(*_HALO[3:], head=_ARCHIVE_HEAD)}
     root = _files(tmp_path, files)
-    assert lookup(read_files(root, _ARCHIVED, FileView()), VersionToken.parse("0.0.20")) == _section("0.0.20").encode()
+    assert look_up(root, _ARCHIVED, VersionToken.parse("0.0.20")) == _section("0.0.20").encode()
+
+
+def test_lookup_section_opens_no_archive_for_a_section_of_the_root(tmp_path: Path) -> None:
+    """Code review round 1 of Step 13: the declared archive cannot be read, the root's `0.0.24` is still printed."""
+    root = _files(tmp_path, {"CHANGELOG.md": _changelog(*_HALO[:3], head=_LINKED_ROOT)})
+    (root / _ARCHIVE).mkdir(parents=True)
+    with pytest.raises(OSError, match=r"."):
+        FileView().read(root / _ARCHIVE)
+    assert _look_up_lazily(root, _ARCHIVED, VersionToken.parse("0.0.24")) == _section("0.0.24").encode()
 
 
 def test_the_lookup_runs_no_other_check(tmp_path: Path) -> None:
@@ -350,23 +384,52 @@ def test_the_lookup_runs_no_other_check(tmp_path: Path) -> None:
     assert lookup(read_files(root, settings, FileView()), VersionToken.parse("0.0.23")) == _section("0.0.23").encode()
 
 
-@pytest.mark.parametrize(("files", "settings", "version", "searched"), [
-    ({"CHANGELOG.md": _changelog(*_HALO[:3]), _ARCHIVE: _changelog(*_HALO[3:], head=_ARCHIVE_HEAD)}, _ARCHIVED, "0.0.19",
-     f"CHANGELOG.md, {_ARCHIVE}"),
-    ({"CHANGELOG.md": _changelog(*_HALO[:3])}, _ARCHIVED, "0.0.20", f"CHANGELOG.md; {_ARCHIVE} does not exist"),
-    ({}, _ARCHIVED, "0.0.26", "none; CHANGELOG.md does not exist"),
-    ({"CHANGELOG.md": _changelog(*_HALO[:3])}, curated_settings(("0.0.1", "0.0.19"), recent_from="0.0.22"), "0.0.20",
-     "CHANGELOG.md"),
+@pytest.mark.parametrize(("files", "settings", "expected"), [
+    ({"CHANGELOG.md": _changelog(*_HALO[:3]), _ARCHIVE: _changelog(*_HALO[3:], head=_ARCHIVE_HEAD)}, _ARCHIVED,
+     ("0.0.19", f"CHANGELOG.md, {_ARCHIVE}")),
+    ({"CHANGELOG.md": _changelog(*_HALO[:3])}, _ARCHIVED, ("0.0.20", f"CHANGELOG.md; {_ARCHIVE} does not exist")),
+    ({}, _ARCHIVED, ("0.0.26", "none; CHANGELOG.md does not exist")),
+    ({"CHANGELOG.md": _changelog(*_HALO[:3])}, curated_settings(("0.0.1", "0.0.19"), recent_from="0.0.22"),
+     ("0.0.20", "CHANGELOG.md")),
 ], ids=["in-neither", "archive-absent", "root-absent", "in-a-gap"])
-def test_a_missing_section_fails_naming_the_files_searched(tmp_path: Path, files: Mapping[str, str],
-                                                           settings: ChangelogSettings, version: str, searched: str) -> None:
+@_LOOKUPS
+def test_a_missing_section_fails_naming_the_files_searched(tmp_path: Path, files: Mapping[str, str], settings: ChangelogSettings,
+                                                           expected: tuple[str, str], look_up: _LookUp) -> None:
     """The root and the destination archive are searched; an absent one is named as such."""
     root = _files(tmp_path, files)
+    version, searched = expected
     with pytest.raises(ChangelogError) as caught:
-        lookup(read_files(root, settings, FileView()), VersionToken.parse(version))
+        look_up(root, settings, VersionToken.parse(version))
     assert str(caught.value) == (f"no section for {version} in the files searched: {searched}; a section starts with a "
                                  f"heading such as '## {version}'")
     assert caught.value.exit_code == _INVALID
+
+
+@_LOOKUPS
+def test_a_found_section_that_is_not_utf8_fails_naming_its_line(tmp_path: Path, look_up: _LookUp) -> None:
+    """Code review round 2 of Step 13: `0xff` in `0.0.23` fails its lookup at line 9, not the lookup of `0.0.24`."""
+    (tmp_path / "CHANGELOG.md").write_bytes(b"# Changelog\n\n## 0.0.24\n\n- Kept.\n\n## 0.0.23\n\n- Bad \xff byte.\n")
+    settings = curated_settings()
+    assert look_up(tmp_path, settings, VersionToken.parse("0.0.24")) == b"## 0.0.24\n\n- Kept.\n\n"
+    with pytest.raises(ChangelogError) as caught:
+        look_up(tmp_path, settings, VersionToken.parse("0.0.23"))
+    assert (str(caught.value), caught.value.exit_code) == ("CHANGELOG.md:9: not UTF-8 at byte 7 of the line; a changelog file is UTF-8",
+                                                         _INVALID)
+
+
+def test_lookup_section_parses_each_file_once_for_a_missing_section(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Code review round 2 of Step 13: a missing `0.0.19` is reported from the one parse of the root and its archive."""
+    root = _files(tmp_path, {"CHANGELOG.md": _changelog(*_HALO[:3]), _ARCHIVE: _changelog(*_HALO[3:], head=_ARCHIVE_HEAD)})
+    parsed: list[str] = []
+
+    def counted(path: str, content: bytes) -> CuratedRead:
+        parsed.append(path)
+        return read_curated_file(path, content)
+
+    monkeypatch.setattr(curated, "read_curated_file", counted)
+    with pytest.raises(ChangelogError, match=r"^no section for 0\.0\.19 in the files searched: CHANGELOG\.md, "):
+        _look_up_lazily(root, _ARCHIVED, VersionToken.parse("0.0.19"))
+    assert parsed == ["CHANGELOG.md", _ARCHIVE]
 
 
 def _record_opens(monkeypatch: pytest.MonkeyPatch) -> list[str]:

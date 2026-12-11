@@ -30,6 +30,16 @@ never prepares the artifact home, takes the lock or provisions.
   archive one back, written from its folder.
 - `lookup` returns a version's section from the root, then its archive, CRLF
   as LF, every other byte kept, and runs no other check.
+- Since code review round 1 of Step 13, `lookup_section` is the command's
+  lookup: it reads the root, then the destination archive only when the root
+  lacks the section, and opens no other declared archive, so an unreadable
+  unrelated archive cannot fail a lookup.
+- Since code review round 2 of Step 13, both lookups refuse a found section
+  holding bytes that are not UTF-8 with status 2, naming file, line and byte
+  as the grammar checks do (`text.line_text`), so the command never prints
+  a replacement character for them; bytes elsewhere in the file are not
+  checked. A missing section is reported from the files `lookup_section`
+  already parsed, each parsed once.
 
 Each file is read and parsed once: validation is linear in the bytes read,
 plus O(S x A) destinations for S sections and A archives.
@@ -56,7 +66,12 @@ from tools.release_workflow.changelog.document import read_curated_file
 from tools.release_workflow.changelog.headings import SectionKind
 from tools.release_workflow.changelog.placement import ROOT, destination
 from tools.release_workflow.changelog.settings import Mode
-from tools.release_workflow.changelog.text import ChangelogError, located
+from tools.release_workflow.changelog.text import (
+    ChangelogError,
+    line_text,
+    located,
+    split_lines,
+)
 from tools.release_workflow.sources.anchor import read_document
 from tools.release_workflow.sources.model import FileView, VersionToken
 
@@ -290,8 +305,8 @@ def validate(inputs: CuratedInputs, *, release_version: VersionToken | None = No
     return CuratedReport(len(versioned), () if found is None else (found,))
 
 
-def _spans(path: str, content: bytes, key: VersionKey) -> Iterator[bytes]:
-    """Yield the span of each section of one file naming the version, a heading outside the forms read as a boundary.
+def _sections(path: str, content: bytes, key: VersionKey) -> Iterator[Section]:
+    """Yield each section of one file naming the version, a heading outside the forms read as a boundary.
 
     Raises:
         ChangelogError: A fenced block left open in the file.
@@ -299,13 +314,36 @@ def _spans(path: str, content: bytes, key: VersionKey) -> Iterator[bytes]:
     read = read_curated_file(path, content)
     if read.unclosed is not None:
         raise ChangelogError(read.unclosed)
-    return (section.span for section in read.parsed.sections if section.kind is SectionKind.CURATED and section.key == key)
+    return (section for section in read.parsed.sections if section.kind is SectionKind.CURATED and section.key == key)
+
+
+def _printed(section: Section) -> bytes:
+    """Return the section's bytes with LF line endings, every other byte kept, once they are known to be UTF-8.
+
+    Raises:
+        ChangelogError: Status 2, bytes that are not UTF-8, named by `line_text` at the first line holding them.
+    """
+    for number, line in enumerate(split_lines(section.span), section.line):
+        line_text(section.path, number, line)
+    return section.span.replace(b"\r\n", b"\n")
+
+
+def _not_found(version: VersionToken, present: Sequence[str], absent: Sequence[str]) -> ChangelogError:
+    """Name the files searched for a missing section, an absent one as such."""
+    missing = "".join(f"; {path} does not exist" for path in absent)
+    return ChangelogError(f"no section for {version.core} in the files searched: {', '.join(present) or 'none'}{missing}; "
+                          f"a section starts with a heading such as '## {version.core}'")
+
+
+def _candidates(key: VersionKey, settings: ChangelogSettings) -> list[str]:
+    """Return the files a lookup searches, in order: the root, then the version's destination archive."""
+    home = _home(key, settings)
+    return [ROOT] if home is None or home == ROOT else [ROOT, home]
 
 
 def _searched(files: CuratedFiles, key: VersionKey) -> tuple[list[str], list[str]]:
     """Return the files a lookup searches, the root then the version's archive: those read, then those absent."""
-    home = _home(key, files.settings)
-    candidates = [ROOT] if home is None or home == ROOT else [ROOT, home]
+    candidates = _candidates(key, files.settings)
     return [path for path in candidates if path in files.contents], [path for path in candidates if path not in files.contents]
 
 
@@ -317,16 +355,37 @@ def lookup(files: CuratedFiles, version: VersionToken) -> bytes:
 
     Raises:
         ChangelogError: Status 2, no section of the version in the files searched, each named, an absent one as such;
-            or a fenced block left open in a file searched.
+            a fenced block left open in a file searched; or a found section holding bytes that are not UTF-8.
     """
     present, absent = _searched(files, version.key)
-    found = next((span for path in present for span in _spans(path, files.contents[path], version.key)), None)
+    found = next((section for path in present for section in _sections(path, files.contents[path], version.key)), None)
     if found is not None:
-        return found.replace(b"\r\n", b"\n")
-    missing = "".join(f"; {path} does not exist" for path in absent)
-    message = (f"no section for {version.core} in the files searched: {', '.join(present) or 'none'}{missing}; a section "
-               f"starts with a heading such as '## {version.core}'")
-    raise ChangelogError(message)
+        return _printed(found)
+    raise _not_found(version, present, absent)
+
+
+def lookup_section(root: Path, settings: ChangelogSettings, view: FileView, version: VersionToken) -> bytes:
+    """Look a version's section up as `lookup` does, reading only what the search needs.
+
+    The root is read first; the version's destination archive only when the root holds no section of it. No other
+    declared archive is opened, so an unreadable unrelated archive cannot fail the lookup. Each file read is parsed
+    once, a missing section reported from that pass.
+
+    Raises:
+        ChangelogError: As `lookup` raises.
+    """
+    present: list[str] = []
+    absent: list[str] = []
+    for path in _candidates(version.key, settings):
+        content = view.read(root / path)
+        if content is None:
+            absent.append(path)
+            continue
+        present.append(path)
+        found = next(_sections(path, content, version.key), None)
+        if found is not None:
+            return _printed(found)
+    raise _not_found(version, present, absent)
 
 
 def read_files(root: Path, settings: ChangelogSettings, view: FileView) -> CuratedFiles:
