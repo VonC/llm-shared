@@ -1,0 +1,23 @@
+## [unreleased] -
+
+### 🚜 Refactor
+
+- Split the module
+
+### 🎨 Styling
+
+- Format the sources
+
+### 🧪 Testing
+
+- Cover the reader
+
+### ⚙️ Miscellaneous Tasks
+
+- Run the checks
+- Tidy the notes
+
+### ◀️ Revert
+
+- Undo the split
+

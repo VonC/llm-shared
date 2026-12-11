@@ -1,0 +1,12 @@
+# Fixture changelog
+
+The synthetic project of the parity recordings.
+
+## [v0.3.0-SNAPSHOT unreleased] Snapshot Flow - 7673b2a8beab29fc04c3dbf79f97bc822796ba1b
+
+The fixture prepares its third release.
+
+### 🚀 Features (v0.3.0)
+
+- *(api)* Expose the reader
+

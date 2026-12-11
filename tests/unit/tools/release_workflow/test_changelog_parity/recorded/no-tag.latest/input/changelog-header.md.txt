@@ -1,0 +1,3 @@
+# Fixture changelog
+
+The synthetic project of the parity recordings.

@@ -1,0 +1,43 @@
+## [unreleased] -
+
+### 🚀 Features
+
+- Add the parser
+- [**breaking**] Change the output format
+- *(api)* Expose the reader
+
+### 🐛 Bug Fixes
+
+- *(core)* Handle empty input
+- Guard the reader
+
+### 🚜 Refactor
+
+- Split the module
+
+### 📚 Documentation
+
+- Describe the snapshot flow
+
+### ⚡ Performance
+
+- Scan faster
+
+### 🎨 Styling
+
+- Format the sources
+
+### 🧪 Testing
+
+- Cover the reader
+
+### ⚙️ Miscellaneous Tasks
+
+- Start the fixture history
+- Run the checks
+- Tidy the notes
+
+### ◀️ Revert
+
+- Undo the split
+
