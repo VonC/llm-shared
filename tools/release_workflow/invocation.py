@@ -7,6 +7,9 @@ request to the context unchanged; the batch-character rule covers them too.
 Step 8 of v0.14.0 git-cliff-provisioning: `gcliff-batch`, the gcliff
 launcher's entry kind, is known here, so `validate_arguments` applies the
 batch-character rule to git-cliff's arguments as well.
+Step 13 of v0.14.0 changelog-management: the request carries `--accept` and
+`--commit-list-lines`, and the context hands both to the handler unchanged;
+the dispatcher has already refused them for every handler but `changelog`.
 """
 
 from __future__ import annotations
@@ -49,13 +52,16 @@ class InvocationRequest:
     input_stdin: bool = False
     non_interactive: bool = False
     operation: tuple[str, ...] = ()
+    accept: bool = False
+    commit_list_lines: str | None = None
 
 
 @dataclass(frozen=True)
 class InvocationContext:
     """Fixed identities, original caller data, computed paths and input policy.
 
-    `operation` holds the trailing tokens the handler's validator accepted.
+    `operation` holds the trailing tokens the handler's validator accepted;
+    `accept` and `commit_list_lines` the two options only `changelog` takes.
     """
 
     project: ProjectIdentity
@@ -72,6 +78,8 @@ class InvocationContext:
     payload: str | None
     diagnostics: tuple[str, ...]
     operation: tuple[str, ...] = ()
+    accept: bool = False
+    commit_list_lines: str | None = None
 
     @property
     def project_name(self) -> str:
@@ -196,6 +204,7 @@ def create_context(request: InvocationRequest, *, runtime: RuntimeIdentity, entr
         project, runtime, git, load_configuration(project), resolve_artifacts(project, git),
         entry_kind, original_argv, original_cwd, non_interactive, input_file,
         input_source, request.text, tuple(diagnostics), request.operation,
+        request.accept, request.commit_list_lines,
     )
 
 

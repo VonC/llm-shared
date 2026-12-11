@@ -5,11 +5,19 @@ options, reach a handler's argument validator and the invocation context, and
 are rejected with status 2 by a handler without a validator. A validator
 failure stops before any identity load or Git context creation. Step 9 ships
 exactly `version` and `versions`.
+
+Step 13 of v0.14.0 changelog-management ships `changelog` and `fixes`: their
+tokens and `--accept` and `--commit-list-lines` reach the handler; a
+snapshot token, a malformed version, an extra token, an unknown `fixes`
+operation, either option on another handler, a lone or malformed
+`--commit-list-lines` and a repeated one fail with status 2 before any
+identity load or Git context creation.
 """
 
 from __future__ import annotations
 
 import io
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -193,9 +201,68 @@ def test_unavailable_operation_message_is_unchanged(tmp_path: Path, capsys: pyte
     assert "Release operation 'missing' is unavailable in this tooling checkout" in capsys.readouterr().err
 
 
-def test_only_the_version_commands_ship() -> None:
-    """Step 9 ships `version` and `versions`; no other operation is registered."""
-    assert set(cli.SHIPPED_HANDLERS) == {"version", "versions"}
+def _echo(context: InvocationContext) -> OperationResult:
+    """Print the tokens and the two changelog options the handler received."""
+    return OperationResult(data=f"{' '.join(context.operation)}|{context.accept}|{context.commit_list_lines}\n")
+
+
+@pytest.mark.parametrize(("argv", "expected"), [
+    (["changelog"], "|False|None"), (["changelog", "latest"], "latest|False|None"),
+    (["changelog", "v0.13.0"], "v0.13.0|False|None"), (["changelog", "0.13.0"], "0.13.0|False|None"),
+    (["changelog", "--accept", "v0.13.0", "--commit-list-lines", "40:41"], "v0.13.0|True|40:41"),
+    (["fixes", "init"], "init|False|None"), (["fixes", "convert"], "convert|False|None"),
+    (["fixes", "dry-run"], "dry-run|False|None"),
+])
+@pytest.mark.usefixtures("read_only_git")
+def test_changelog_tokens_and_options_reach_the_handler(argv: list[str], expected: str, git_sandbox: GitSandbox,
+                                                        monkeypatch: pytest.MonkeyPatch,
+                                                        capsys: pytest.CaptureFixture[str]) -> None:
+    """The shipped validators and options of `changelog` and `fixes` pass the tokens and options on unchanged."""
+    monkeypatch.setattr(cli, "stdin_is_console", lambda: False)
+    registry = {name: replace(cli.SHIPPED_HANDLERS[name], execute=_echo) for name in ("changelog", "fixes")}
+    status = cli.main([*argv, "--project-root", str(git_sandbox.home / "B")], entry_kind="explicit-native",
+                      original_cwd=git_sandbox.home, runtime=RuntimeIdentity(git_sandbox.home, "venvs/prepared"),
+                      environment=git_sandbox.environment, handlers=registry)
+    assert (status, capsys.readouterr().out) == (0, f"{expected}\n")
+
+
+@pytest.mark.parametrize(("argv", "message"), [
+    (["changelog", "v0.15.0-SNAPSHOT"], "changelog v0.15.0-SNAPSHOT: a snapshot names no section"),
+    (["changelog", "v0.13"], "changelog v0.13: not a version"),
+    (["changelog", "v0.13.0", "latest"], "changelog v0.13.0 latest: one token at most"),
+    (["fixes", "apply"], "Invalid fixes operation 'apply'"),
+    (["fixes"], "Invalid fixes operation '(none)'"),
+    (["versions", "list", "--accept"], "Release operation 'versions' takes no --accept option"),
+    (["version", "--commit-list-lines", "40:41"], "Release operation 'version' takes no --commit-list-lines option"),
+    (["fixes", "init", "--accept"], "Release operation 'fixes' takes no --accept option"),
+    (["changelog", "--commit-list-lines", "40:41"], "--commit-list-lines applies only to the revision"),
+    (["changelog", "latest", "--commit-list-lines", "40:41"], "--commit-list-lines applies only to the revision"),
+    (["changelog", "v0.13.0", "--commit-list-lines", "41:40"], "expected <start>:<end>"),
+    (["changelog", "v0.13.0", "--commit-list-lines", "1:2", "--commit-list-lines", "1:2"], "Conflicting repeated"),
+])
+def test_changelog_inputs_fail_before_any_read(argv: list[str], message: str, tmp_path: Path,
+                                               monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """Status 2 with the shipped registry, before any identity load, Git context or project read."""
+    calls: list[str] = []
+
+    def git_created(*_arguments: object, **_options: object) -> NoReturn:
+        calls.append("git")
+        raise AssertionError
+
+    def identity_loaded(_root: Path) -> NoReturn:
+        calls.append("identity")
+        raise AssertionError
+
+    monkeypatch.setattr(GitExecutionContext, "create", git_created)
+    monkeypatch.setattr(cli.RuntimeIdentity, "load", identity_loaded)
+    assert cli.main(argv, entry_kind="explicit-native", original_cwd=tmp_path) == _INVALID
+    assert calls == []
+    assert message in capsys.readouterr().err
+
+
+def test_only_the_version_and_changelog_commands_ship() -> None:
+    """Step 9 of version-sources ships `version` and `versions`, Step 13 of changelog-management `changelog` and `fixes`."""
+    assert set(cli.SHIPPED_HANDLERS) == {"version", "versions", "changelog", "fixes"}
 
 
 # eof

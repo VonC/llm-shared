@@ -5,6 +5,9 @@ the context, and the batch-character rule still covers every one of them.
 
 Step 8 of v0.14.0 git-cliff-provisioning: the `gcliff-batch` entry kind is
 known, and the batch guard applies to its git-cliff arguments.
+
+Step 13 of v0.14.0 changelog-management: `--accept` and `--commit-list-lines`
+travel from the request to the context unchanged.
 """
 
 from __future__ import annotations
@@ -113,6 +116,15 @@ def test_operation_tokens_reach_context(git_sandbox: GitSandbox) -> None:
     value = context(git_sandbox, invocation.InvocationRequest(project_root="..", operation=("set", "0.14.0")))
     assert value.operation == ("set", "0.14.0")
     assert context(git_sandbox, invocation.InvocationRequest(project_root="..")).operation == ()
+
+
+def test_changelog_options_reach_context(git_sandbox: GitSandbox) -> None:
+    """The context carries `--accept` and `--commit-list-lines` unchanged, and neither by default."""
+    request = invocation.InvocationRequest(project_root="..", operation=("v0.13.0",), accept=True, commit_list_lines="40:41")
+    value = context(git_sandbox, request)
+    assert (value.accept, value.commit_list_lines) == (True, "40:41")
+    plain = context(git_sandbox, invocation.InvocationRequest(project_root=".."))
+    assert (plain.accept, plain.commit_list_lines) == (False, None)
 
 
 @pytest.mark.parametrize("token", ["0.14.0%", "0.14.0^", "0.14.0!", '0.14.0"'])
