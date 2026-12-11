@@ -38,6 +38,10 @@ decision Q06). Planning takes no lock, asks nothing and writes nothing;
 
 Each source is parsed once, each file holding a released section the run
 writes once more; the write set is sorted once by path.
+
+Step 13 (design acceptance row "Unvalidated engine release between eligible
+releases and HEAD"): the plan's notices open with the release selector's
+warnings, so an excluded unvalidated engine release is shown on stderr.
 """
 
 from __future__ import annotations
@@ -489,11 +493,11 @@ def _details(run: _Run, built: _Built) -> dict[str, str]:
 
 
 def _notices(run: _Run, built: _Built, placement: Placement) -> tuple[str, ...]:
-    """Gather the notices: the renders' and rules', placement's, each unowned file kept and each section dropped."""
+    """Gather the selector's warnings, the renders', rules' and placement's notices, unowned files kept, sections dropped."""
     releases = {entry.boundary.version.key for entry in run.inputs.history.entries}
     placed = {key: path for key, path in _holders(placement).items() if key is not None}
     target = run.classification.version
-    return (*built.notices, *placement.notices, *unowned_notices(run.sources.unowned, placed, releases),
+    return (*run.inputs.history.warnings, *built.notices, *placement.notices, *unowned_notices(run.sources.unowned, placed, releases),
             *(f"{ROOT}: the unreleased section of v{version} is dropped: only the target v{target} keeps one"
               for version in built.dropped))
 

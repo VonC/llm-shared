@@ -61,13 +61,17 @@ does.
   evidence by the transaction, labels it with the plan's target, keeps it
   and returns the restore handle; `validate_curated_release` and
   `release_rules` only read.
+
+Step 13 (design acceptance rows on discovered configurations): each pass's
+plan opens its notices with the chosen configuration's, naming every file or
+manifest table git-cliff would discover and the engine does not read.
 """
 
 from __future__ import annotations
 
 import contextlib
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Protocol
 
 from tools.release_workflow.artifacts import prepare_artifacts
@@ -211,7 +215,8 @@ class _Passes:
         with private_copy(config) as copy:
             self.renderer = (Renderer(self.starter, self.preflight, copy, self.cache, root=context.project.root, config=config)
                              if self.renderer is None else self.renderer.rebound(copy, config))
-            return _Planned(plan_generated(inputs, request, self.renderer), read_at)
+            plan = plan_generated(inputs, request, self.renderer)
+            return _Planned(replace(plan, notices=(*config.notices, *plan.notices)), read_at)
 
     def close(self) -> None:
         """Release a preflight invocation no render used."""
