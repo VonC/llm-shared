@@ -31,6 +31,11 @@ writes with the case's lock probe:
   failure), as does a locked replan failing after a yes or after the locked
   pass removed it; unfinished evidence of either domain stops the run with
   status 2 before any write.
+
+Step 12 confirms the write-order case with an interactive yes, one run of
+two passes, rather than a remembered preview and `--accept`, two runs of
+three passes, after whole-suite walks measured 0.109 s of lifecycle CPU for
+it three times; the acceptance flow tests keep the preview and `--accept`.
 """
 
 from __future__ import annotations
@@ -111,13 +116,12 @@ def test_an_ordinary_refresh_provisions_and_renders_once(git_sandbox: GitSandbox
 
 
 def test_the_writes_follow_the_design_classes(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:
-    """Created archives, the root, the record, the deleted archive: the split's order, accepted."""
-    context = transition_context(git_sandbox, split_project())
+    """Created archives, the root, the record, the deleted archive: the split's order, confirmed."""
+    context = transition_context(git_sandbox, split_project(), non_interactive=False)
     recorder = Recorder(context.artifacts.home)
-    previewed = run_changelog(context, ChangelogRequest(), ports(lock_facts, FakeStarter(), recorder))
-    assert previewed.status == _EXECUTION
-    accepted = run_changelog(context, _ACCEPT, ports(lock_facts, FakeStarter(), recorder))
-    assert accepted.status == 0
+    prompt = Prompt(answer=True, home=context.artifacts.home)
+    accepted = run_changelog(context, ChangelogRequest(interactive=True), ports(lock_facts, FakeStarter(), recorder, confirm=prompt))
+    assert (accepted.status, len(prompt.previews)) == (0, 1)
     assert recorder.events == [("write", "CHANGELOG.v0.0.20-v0.0.23.md"), ("write", "CHANGELOG.v0.0.24-v0.0.24.md"),
                                ("write", "CHANGELOG.md"), ("write", "CHANGELOG.provenance.json"),
                                ("remove", "CHANGELOG.v0.0.20-v0.0.24.md")]
