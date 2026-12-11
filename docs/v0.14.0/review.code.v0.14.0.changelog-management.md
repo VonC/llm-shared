@@ -13945,3 +13945,1436 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-2 -->
+
+## Round 1 by requestor - Step 13
+
+- Recorded: 2026-12-11T14:06:20+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 13
+- Outcome: request
+
+### Review identity for step 13 changelog-management (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 13
+Review round: 1
+
+### Code review evidence for step 13 changelog-management (round 1)
+
+request_index_tree: 7c7a7ac187887f105635b2b977e3e09186c9d46d
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): show selector and config notices
+group 1 path: tools/release_workflow/changelog/planning.py
+group 1 path: tools/release_workflow/changelog/transition.py
+group 2: feat(release): ship changelog and fixes commands
+group 2 path: tools/release_workflow/invocation.py
+group 2 path: tools/release_workflow/changelog/__init__.py
+group 2 path: tools/release_workflow/changelog/commands.py
+group 2 path: tools/release_workflow/changelog/fixes_command.py
+group 2 path: tools/release_workflow/cli.py
+group 2 path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+group 2 path: tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py
+group 2 path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+group 2 path: tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py
+group 2 path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+group 3: test(release): run the changelog commands in tests
+group 3 path: tests/unit/tools/release_workflow/launcher_simulation.py
+group 3 path: tests/unit/tools/release_workflow/changelog_command_support.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_commands/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_commands/test_changelog_commands_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_fixes_command/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_fixes_command/test_changelog_fixes_command_tdd.py
+group 4: test(release): run the changelog acceptance rows
+group 4 path: tests/unit/tools/release_workflow/test_changelog_acceptance/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_generated_acceptance_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_history_acceptance_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_archive_acceptance_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_curated_acceptance_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_rules_acceptance_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_recovery_acceptance_tdd.py
+group 5: feat(release): add the uc and uvf aliases
+group 5 path: bin/changelog.doskey
+group 6: docs(wiki): document changelog management
+group 6 path: wiki/README.md
+group 6 path: wiki/reference/changelog-management.md
+group 6 path: wiki/reference/aliases-and-launchers.md
+group 6 path: wiki/reference/automation-and-direct-invocation.md
+group 6 path: wiki/reference/templates.md
+group 7: docs(changelog-management): record step 13 validation
+group 7 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+group 7 path: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+staged path: bin/changelog.doskey
+staged path: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_command_support.py
+staged path: tests/unit/tools/release_workflow/launcher_simulation.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_archive_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_curated_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_generated_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_history_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_recovery_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_rules_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_commands/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_commands/test_changelog_commands_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_fixes_command/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_fixes_command/test_changelog_fixes_command_tdd.py
+staged path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+staged path: tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py
+staged path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/commands.py
+staged path: tools/release_workflow/changelog/fixes_command.py
+staged path: tools/release_workflow/changelog/planning.py
+staged path: tools/release_workflow/changelog/transition.py
+staged path: tools/release_workflow/cli.py
+staged path: tools/release_workflow/invocation.py
+staged path: wiki/README.md
+staged path: wiki/reference/aliases-and-launchers.md
+staged path: wiki/reference/automation-and-direct-invocation.md
+staged path: wiki/reference/changelog-management.md
+staged path: wiki/reference/templates.md
+```
+
+### Validation scope for step 13 changelog-management (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 13 changelog-management (round 1)
+
+Step 13 is fully implemented: every deliverable the plan lists for it is in
+the staged work, every design acceptance row runs through `cli.main` in the
+file the ownership map names, and the validation plan's Step 13 section
+records it. A first implementation check found fifteen rows without that
+proof (six revision, two first-render, two span-move, the second half of the
+check-failure row and four recovery rows); they were written before this
+request, and the second check gave Yes.
+
+- Tests: `ghog day --full=speed --whole-suite`, the speed level of the
+  command `pw scope day` resolves for this effort, reports 9947 tests
+  passing, coverage 100 over `tools`, no duration outlier and no exclusion
+  (`exit=0`, proof speed), check and affected reused from the
+  `ghog day --whole-suite` run just before it (`exit=0`). The slowest call
+  is an untouched groundhog status test at 0.31 s of wall time; no
+  exclusion was added or raised.
+- Test budget: three new acceptance tests first exceeded the 0.1 s CPU
+  ceiling (the moved revision rows at 0.125 s and 0.141 s, a parser-change
+  row at 0.14 s). They now answer yes at the prompt in one run, and the
+  parser-change row was split into a baseline rerun and a preview-then-accept
+  test; the preview and `--accept` path stays covered.
+- Static checks: ruff, pyright strict, radon, vulture, the big-file check and
+  the EOF check pass through the groundhog check stage. Radon first graded
+  `cli._select` C, hence the `_check_tokens` and `_check_options` split;
+  ruff's PLR0913 on the cross-domain recovery test led to its `_Meeting`
+  case value. `markdown-check.bat` passes; cSpell reports no unknown word on
+  the staged Markdown.
+- Plan-named checks: `rg -n 'uv=|uvr=' bin/changelog.doskey` and
+  `rg -n 'sha256|digest' wiki/reference/changelog-management.md` find
+  nothing. The native record was taken again at milestone `final` and its
+  sixteen checks and the timeout check passed.
+- Coverage: the gate measures `tools`; `commands.py`, `fixes_command.py`,
+  `cli.py`, `invocation.py`, `planning.py` and `transition.py` are at 100%.
+- Architecture: the two handlers translate tokens and options into Step
+  11's request and transition and render an `OperationResult`; they hold no
+  changelog rule. Their domain imports stay inside functions, so `version`
+  and `versions` load no changelog module. No domain module imports the CLI.
+- Performance: a command costs what Step 11's transition costs, linear in
+  the bytes of the managed files; the option check is constant.
+- Feature integrity: `version` and `versions` keep their tokens and outputs
+  and now refuse the two new options with status 2, as the step requires.
+  Two production files outside the step's file list changed
+  (`planning.py`, `transition.py`) so that two design acceptance rows can be
+  observed on stderr. `senv.bat` does not load the alias fragment yet.
+
+### Implementation report for step 13 changelog-management (round 1)
+
+Step 13 ships the `changelog` and `fixes` commands with `--accept` and
+`--commit-list-lines`, the `uc` and `uvf` alias fragment, the acceptance
+matrix through `cli.main` and the reference pages.
+
+- `tools/release_workflow/invocation.py`: `InvocationRequest` and
+  `InvocationContext` gain `accept` and `commit_list_lines`, passed from the
+  request to the context unchanged.
+- `tools/release_workflow/cli.py`: `--accept` (store true) and
+  `--commit-list-lines` (append, single) parse anywhere among the operation
+  tokens. `Handler` gains `options` and `validate_options`;
+  `SHIPPED_HANDLERS` adds `changelog` and `fixes`. `_select` now calls
+  `_check_tokens` and `_check_options`, split for the complexity gate with
+  the same messages in the same order: an option a handler does not declare
+  fails with status 2 before any read, as a stray token does.
+- `tools/release_workflow/changelog/commands.py` (new, 203 lines):
+  - `validate_changelog`: no token, `latest`, or one stable version
+    (`vX.Y.Z` or `X.Y.Z`); a snapshot token, a malformed version or an extra
+    token fails with status 2 before any read.
+  - `validate_options`: `--commit-list-lines` needs a version token and must
+    read as `<start>:<end>`, also before any read.
+  - `ChangelogCommand`: curated mode validates (`valid sections=<n>`) or
+    prints one section with LF endings, never provisions git-cliff, refuses
+    `--commit-list-lines` and takes `--accept` as a notice. Generated mode
+    runs Step 11's `run_changelog` with the production starter
+    (`production_starter`: the project's pin, the caller's budget, this
+    checkout's cache), the console prompt (`console_confirm`: the preview
+    and question on stderr, yes only on `y` or `yes`) and the transition's
+    ports, each replaceable by tests.
+  - Output: one `created`, `replaced` or `deleted` record per written file
+    in write order, then one `rendered <version> range=<range> commits=<n>`
+    per rendered range; `unchanged` when nothing is written; a preview is
+    the whole of stdout. Notices and failures go to stderr; each failure
+    keeps its status (1, 2 or 3).
+- `tools/release_workflow/changelog/fixes_command.py` (new, 254 lines):
+  `validate_fixes` takes exactly one of `init`, `convert` and `dry-run`.
+  `init` and `convert` read their rules back before writing, then write
+  `.changelog-fixes.toml` through the changelog transition under the
+  operation lock (contention status 1, leftover evidence status 2,
+  completed residue removed with a notice, a rules file appearing meanwhile
+  checked again under the lock). `dry-run` prints the report and writes
+  nothing. In curated mode each operation reads no rules or changelog file,
+  writes nothing, exits 0 and explains on stderr why; `convert` first fails
+  with status 2 when the TOML exists.
+- `tools/release_workflow/changelog/planning.py` and `transition.py`
+  (outside the step's file list): the plan's notices open with the release
+  selector's warnings, and each transition pass prepends the git-cliff
+  configuration's notices, so the unvalidated-release warning and the
+  configuration files the engine does not read reach stderr, as two design
+  acceptance rows require.
+- `tools/release_workflow/changelog/__init__.py`: docstring names the two
+  modules; its CRLF line endings are kept.
+- `bin/changelog.doskey` (new): `uc` and `uvf`, both
+  `release_alias.bat changelog $*`; `senv.bat` does not load it yet.
+- Tests:
+  - `test_cli_tdd.py`: tokens and both options reach the handler; invalid
+    tokens, either option on another handler, a lone or malformed
+    `--commit-list-lines` fail with status 2 before any read; the four
+    shipped names.
+  - `test_invocation_tdd.py`: both options reach the context.
+  - `test_release_acceptance_tdd.py` and `test_version_commands_tdd.py`:
+    the shipped table is now four names.
+  - `changelog_command_support.py` (new): `Commands` binds a case's sandbox,
+    lock facts, fake starter, prompt, recorder, lock factory and file view
+    to the shipped handlers and runs one command through `cli.main`;
+    `launcher_simulation.py` routes `head_commit`, `commit_graph` and
+    `path_status` to the sandbox.
+  - `test_changelog_commands_tdd.py` (14 tests) and
+    `test_changelog_fixes_command_tdd.py` (14 tests): output contract,
+    statuses, prompt, production starter, init, convert, dry-run and the
+    curated notices.
+  - `test_changelog_acceptance/` (new, six files, 93 test functions): every
+    design acceptance row through `cli.main`, in the file the plan's
+    ownership map names. Generated (458 lines) and history (311 lines) were
+    split by the plan's 550-line guidance; archive 431, recovery 357, rules
+    198, curated 138. `test_ordering_keys_keep_commits` and
+    `test_frozen_inputs_root_only` replay Step 12's recordings. The
+    recovery file kills a run between its writes by raising a
+    `BaseException` from the recorder after the archive's write, so no
+    handler restores, then checks that the next run names the evidence and
+    each path of its write set and that the retained copies give back the
+    original bytes.
+  - `native_checks.v1.json`: recorded again at milestone `final` because its
+    two `gcliff` checks bind the digest of `invocation.py`; all sixteen
+    checks and the timeout check passed.
+- Wiki: `wiki/reference/changelog-management.md` (new) covers the
+  invocation model, where to change what a reader sees (requirement Q06),
+  commands, options, aliases, output, statuses, configuration, generated
+  and curated modes, fix rules and recovery; `aliases-and-launchers.md`,
+  `automation-and-direct-invocation.md`, `templates.md` and the wiki index
+  list the new commands, aliases and the starter rules template.
+- Validation plan: Step 13 rows, document status `Yes, it is implemented.`;
+  umbrella row 4 completed with its requirement and validation plan.
+
+Writer notes: `.reviews/a.changelog-management.step13.journal.md` and
+`.reviews/a.changelog-management.step13.handoff.md`.
+
+### Change summary for step 13 changelog-management (round 1)
+
+Staged paths (33), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `feat(release): show selector and config notices`:
+   `tools/release_workflow/changelog/planning.py`,
+   `tools/release_workflow/changelog/transition.py`
+2. `feat(release): ship changelog and fixes commands`:
+   `tools/release_workflow/invocation.py`,
+   `tools/release_workflow/changelog/__init__.py`,
+   `tools/release_workflow/changelog/commands.py`,
+   `tools/release_workflow/changelog/fixes_command.py`,
+   `tools/release_workflow/cli.py`,
+   `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`,
+   `tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py`,
+   `tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py`,
+   `tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py`,
+   `tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json`
+3. `test(release): run the changelog commands in tests`:
+   `tests/unit/tools/release_workflow/launcher_simulation.py`,
+   `tests/unit/tools/release_workflow/changelog_command_support.py`, and the
+   package marker and test module of `test_changelog_commands/` and
+   `test_changelog_fixes_command/`
+4. `test(release): run the changelog acceptance rows`: the package marker and
+   the six `_tdd.py` files of
+   `tests/unit/tools/release_workflow/test_changelog_acceptance/`
+5. `feat(release): add the uc and uvf aliases`: `bin/changelog.doskey`
+6. `docs(wiki): document changelog management`: `wiki/README.md`,
+   `wiki/reference/changelog-management.md`,
+   `wiki/reference/aliases-and-launchers.md`,
+   `wiki/reference/automation-and-direct-invocation.md`,
+   `wiki/reference/templates.md`
+7. `docs(changelog-management): record step 13 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`,
+   `docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md`
+
+Group 2 holds the tests that pin the shipped table, and the native record
+whose digest binds `invocation.py`, so every commit's suite stays green.
+Group 3 and 4 are new test modules that import group 2's handlers. Every
+staged path is LF but `tools/release_workflow/changelog/__init__.py`, kept
+CRLF as before. `commit-plan-check.bat --format json` reports the plan ready
+(exit 0).
+
+### Writer response for step 13 changelog-management (round 1)
+
+Writer response:
+
+First round of this exchange: no earlier feedback to accept or dispute.
+
+### Reviewer focus for step 13 changelog-management (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-13-round-1 -->
+
+## Round 1 by reviewer - Step 13
+
+- Recorded: 2026-12-11T14:14:37+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 13
+- Outcome: answer
+
+### Assessed index identity for step 13 changelog-management (exchange 1) (round 1)
+
+Baseline index tree: 7c7a7ac187887f105635b2b977e3e09186c9d46d
+
+Assessed index tree: 754f2d2a5d5e2d603e2d90d922dc085430ca463c
+
+### Implementation check for step 13 changelog-management (exchange 1) (round 1)
+
+Result:
+
+No. Step 13 has NOT been fully implemented. The staged handlers expose the four operations, the alias fragment provides both macros, and the acceptance files exercise generated and curated behavior. Two curated lookup defects, recovery precedence, two acceptance evidence gaps and one invocation example require changes.
+
+Validation plan effects:
+
+Changed and staged only the Step 13 assessment and missing-work rows. The independent evidence comparison identified only this tracked path and the ignored test log. The umbrella digest matched.
+
+### Pre-repair mandatory checks and coverage for step 13 changelog-management (exchange 1) (round 1)
+
+The requestor reports 9,947 passing tests, 100% coverage of tools and a green native milestone. The reviewer independently ran ghog affected --no-cov using the bound whole-suite scope. The fresh log reports exit 0, zero failures and zero warnings. Static inspection identified scenarios missing from the command-level assertions.
+
+### Resolved validation set and sources for step 13 changelog-management (exchange 1) (round 1)
+
+`ghog day --full=speed --whole-suite` is the project-sourced command. `pw scope day` resolves the whole suite, and the built-in project validation policy supplies the speed level.
+
+### Resolver drift and direction for step 13 changelog-management (exchange 1) (round 1)
+
+The scope and validation policy match the request. There are no added or removed commands.
+
+### Repository state around validation for step 13 changelog-management (exchange 1) (round 1)
+
+The received Git index matched 7c7a7ac187887f105635b2b977e3e09186c9d46d. After staging the attributable Step 13 validation metadata, the assessed index was 754f2d2a5d5e2d603e2d90d922dc085430ca463c. The affected-test run changed only its ignored log.
+
+### Repair inventory for step 13 changelog-management (exchange 1) (round 1)
+
+Repairs made:
+
+- The reviewer staged assessment metadata only. The writer owns the implementation, tests and documentation changes listed below.
+
+Paths staged:
+
+- Reviewer-attributable metadata: `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`. The checker accounted for all 33 received paths.
+
+### Commit plan assessment for step 13 changelog-management (exchange 1) (round 1)
+
+The independent checker returned state valid, ready true, with seven ordered groups, 33 staged paths and zero diagnostics. The ordered subjects were:
+
+- `feat(release): show selector and config notices` (2 paths)
+- `feat(release): ship changelog and fixes commands` (10 paths)
+- `test(release): run the changelog commands in tests` (6 paths)
+- `test(release): run the changelog acceptance rows` (7 paths)
+- `feat(release): add the uc and uvf aliases` (1 paths)
+- `docs(wiki): document changelog management` (5 paths)
+- `docs(changelog-management): record step 13 validation` (2 paths)
+
+Membership, ordering and subjects fit the received work. Refresh the final group’s completion claims and the writer-owned overall status after the findings are addressed.
+
+### Findings and boundaries for step 13 changelog-management (exchange 1) (round 1)
+
+Unresolved findings:
+
+1. **Curated lookup changes section content.** `commands._curated` passes the lookup through `results.render`, which replaces every lone carriage return with LF. Step 9’s curated helper already preserves a lone return inside a line. The public command therefore splits a valid body line. Preserve the normalized section through stdout and extend the CLI test with a CRLF section containing an embedded lone return.
+2. **Curated lookup reads unrelated archives.** `commands._curated` calls `curated.read_files` before `lookup`. It opens every declared archive, even when the requested section is in the root. An unreadable unrelated archive can fail a valid lookup. Restrict lookup reads to the root and the destination archive as needed. Check success through the CLI with an unrelated archive that raises on read.
+3. **A provisioning check can hide interrupted-write evidence.** `commands.production_starter` resolves the download budget before `_generated` enters `transition.run_changelog`. An invalid timeout raises status 2 outside the transition’s reconciliation path. With unfinished evidence already present, the caller sees the budget error and loses the recovery diagnostic. Put starter initialization failures through the same reconciliation as other generated checks. Cover the production budget failure with unfinished evidence and with lock contention.
+4. **The ordering acceptance test discards unexpected output.** `test_ordering_keys_keep_commits` drops every written line absent from the default fixture before counting. It checks ordering on the recording instead of the written section. Extra commit entries and a writer that always restores default order can both pass. Exercise explicit `topo_order = false`, `true`, and `sort_commits = "newest"`, extract the complete written list, and compare it with each recording in order and with multiplicity.
+5. **Release-rule preprocessing lacks the claimed command-level proof.** `test_the_release_reader_converts_in_memory_and_creates_nothing` invokes `release_rules` directly. Its acceptance row never traverses `cli.main`. Keep the direct check and exercise the shared release reader through the shipped `fixes dry-run` command on legacy-only input. Assert the rule takes effect, the conversion notice reaches stderr, and the tree has no new TOML. Identify the future release lifecycle entry separately in validation.
+6. **The first documented script invocation fails preflight.** The invocation model in `wiki/reference/changelog-management.md` gives `release_workflow.bat changelog` without a project selector. `create_context` requires one for the explicit launcher. Give a runnable invocation with `--project-root` or `--project-root-env` in that paragraph.
+
+Boundary-crossing work:
+
+- The reviewer changed only the exact step validation rows. The writer owns the umbrella and document-level completion claims.
+
+### Writer instructions for step 13 changelog-management (exchange 1) (round 1)
+
+Address each finding, update the corresponding command-level regressions and the invocation example, then refresh the step evidence and commit grouping and submit a new round.
+
+### Decision rationale for step 13 changelog-management (exchange 1) (round 1)
+
+Exact identity and staged attribution pass. The independent commit-plan check passes. The requestor’s coverage evidence and the reviewer’s affected run are green, but command-level behavioral evidence remains incomplete. Implementation completeness and the unresolved-findings check fail. The disposition is changes-requested.
+
+### Final reviewer decision for step 13 changelog-management (exchange 1) (round 1)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-13-round-1 -->
+
+## Round 2 by requestor - Step 13
+
+- Recorded: 2026-12-11T16:02:47+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 13
+- Outcome: request
+
+### Review identity for step 13 changelog-management (round 2)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 13
+Review round: 2
+
+### Code review evidence for step 13 changelog-management (round 2)
+
+request_index_tree: aa802447129d0d1b5f909e7f4d3611febd905710
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): show selector and config notices
+group 1 path: tools/release_workflow/changelog/planning.py
+group 1 path: tools/release_workflow/changelog/transition.py
+group 2: feat(release): print curated lookups unchanged
+group 2 path: tools/release_workflow/results.py
+group 2 path: tools/release_workflow/changelog/curated.py
+group 2 path: tests/unit/tools/release_workflow/test_results/test_results_tdd.py
+group 2 path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py
+group 3: feat(release): ship changelog and fixes commands
+group 3 path: tools/release_workflow/invocation.py
+group 3 path: tools/release_workflow/changelog/__init__.py
+group 3 path: tools/release_workflow/changelog/commands.py
+group 3 path: tools/release_workflow/changelog/fixes_command.py
+group 3 path: tools/release_workflow/cli.py
+group 3 path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+group 4: test(release): run the changelog commands in tests
+group 4 path: tests/unit/tools/release_workflow/launcher_simulation.py
+group 4 path: tests/unit/tools/release_workflow/changelog_command_support.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_commands/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_commands/test_changelog_commands_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_fixes_command/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_fixes_command/test_changelog_fixes_command_tdd.py
+group 5: test(release): run the changelog acceptance rows
+group 5 path: tests/unit/tools/release_workflow/test_changelog_acceptance/__init__.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_generated_acceptance_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_history_acceptance_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_archive_acceptance_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_curated_acceptance_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_rules_acceptance_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_recovery_acceptance_tdd.py
+group 6: feat(release): add the uc and uvf aliases
+group 6 path: bin/changelog.doskey
+group 7: docs(wiki): document changelog management
+group 7 path: wiki/README.md
+group 7 path: wiki/reference/changelog-management.md
+group 7 path: wiki/reference/aliases-and-launchers.md
+group 7 path: wiki/reference/automation-and-direct-invocation.md
+group 7 path: wiki/reference/templates.md
+group 8: docs(changelog-management): record step 13 validation
+group 8 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+group 8 path: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+staged path: bin/changelog.doskey
+staged path: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_command_support.py
+staged path: tests/unit/tools/release_workflow/launcher_simulation.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_archive_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_curated_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_generated_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_history_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_recovery_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_rules_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_commands/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_commands/test_changelog_commands_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_fixes_command/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_fixes_command/test_changelog_fixes_command_tdd.py
+staged path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+staged path: tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py
+staged path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_results/test_results_tdd.py
+staged path: tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/commands.py
+staged path: tools/release_workflow/changelog/curated.py
+staged path: tools/release_workflow/changelog/fixes_command.py
+staged path: tools/release_workflow/changelog/planning.py
+staged path: tools/release_workflow/changelog/transition.py
+staged path: tools/release_workflow/cli.py
+staged path: tools/release_workflow/invocation.py
+staged path: tools/release_workflow/results.py
+staged path: wiki/README.md
+staged path: wiki/reference/aliases-and-launchers.md
+staged path: wiki/reference/automation-and-direct-invocation.md
+staged path: wiki/reference/changelog-management.md
+staged path: wiki/reference/templates.md
+```
+
+### Validation scope for step 13 changelog-management (round 2)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 13 changelog-management (round 2)
+
+Step 13 is fully implemented: every deliverable the plan lists for it is in
+the staged work, every design acceptance row runs through `cli.main` in the
+file the ownership map names, and the validation plan's Step 13 section
+records it. A first implementation check found fifteen rows without that
+proof (six revision, two first-render, two span-move, the second half of the
+check-failure row and four recovery rows); they were written before this
+request, and the second check gave Yes. Code review round 1 found six
+more gaps; each is repaired with its regression test (see the writer
+response), and the validation plan names them.
+
+- Tests: `ghog day --full=speed --whole-suite`, the speed level of the
+  command `pw scope day` resolves for this effort, run on the repaired
+  tree, reports 9965 tests passing, coverage 100 over `tools`, no duration
+  outlier and no exclusion (`exit=0`, proof speed, ended
+  2026-12-11T15:58:59+01:00), with check and affected run afresh in the
+  same walk (`exit=0` each). The slowest call is an untouched groundhog
+  status test at 0.31 s of wall time; no exclusion was added or raised.
+- Test budget: three new acceptance tests first exceeded the 0.1 s CPU
+  ceiling (the moved revision rows at 0.125 s and 0.141 s, a parser-change
+  row at 0.14 s). They now answer yes at the prompt in one run, and the
+  parser-change row was split into a baseline rerun and a preview-then-accept
+  test; the preview and `--accept` path stays covered. After the round 1
+  repairs, the first walk measured
+  `test_a_byte_preserving_move_keeps_the_recorded_offset` at 0.109 s; it
+  now runs on a project whose HEAD carries `v0.0.25`, so only its two
+  revisions render: 0.0625 s, the same row checked.
+- Static checks: ruff, pyright strict, radon, vulture, the big-file check and
+  the EOF check pass through the groundhog check stage. Radon first graded
+  `cli._select` C, hence the `_check_tokens` and `_check_options` split;
+  ruff's PLR0913 on the cross-domain recovery test led to its `_Meeting`
+  case value. `markdown-check.bat` passes; cSpell reports no unknown word on
+  the staged Markdown.
+- Plan-named checks: `rg -n 'uv=|uvr=' bin/changelog.doskey` and
+  `rg -n 'sha256|digest' wiki/reference/changelog-management.md` find
+  nothing. The native record was taken again at milestone `final` and its
+  sixteen checks and the timeout check passed.
+- Coverage: the gate measures `tools`; `commands.py`, `fixes_command.py`,
+  `cli.py`, `invocation.py`, `planning.py`, `transition.py`, `results.py`
+  and `curated.py` are at 100%.
+- Architecture: the two handlers translate tokens and options into Step
+  11's request and transition and render an `OperationResult`; they hold no
+  changelog rule. Their domain imports stay inside functions, so `version`
+  and `versions` load no changelog module. No domain module imports the CLI.
+- Performance: a command costs what Step 11's transition costs, linear in
+  the bytes of the managed files; the option check is constant.
+- Feature integrity: `version` and `versions` keep their tokens and outputs
+  and now refuse the two new options with status 2, as the step requires.
+  Four production files outside the step's file list changed:
+  `planning.py` and `transition.py` so that two design acceptance rows can
+  be observed on stderr, and in round 2 `results.py` (`verbatim`, used only
+  by the curated lookup; every other operation's data and every diagnostic
+  is still normalized) and `curated.py` (`lookup_section`; `lookup` and
+  `read_files` are unchanged). `senv.bat` does not load the alias fragment
+  yet.
+
+### Implementation report for step 13 changelog-management (round 2)
+
+Step 13 ships the `changelog` and `fixes` commands with `--accept` and
+`--commit-list-lines`, the `uc` and `uvf` alias fragment, the acceptance
+matrix through `cli.main` and the reference pages. Round 2 repairs the six
+round 1 findings; the entries below describe the repaired state.
+
+- `tools/release_workflow/results.py` (round 2): `OperationResult.verbatim`;
+  `render` writes verbatim data unchanged and normalizes all other data and
+  every diagnostic to LF as before.
+- `tools/release_workflow/changelog/curated.py` (round 2):
+  `lookup_section` reads the root, then the destination archive only when
+  the root lacks the section, through `_candidates`, which `_searched` now
+  shares; `lookup` and `read_files` are unchanged.
+
+- `tools/release_workflow/invocation.py`: `InvocationRequest` and
+  `InvocationContext` gain `accept` and `commit_list_lines`, passed from the
+  request to the context unchanged.
+- `tools/release_workflow/cli.py`: `--accept` (store true) and
+  `--commit-list-lines` (append, single) parse anywhere among the operation
+  tokens. `Handler` gains `options` and `validate_options`;
+  `SHIPPED_HANDLERS` adds `changelog` and `fixes`. `_select` now calls
+  `_check_tokens` and `_check_options`, split for the complexity gate with
+  the same messages in the same order: an option a handler does not declare
+  fails with status 2 before any read, as a stray token does.
+- `tools/release_workflow/changelog/commands.py` (new, 228 lines):
+  - `validate_changelog`: no token, `latest`, or one stable version
+    (`vX.Y.Z` or `X.Y.Z`); a snapshot token, a malformed version or an extra
+    token fails with status 2 before any read.
+  - `validate_options`: `--commit-list-lines` needs a version token and must
+    read as `<start>:<end>`, also before any read.
+  - `ChangelogCommand`: curated mode validates (`valid sections=<n>`) or
+    prints one section with LF endings through `lookup_section`, `verbatim`
+    so a lone carriage return stays, never provisions git-cliff, refuses
+    `--commit-list-lines` and takes `--accept` as a notice. Generated mode
+    runs Step 11's `run_changelog` with the production starter
+    (`production_starter`: the project's pin, the caller's budget, this
+    checkout's cache, resolved once at the starter's first call, inside the
+    transition's reconciled check), the console prompt (`console_confirm`:
+    the preview and question on stderr, yes only on `y` or `yes`) and the
+    transition's ports, each replaceable by tests.
+  - Output: one `created`, `replaced` or `deleted` record per written file
+    in write order, then one `rendered <version> range=<range> commits=<n>`
+    per rendered range; `unchanged` when nothing is written; a preview is
+    the whole of stdout. Notices and failures go to stderr; each failure
+    keeps its status (1, 2 or 3).
+- `tools/release_workflow/changelog/fixes_command.py` (new, 254 lines):
+  `validate_fixes` takes exactly one of `init`, `convert` and `dry-run`.
+  `init` and `convert` read their rules back before writing, then write
+  `.changelog-fixes.toml` through the changelog transition under the
+  operation lock (contention status 1, leftover evidence status 2,
+  completed residue removed with a notice, a rules file appearing meanwhile
+  checked again under the lock). `dry-run` prints the report and writes
+  nothing. In curated mode each operation reads no rules or changelog file,
+  writes nothing, exits 0 and explains on stderr why; `convert` first fails
+  with status 2 when the TOML exists.
+- `tools/release_workflow/changelog/planning.py` and `transition.py`
+  (outside the step's file list): the plan's notices open with the release
+  selector's warnings, and each transition pass prepends the git-cliff
+  configuration's notices, so the unvalidated-release warning and the
+  configuration files the engine does not read reach stderr, as two design
+  acceptance rows require.
+- `tools/release_workflow/changelog/__init__.py`: docstring names the two
+  modules; its CRLF line endings are kept.
+- `bin/changelog.doskey` (new): `uc` and `uvf`, both
+  `release_alias.bat changelog $*`; `senv.bat` does not load it yet.
+- Tests:
+  - `test_cli_tdd.py`: tokens and both options reach the handler; invalid
+    tokens, either option on another handler, a lone or malformed
+    `--commit-list-lines` fail with status 2 before any read; the four
+    shipped names.
+  - `test_invocation_tdd.py`: both options reach the context.
+  - `test_release_acceptance_tdd.py` and `test_version_commands_tdd.py`:
+    the shipped table is now four names.
+  - `changelog_command_support.py` (new): `Commands` binds a case's sandbox,
+    lock facts, fake starter, prompt, recorder, lock factory and file view
+    to the shipped handlers and runs one command through `cli.main`;
+    `launcher_simulation.py` routes `head_commit`, `commit_graph` and
+    `path_status` to the sandbox.
+  - `test_changelog_commands_tdd.py` (16 test functions) and
+    `test_changelog_fixes_command_tdd.py` (14 tests): output contract,
+    statuses, prompt, production starter, init, convert, dry-run and the
+    curated notices; round 2 adds the lone carriage return, the unreadable
+    unrelated archive and the refused budget (alone, with unfinished
+    evidence, under another lock).
+  - `test_results_tdd.py` and `test_changelog_curated_tdd.py` (round 2):
+    verbatim rendering, and both lookups over the Step 9 lookup cases plus
+    a section of the root found beside an unreadable archive.
+  - `test_changelog_acceptance/` (new, six files, 94 test functions): every
+    design acceptance row through `cli.main`, in the file the plan's
+    ownership map names. Generated (468 lines) and history (311 lines) were
+    split by the plan's 550-line guidance; archive 431, recovery 357, rules
+    219, curated 138. `test_ordering_keys_keep_commits` (round 2: the four
+    recorded orderings, the whole written list compared with each
+    recording in order) and `test_frozen_inputs_root_only` replay Step
+    12's recordings; round 2 adds `fixes dry-run` over legacy-only rules
+    to the rules file. The
+    recovery file kills a run between its writes by raising a
+    `BaseException` from the recorder after the archive's write, so no
+    handler restores, then checks that the next run names the evidence and
+    each path of its write set and that the retained copies give back the
+    original bytes.
+  - `native_checks.v1.json`: recorded again at milestone `final` because its
+    two `gcliff` checks bind the digest of `invocation.py`; all sixteen
+    checks and the timeout check passed.
+- Wiki: `wiki/reference/changelog-management.md` (new) covers the
+  invocation model (round 2: a script names the project with
+  `--project-root` or `--project-root-env`), where to change what a reader
+  sees (requirement Q06),
+  commands, options, aliases, output, statuses, configuration, generated
+  and curated modes, fix rules and recovery; `aliases-and-launchers.md`,
+  `automation-and-direct-invocation.md`, `templates.md` and the wiki index
+  list the new commands, aliases and the starter rules template.
+- Validation plan: Step 13 rows, document status `Yes, it is implemented.`,
+  and the round 1 repairs with their regression tests; umbrella row 4
+  completed with its requirement and validation plan.
+
+Writer notes: `.reviews/a.changelog-management.step13.journal.md` and
+`.reviews/a.changelog-management.step13.handoff.md`.
+
+### Change summary for step 13 changelog-management (round 2)
+
+Staged paths (37), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `feat(release): show selector and config notices`:
+   `tools/release_workflow/changelog/planning.py`,
+   `tools/release_workflow/changelog/transition.py`
+2. `feat(release): print curated lookups unchanged` (new in round 2):
+   `tools/release_workflow/results.py`,
+   `tools/release_workflow/changelog/curated.py`,
+   `tests/unit/tools/release_workflow/test_results/test_results_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py`
+3. `feat(release): ship changelog and fixes commands`:
+   `tools/release_workflow/invocation.py`,
+   `tools/release_workflow/changelog/__init__.py`,
+   `tools/release_workflow/changelog/commands.py`,
+   `tools/release_workflow/changelog/fixes_command.py`,
+   `tools/release_workflow/cli.py`,
+   `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`,
+   `tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py`,
+   `tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py`,
+   `tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py`,
+   `tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json`
+4. `test(release): run the changelog commands in tests`:
+   `tests/unit/tools/release_workflow/launcher_simulation.py`,
+   `tests/unit/tools/release_workflow/changelog_command_support.py`, and the
+   package marker and test module of `test_changelog_commands/` and
+   `test_changelog_fixes_command/`
+5. `test(release): run the changelog acceptance rows`: the package marker and
+   the six `_tdd.py` files of
+   `tests/unit/tools/release_workflow/test_changelog_acceptance/`
+6. `feat(release): add the uc and uvf aliases`: `bin/changelog.doskey`
+7. `docs(wiki): document changelog management`: `wiki/README.md`,
+   `wiki/reference/changelog-management.md`,
+   `wiki/reference/aliases-and-launchers.md`,
+   `wiki/reference/automation-and-direct-invocation.md`,
+   `wiki/reference/templates.md`
+8. `docs(changelog-management): record step 13 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`,
+   `docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md`
+
+Group 2 changes only what group 3 calls (`verbatim`, `lookup_section`), and
+its tests import nothing new, so each commit's suite stays green. Group 3
+holds the tests that pin the shipped table, and the native record whose
+digest binds `invocation.py`; `results.py` and `curated.py` are not bound by
+it. Groups 4 and 5 are new test modules that import group 3's handlers.
+Every staged path is LF but `tools/release_workflow/changelog/__init__.py`,
+kept CRLF as before. The review transcript stays unstaged for its residual
+commit. `commit-plan-check.bat --format json` reports the plan ready
+(exit 0).
+
+### Writer response for step 13 changelog-management (round 2)
+
+Writer response:
+
+All six round 1 findings are accepted and repaired; there is no disagreement.
+The reviewer's staged change to the Step 13 analysis (No, with a missing-work
+list) is replaced by the repaired state: Yes, with a "Code review round 1
+repairs" bullet naming each repair and its regression test.
+
+1. Lone carriage return in a curated lookup: `OperationResult` gains
+   `verbatim`; `render` writes such data unchanged and still normalizes
+   every other operation's data and every diagnostic. The lookup's section
+   is `verbatim`. `test_curated_lookup_prints_the_section_with_lf` now runs
+   a CRLF root whose `0.0.23` line holds a lone return, through `cli.main`,
+   and expects it on stdout; `test_verbatim_data_keeps_its_carriage_returns`
+   covers `render` both ways.
+2. Unrelated archives: `curated.lookup_section` reads the root, then the
+   version's destination archive only when the root lacks the section, and
+   opens no other declared archive; the command uses it.
+   `test_curated_lookup_opens_no_unrelated_archive` declares two archives,
+   makes the unneeded one a directory (unreadable), and looks up a section
+   of the root and a section of the other archive through `cli.main`. The
+   Step 9 lookup unit tests run both `lookup` and `lookup_section`, and
+   `test_lookup_section_opens_no_archive_for_a_section_of_the_root` first
+   shows that the directory raises on read.
+3. Budget before reconciliation: `production_starter` now returns a starter
+   that resolves the pin and the download budget once, at its first call,
+   which `run_changelog` makes inside its reconciled check.
+   `test_a_refused_budget_is_reconciled_like_a_check` binds the production
+   starter through `cli.main` with
+   `LLM_SHARED_GIT_CLIFF_DOWNLOAD_TIMEOUT_SECONDS=5`: alone, status 2 naming
+   the variable; with unfinished changelog evidence, status 2 naming the
+   evidence; under another operation's lock, status 1.
+   `test_production_starter_binds_pin_budget_and_cache` now checks that
+   nothing is bound before the first call and that two calls bind once.
+4. Ordering row: `test_ordering_keys_keep_commits` runs the four recorded
+   configurations (`topo_order = false` or `true`, `topo_order_commits`,
+   `sort_commits = "newest"`), extracts every line after the target's
+   `### Features (v0.0.25)` heading up to the next released section, and
+   compares it with the recording as a list, so order and multiplicity
+   both count; it also asserts that the `newest` recording is the reverse
+   of the default one, so restoring the default order would fail.
+5. Release reader through the command:
+   `test_fixes_dry_run_reads_the_legacy_rules_in_memory` runs
+   `fixes dry-run` with `.changelog.fixes` alone and a root line holding
+   `v1.2`: the report shows the converted `=>` rule changing it, stderr has
+   the in-memory notice and the rule's behavior-change notice, the tree is
+   unchanged and git-cliff is never provisioned. The direct
+   `release_rules` check stays; the validation plan names item 5's release
+   lifecycle as its other, not yet shipped, caller.
+6. Reference page: the invocation model now gives
+   `release_workflow.bat changelog --project-root C:\work\app` and
+   `--project-root-env RELEASE_PROJECT`.
+
+The first speed walk on the repaired tree measured
+`test_a_byte_preserving_move_keeps_the_recorded_offset` at 0.109 s of
+lifecycle CPU, over the 0.100 s ceiling; it now runs on a project whose HEAD
+carries `v0.0.25`, so only its two revisions render (0.0625 s), and the
+second walk is green.
+
+`a.commit` gains a group before the commands group,
+`feat(release): print curated lookups unchanged` (`results.py`,
+`curated.py` and their two test files), and the bodies of the commands,
+command-test, acceptance, wiki and validation groups name the repairs.
+
+### Reviewer focus for step 13 changelog-management (round 2)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-13-round-2 -->
+
+## Round 2 by reviewer - Step 13
+
+- Recorded: 2026-12-11T16:10:54+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 13
+- Outcome: answer
+
+### Assessed index identity for step 13 changelog-management (exchange 1) (round 2)
+
+Baseline index tree: aa802447129d0d1b5f909e7f4d3611febd905710
+
+Assessed index tree: 318dc388c46a950fa7e9f8cd28de6bb8be40e9de
+
+### Implementation check for step 13 changelog-management (exchange 1) (round 2)
+
+Result:
+
+No. Step 13 has NOT been fully implemented. The reviewer verified all six round 1 repairs in the staged implementation, tests and wiki. Two findings remain in the public curated lookup.
+
+Validation plan effects:
+
+Updated the Step 13 completion, missing work, performance and feature-integrity entries. The umbrella digest matched its baseline.
+
+### Pre-repair mandatory checks and coverage for step 13 changelog-management (exchange 1) (round 2)
+
+The writer reports 9,965 tests passing, 100% tools coverage and green speed and native gates. The independent ghog affected --no-cov run used the bound whole-suite scope and exited 0 with fail=0 and warn=0. Both findings follow from the staged command path.
+
+### Resolved validation set and sources for step 13 changelog-management (exchange 1) (round 2)
+
+`ghog day --full=speed --whole-suite` is the project-sourced gate. The current scope resolver selects the whole suite, and the built-in speed policy supplies the level.
+
+### Resolver drift and direction for step 13 changelog-management (exchange 1) (round 2)
+
+The current validation set and sources match the request.
+
+### Repository state around validation for step 13 changelog-management (exchange 1) (round 2)
+
+The ordered comparison reports the updated Step 13 assessment at docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md and the ignored test log a.ghog.log. The validation-plan edit was attributable and passed git apply --cached --check. The assessed tree is 318dc388c46a950fa7e9f8cd28de6bb8be40e9de. The remaining paths and the umbrella digest matched.
+
+### Repair inventory for step 13 changelog-management (exchange 1) (round 2)
+
+Repairs made:
+
+- The reviewer updated the Step 13 assessment. The writer owns both technical repairs.
+
+Paths staged:
+
+- docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md contains the attributable assessment. The independent checker accounted for all 37 received paths.
+
+### Commit plan assessment for step 13 changelog-management (exchange 1) (round 2)
+
+The independent checker returned valid, ready=true, 37 staged paths, eight ordered groups and zero diagnostics. The grouping, order and subjects match the staged work.
+
+- `feat(release): show selector and config notices` (2 paths)
+- `feat(release): print curated lookups unchanged` (4 paths)
+- `feat(release): ship changelog and fixes commands` (10 paths)
+- `test(release): run the changelog commands in tests` (6 paths)
+- `test(release): run the changelog acceptance rows` (7 paths)
+- `feat(release): add the uc and uvf aliases` (1 paths)
+- `docs(wiki): document changelog management` (5 paths)
+- `docs(changelog-management): record step 13 validation` (2 paths)
+
+### Findings and boundaries for step 13 changelog-management (exchange 1) (round 2)
+
+Unresolved findings:
+
+1. **Malformed bytes change on successful lookup.** At `tools/release_workflow/changelog/commands.py:223`, a valid heading followed by a body byte such as `0xff` reaches `decode` with replacement enabled. `read_blocks` tolerates the byte while the section span retains it. The CLI then emits U+FFFD and status 0. Check the selected span strictly, return a diagnostic with empty stdout on malformed UTF-8, and cover this case through the CLI. Keep CRLF normalization and embedded lone CR behavior for valid text.
+2. **A missing version parses both files twice.** At the end of `curated.lookup_section`, each present candidate has already passed through `_spans`. Calling `lookup` repeats the entire parse of the root and any present destination archive to construct the diagnostic. Use the first pass to report the searched and absent paths. Cover a missing version and assert one parse per present file.
+
+Boundary-crossing work:
+
+- The writer owns umbrella and overall completion entries. Reviewer edits were confined to the Step 13 validation assessment.
+
+### Writer instructions for step 13 changelog-management (exchange 1) (round 2)
+
+Address the two lookup findings, run the focused regressions and the resolved validation gate, then refresh Step 13 evidence and the commit plan before publishing the next round.
+
+### Decision rationale for step 13 changelog-management (exchange 1) (round 2)
+
+Identity, received index, staged attribution and commit-plan checks pass. The writer supplied green validation and coverage evidence, and the independent affected run passed. Completeness and unresolved-findings checks fail because the public lookup changes malformed content on success and repeats parsing on a miss. Changes requested.
+
+### Final reviewer decision for step 13 changelog-management (exchange 1) (round 2)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-13-round-2 -->
+
+## Round 3 by requestor - Step 13
+
+- Recorded: 2026-12-11T16:31:33+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 13
+- Outcome: request
+
+### Review identity for step 13 changelog-management (round 3)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+Implementation step: 13
+Review round: 3
+
+### Code review evidence for step 13 changelog-management (round 3)
+
+request_index_tree: dbbe82e1cb972f499c83f7ee95eeb97d635c50b0
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.changelog-management.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): show selector and config notices
+group 1 path: tools/release_workflow/changelog/planning.py
+group 1 path: tools/release_workflow/changelog/transition.py
+group 2: feat(release): print curated lookups unchanged
+group 2 path: tools/release_workflow/results.py
+group 2 path: tools/release_workflow/changelog/curated.py
+group 2 path: tests/unit/tools/release_workflow/test_results/test_results_tdd.py
+group 2 path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py
+group 3: feat(release): ship changelog and fixes commands
+group 3 path: tools/release_workflow/invocation.py
+group 3 path: tools/release_workflow/changelog/__init__.py
+group 3 path: tools/release_workflow/changelog/commands.py
+group 3 path: tools/release_workflow/changelog/fixes_command.py
+group 3 path: tools/release_workflow/cli.py
+group 3 path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+group 4: test(release): run the changelog commands in tests
+group 4 path: tests/unit/tools/release_workflow/launcher_simulation.py
+group 4 path: tests/unit/tools/release_workflow/changelog_command_support.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_commands/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_commands/test_changelog_commands_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_fixes_command/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_changelog_fixes_command/test_changelog_fixes_command_tdd.py
+group 5: test(release): run the changelog acceptance rows
+group 5 path: tests/unit/tools/release_workflow/test_changelog_acceptance/__init__.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_generated_acceptance_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_history_acceptance_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_archive_acceptance_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_curated_acceptance_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_rules_acceptance_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_recovery_acceptance_tdd.py
+group 6: feat(release): add the uc and uvf aliases
+group 6 path: bin/changelog.doskey
+group 7: docs(wiki): document changelog management
+group 7 path: wiki/README.md
+group 7 path: wiki/reference/changelog-management.md
+group 7 path: wiki/reference/aliases-and-launchers.md
+group 7 path: wiki/reference/automation-and-direct-invocation.md
+group 7 path: wiki/reference/templates.md
+group 8: docs(changelog-management): record step 13 validation
+group 8 path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+group 8 path: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+staged path: bin/changelog.doskey
+staged path: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+staged path: docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_command_support.py
+staged path: tests/unit/tools/release_workflow/launcher_simulation.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_archive_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_curated_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_generated_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_history_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_recovery_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_rules_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_commands/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_commands/test_changelog_commands_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py
+staged path: tests/unit/tools/release_workflow/test_changelog_fixes_command/__init__.py
+staged path: tests/unit/tools/release_workflow/test_changelog_fixes_command/test_changelog_fixes_command_tdd.py
+staged path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+staged path: tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py
+staged path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_results/test_results_tdd.py
+staged path: tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py
+staged path: tools/release_workflow/changelog/__init__.py
+staged path: tools/release_workflow/changelog/commands.py
+staged path: tools/release_workflow/changelog/curated.py
+staged path: tools/release_workflow/changelog/fixes_command.py
+staged path: tools/release_workflow/changelog/planning.py
+staged path: tools/release_workflow/changelog/transition.py
+staged path: tools/release_workflow/cli.py
+staged path: tools/release_workflow/invocation.py
+staged path: tools/release_workflow/results.py
+staged path: wiki/README.md
+staged path: wiki/reference/aliases-and-launchers.md
+staged path: wiki/reference/automation-and-direct-invocation.md
+staged path: wiki/reference/changelog-management.md
+staged path: wiki/reference/templates.md
+```
+
+### Validation scope for step 13 changelog-management (round 3)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 13 changelog-management (round 3)
+
+Step 13 is fully implemented: every deliverable the plan lists for it is in
+the staged work, every design acceptance row runs through `cli.main` in the
+file the ownership map names, and the validation plan's Step 13 section
+records it. A first implementation check found fifteen rows without that
+proof (six revision, two first-render, two span-move, the second half of the
+check-failure row and four recovery rows); they were written before this
+request, and the second check gave Yes. Code review round 1 found six
+more gaps and round 2 two more in the curated lookup; each is repaired with
+its regression test (see the writer response), and the validation plan
+names them.
+
+- Tests: `ghog day --full=speed --whole-suite`, the speed level of the
+  command `pw scope day` resolves for this effort, run on the tree with the
+  round 2 repairs, reports 9969 tests passing, coverage 100 over `tools`,
+  no duration outlier and no exclusion (`exit=0`, proof speed, ended
+  2026-12-11T16:29:48+01:00), with check and affected run afresh in the
+  same walk (`exit=0` each); the check stage only wrapped the new
+  `curated.py` import, staged as formatted. The slowest call is an untouched groundhog
+  status test at 0.31 s of wall time; no exclusion was added or raised.
+- Test budget: three new acceptance tests first exceeded the 0.1 s CPU
+  ceiling (the moved revision rows at 0.125 s and 0.141 s, a parser-change
+  row at 0.14 s). They now answer yes at the prompt in one run, and the
+  parser-change row was split into a baseline rerun and a preview-then-accept
+  test; the preview and `--accept` path stays covered. After the round 1
+  repairs, the first walk measured
+  `test_a_byte_preserving_move_keeps_the_recorded_offset` at 0.109 s; it
+  now runs on a project whose HEAD carries `v0.0.25`, so only its two
+  revisions render: 0.0625 s, the same row checked.
+- Static checks: ruff, pyright strict, radon, vulture, the big-file check and
+  the EOF check pass through the groundhog check stage. Radon first graded
+  `cli._select` C, hence the `_check_tokens` and `_check_options` split;
+  ruff's PLR0913 on the cross-domain recovery test led to its `_Meeting`
+  case value. `markdown-check.bat` passes; cSpell reports no unknown word on
+  the staged Markdown.
+- Plan-named checks: `rg -n 'uv=|uvr=' bin/changelog.doskey` and
+  `rg -n 'sha256|digest' wiki/reference/changelog-management.md` find
+  nothing. The native record was taken again at milestone `final` and its
+  sixteen checks and the timeout check passed.
+- Coverage: the gate measures `tools`; `commands.py`, `fixes_command.py`,
+  `cli.py`, `invocation.py`, `planning.py`, `transition.py`, `results.py`
+  and `curated.py` are at 100%.
+- Architecture: the two handlers translate tokens and options into Step
+  11's request and transition and render an `OperationResult`; they hold no
+  changelog rule. Their domain imports stay inside functions, so `version`
+  and `versions` load no changelog module. No domain module imports the CLI.
+- Performance: a command costs what Step 11's transition costs, linear in
+  the bytes of the managed files; the option check is constant. A curated
+  lookup parses each file it reads once, a missing version included.
+- Feature integrity: `version` and `versions` keep their tokens and outputs
+  and now refuse the two new options with status 2, as the step requires.
+  Four production files outside the step's file list changed:
+  `planning.py` and `transition.py` so that two design acceptance rows can
+  be observed on stderr, and in round 2 `results.py` (`verbatim`, used only
+  by the curated lookup; every other operation's data and every diagnostic
+  is still normalized) and `curated.py` (`lookup_section`, and in round 3
+  the UTF-8 check of the found section, which `lookup` shares; `lookup`
+  otherwise and `read_files` are unchanged). `senv.bat` does not load the
+  alias fragment yet.
+
+### Implementation report for step 13 changelog-management (round 3)
+
+Step 13 ships the `changelog` and `fixes` commands with `--accept` and
+`--commit-list-lines`, the `uc` and `uvf` alias fragment, the acceptance
+matrix through `cli.main` and the reference pages. Round 2 repaired the six
+round 1 findings and round 3 repairs the two round 2 findings; the entries
+below describe the repaired state.
+
+- `tools/release_workflow/results.py` (round 2): `OperationResult.verbatim`;
+  `render` writes verbatim data unchanged and normalizes all other data and
+  every diagnostic to LF as before.
+- `tools/release_workflow/changelog/curated.py` (rounds 2 and 3):
+  `lookup_section` reads the root, then the destination archive only when
+  the root lacks the section, through `_candidates`, which `_searched` now
+  shares, and reports a missing section from its own pass through
+  `_not_found`, which `lookup` shares, parsing each file once. `_sections`
+  (formerly `_spans`) yields the matching `Section`; `_printed` checks each
+  line of the found section with `text.line_text` and returns it with LF
+  endings, so both lookups refuse bytes that are not UTF-8 with status 2
+  naming file, line and byte. `read_files` is unchanged.
+
+- `tools/release_workflow/invocation.py`: `InvocationRequest` and
+  `InvocationContext` gain `accept` and `commit_list_lines`, passed from the
+  request to the context unchanged.
+- `tools/release_workflow/cli.py`: `--accept` (store true) and
+  `--commit-list-lines` (append, single) parse anywhere among the operation
+  tokens. `Handler` gains `options` and `validate_options`;
+  `SHIPPED_HANDLERS` adds `changelog` and `fixes`. `_select` now calls
+  `_check_tokens` and `_check_options`, split for the complexity gate with
+  the same messages in the same order: an option a handler does not declare
+  fails with status 2 before any read, as a stray token does.
+- `tools/release_workflow/changelog/commands.py` (new, 232 lines):
+  - `validate_changelog`: no token, `latest`, or one stable version
+    (`vX.Y.Z` or `X.Y.Z`); a snapshot token, a malformed version or an extra
+    token fails with status 2 before any read.
+  - `validate_options`: `--commit-list-lines` needs a version token and must
+    read as `<start>:<end>`, also before any read.
+  - `ChangelogCommand`: curated mode validates (`valid sections=<n>`) or
+    prints one section with LF endings through `lookup_section`, decoded
+    strictly (round 3) and `verbatim`
+    so a lone carriage return stays, never provisions git-cliff, refuses
+    `--commit-list-lines` and takes `--accept` as a notice. Generated mode
+    runs Step 11's `run_changelog` with the production starter
+    (`production_starter`: the project's pin, the caller's budget, this
+    checkout's cache, resolved once at the starter's first call, inside the
+    transition's reconciled check), the console prompt (`console_confirm`:
+    the preview and question on stderr, yes only on `y` or `yes`) and the
+    transition's ports, each replaceable by tests.
+  - Output: one `created`, `replaced` or `deleted` record per written file
+    in write order, then one `rendered <version> range=<range> commits=<n>`
+    per rendered range; `unchanged` when nothing is written; a preview is
+    the whole of stdout. Notices and failures go to stderr; each failure
+    keeps its status (1, 2 or 3).
+- `tools/release_workflow/changelog/fixes_command.py` (new, 254 lines):
+  `validate_fixes` takes exactly one of `init`, `convert` and `dry-run`.
+  `init` and `convert` read their rules back before writing, then write
+  `.changelog-fixes.toml` through the changelog transition under the
+  operation lock (contention status 1, leftover evidence status 2,
+  completed residue removed with a notice, a rules file appearing meanwhile
+  checked again under the lock). `dry-run` prints the report and writes
+  nothing. In curated mode each operation reads no rules or changelog file,
+  writes nothing, exits 0 and explains on stderr why; `convert` first fails
+  with status 2 when the TOML exists.
+- `tools/release_workflow/changelog/planning.py` and `transition.py`
+  (outside the step's file list): the plan's notices open with the release
+  selector's warnings, and each transition pass prepends the git-cliff
+  configuration's notices, so the unvalidated-release warning and the
+  configuration files the engine does not read reach stderr, as two design
+  acceptance rows require.
+- `tools/release_workflow/changelog/__init__.py`: docstring names the two
+  modules; its CRLF line endings are kept.
+- `bin/changelog.doskey` (new): `uc` and `uvf`, both
+  `release_alias.bat changelog $*`; `senv.bat` does not load it yet.
+- Tests:
+  - `test_cli_tdd.py`: tokens and both options reach the handler; invalid
+    tokens, either option on another handler, a lone or malformed
+    `--commit-list-lines` fail with status 2 before any read; the four
+    shipped names.
+  - `test_invocation_tdd.py`: both options reach the context.
+  - `test_release_acceptance_tdd.py` and `test_version_commands_tdd.py`:
+    the shipped table is now four names.
+  - `changelog_command_support.py` (new): `Commands` binds a case's sandbox,
+    lock facts, fake starter, prompt, recorder, lock factory and file view
+    to the shipped handlers and runs one command through `cli.main`;
+    `launcher_simulation.py` routes `head_commit`, `commit_graph` and
+    `path_status` to the sandbox.
+  - `test_changelog_commands_tdd.py` (17 test functions) and
+    `test_changelog_fixes_command_tdd.py` (14 tests): output contract,
+    statuses, prompt, production starter, init, convert, dry-run and the
+    curated notices; round 2 adds the lone carriage return, the unreadable
+    unrelated archive and the refused budget (alone, with unfinished
+    evidence, under another lock); round 3 adds a section that is not UTF-8
+    (status 2, nothing on stdout).
+  - `test_results_tdd.py` and `test_changelog_curated_tdd.py` (round 2):
+    verbatim rendering, and both lookups over the Step 9 lookup cases plus
+    a section of the root found beside an unreadable archive; round 3 adds
+    a section that is not UTF-8 among others, for both lookups, and one
+    parse per file for a missing section.
+  - `test_changelog_acceptance/` (new, six files, 94 test functions): every
+    design acceptance row through `cli.main`, in the file the plan's
+    ownership map names. Generated (468 lines) and history (311 lines) were
+    split by the plan's 550-line guidance; archive 431, recovery 357, rules
+    219, curated 138. `test_ordering_keys_keep_commits` (round 2: the four
+    recorded orderings, the whole written list compared with each
+    recording in order) and `test_frozen_inputs_root_only` replay Step
+    12's recordings; round 2 adds `fixes dry-run` over legacy-only rules
+    to the rules file. The
+    recovery file kills a run between its writes by raising a
+    `BaseException` from the recorder after the archive's write, so no
+    handler restores, then checks that the next run names the evidence and
+    each path of its write set and that the retained copies give back the
+    original bytes.
+  - `native_checks.v1.json`: recorded again at milestone `final` because its
+    two `gcliff` checks bind the digest of `invocation.py`; all sixteen
+    checks and the timeout check passed.
+- Wiki: `wiki/reference/changelog-management.md` (new) covers the
+  invocation model (round 2: a script names the project with
+  `--project-root` or `--project-root-env`), where to change what a reader
+  sees (requirement Q06),
+  commands, options, aliases, output, statuses, configuration, generated
+  and curated modes, fix rules and recovery; `aliases-and-launchers.md`,
+  `automation-and-direct-invocation.md`, `templates.md` and the wiki index
+  list the new commands, aliases and the starter rules template.
+- Validation plan: Step 13 rows, document status `Yes, it is implemented.`,
+  and the round 1 repairs with their regression tests; umbrella row 4
+  completed with its requirement and validation plan.
+
+Writer notes: `.reviews/a.changelog-management.step13.journal.md` and
+`.reviews/a.changelog-management.step13.handoff.md`.
+
+### Change summary for step 13 changelog-management (round 3)
+
+Staged paths (37), grouped in the root `a.commit` from least to most
+dependent:
+
+1. `feat(release): show selector and config notices`:
+   `tools/release_workflow/changelog/planning.py`,
+   `tools/release_workflow/changelog/transition.py`
+2. `feat(release): print curated lookups unchanged` (new in round 2; round 3
+   adds the UTF-8 check of the found section and the single parse on a miss):
+   `tools/release_workflow/results.py`,
+   `tools/release_workflow/changelog/curated.py`,
+   `tests/unit/tools/release_workflow/test_results/test_results_tdd.py`,
+   `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py`
+3. `feat(release): ship changelog and fixes commands`:
+   `tools/release_workflow/invocation.py`,
+   `tools/release_workflow/changelog/__init__.py`,
+   `tools/release_workflow/changelog/commands.py`,
+   `tools/release_workflow/changelog/fixes_command.py`,
+   `tools/release_workflow/cli.py`,
+   `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`,
+   `tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py`,
+   `tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py`,
+   `tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py`,
+   `tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json`
+4. `test(release): run the changelog commands in tests`:
+   `tests/unit/tools/release_workflow/launcher_simulation.py`,
+   `tests/unit/tools/release_workflow/changelog_command_support.py`, and the
+   package marker and test module of `test_changelog_commands/` and
+   `test_changelog_fixes_command/`
+5. `test(release): run the changelog acceptance rows`: the package marker and
+   the six `_tdd.py` files of
+   `tests/unit/tools/release_workflow/test_changelog_acceptance/`
+6. `feat(release): add the uc and uvf aliases`: `bin/changelog.doskey`
+7. `docs(wiki): document changelog management`: `wiki/README.md`,
+   `wiki/reference/changelog-management.md`,
+   `wiki/reference/aliases-and-launchers.md`,
+   `wiki/reference/automation-and-direct-invocation.md`,
+   `wiki/reference/templates.md`
+8. `docs(changelog-management): record step 13 validation`:
+   `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md`,
+   `docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md`
+
+Group 2 changes only what group 3 calls (`verbatim`, `lookup_section`), and
+its tests import nothing new, so each commit's suite stays green. Group 3
+holds the tests that pin the shipped table, and the native record whose
+digest binds `invocation.py`; `results.py` and `curated.py` are not bound by
+it. Groups 4 and 5 are new test modules that import group 3's handlers.
+Every staged path is LF but `tools/release_workflow/changelog/__init__.py`,
+kept CRLF as before. The review transcript stays unstaged for its residual
+commit. `commit-plan-check.bat --format json` reports the plan ready
+(exit 0).
+
+### Writer response for step 13 changelog-management (round 3)
+
+Writer response:
+
+Both round 2 findings are accepted and repaired; there is no disagreement.
+The reviewer's staged change to the Step 13 analysis (No, with a
+missing-work list, and the performance and feature-integrity lines) is
+replaced by the repaired state: Yes, a "Code review round 2 repairs" bullet
+naming each repair and its regression test, and the two lines restated
+with the facts.
+
+1. Malformed bytes on a successful lookup: `curated._printed` checks each
+   line of the found section with `text.line_text`, the decoder the grammar
+   checks already use, before returning it with LF endings. Bytes that are
+   not UTF-8 fail with status 2 as
+   `<file>:<line>: not UTF-8 at byte <n> of the line; a changelog file is UTF-8`;
+   bytes elsewhere in the file are not checked, since the design's lookup
+   runs no other check. `commands._curated` now decodes strictly, so no
+   replacement character can reach stdout. CRLF normalization and the
+   embedded lone carriage return are unchanged (their tests still pass).
+   `test_curated_lookup_refuses_a_section_that_is_not_utf8` runs a CRLF root
+   with `0xff` in the `0.0.23` body through `cli.main`: status 2, empty
+   stdout, the line and byte on stderr, no U+FFFD.
+   `test_a_found_section_that_is_not_utf8_fails_naming_its_line` runs both
+   lookups: `0.0.24` is still found while `0.0.23` holds the byte, and
+   `0.0.23` fails at line 9, byte 7.
+2. Double parse on a missing version: `lookup_section` now collects the
+   present and absent candidates itself and raises `_not_found`, the
+   message builder `lookup` also uses, so it never calls `lookup`.
+   `_spans` became `_sections`, yielding the `Section` so `_printed` can name
+   the line. `test_lookup_section_parses_each_file_once_for_a_missing_section`
+   wraps `read_curated_file` and asserts exactly one parse of the root and
+   one of its archive for a missing `0.0.19`; the four existing
+   missing-section cases still give the same message for both lookups, so
+   the searched and absent paths are kept.
+
+`a.commit` keeps its eight groups and 37 paths; the curated lookup group, the
+commands group, the command-test group and the validation group name the
+round 2 repairs.
+
+### Reviewer focus for step 13 changelog-management (round 3)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-13-round-3 -->
+
+## Round 3 by reviewer - Step 13
+
+- Recorded: 2026-12-11T16:35:39+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 13
+- Outcome: answer
+
+### Assessed index identity for step 13 changelog-management (exchange 1) (round 3)
+
+Baseline index tree: dbbe82e1cb972f499c83f7ee95eeb97d635c50b0
+
+Assessed index tree: 5eaec078199caedeeeea8bb30a1d96a5cf56f716
+
+### Implementation check for step 13 changelog-management (exchange 1) (round 3)
+
+Result:
+
+Yes. Step 13 has been fully implemented. The staged command surface, aliases, acceptance suite and reference pages meet the step. The reviewer verified that the two round 2 lookup findings are closed and that the six round 1 repairs are present.
+
+Validation plan effects:
+
+Added the round 3 regression and affected-test evidence under the Step 13 assessment. The overall status and umbrella remained writer-owned. The umbrella digest matched before and after.
+
+### Pre-repair mandatory checks and coverage for step 13 changelog-management (exchange 1) (round 3)
+
+The writer reports 9,969 tests passing, 100% coverage of tools and passing speed and native gates. The independent reviewer ran ghog affected --no-cov with the bound whole-suite scope. The fresh log reported exit 0, fail=0 and warn=0. The CLI regression checks the malformed byte diagnostic, status 2 and empty stdout. The domain tests cover malformed bytes outside the selected section and exactly one parse per present candidate on a miss.
+
+### Resolved validation set and sources for step 13 changelog-management (exchange 1) (round 3)
+
+`ghog day --full=speed --whole-suite`, project source. The scope resolver selected the whole suite and the built-in project validation command supplied the speed level.
+
+### Resolver drift and direction for step 13 changelog-management (exchange 1) (round 3)
+
+The current command, scope and source match the request.
+
+### Repository state around validation for step 13 changelog-management (exchange 1) (round 3)
+
+The received index matched dbbe82e1cb972f499c83f7ee95eeb97d635c50b0. Validation changed only the ignored a.ghog.log. The ordered comparison found zero tracked and zero untracked side effects. The subsequent validation-plan patch passed attribution and the cached apply check. The assessed index is 5eaec078199caedeeeea8bb30a1d96a5cf56f716.
+
+### Repair inventory for step 13 changelog-management (exchange 1) (round 3)
+
+Repairs made:
+
+- Polishing only. Added the independently verified round 3 evidence to the Step 13 validation assessment.
+
+Paths staged:
+
+- docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md
+
+### Commit plan assessment for step 13 changelog-management (exchange 1) (round 3)
+
+The independent commit-plan checker returned valid, ready=true, 37 staged paths and zero diagnostics. The eight group subjects and their membership match the staged work, and the dependency order is appropriate.
+
+- `feat(release): show selector and config notices` (2 paths)
+- `feat(release): print curated lookups unchanged` (4 paths)
+- `feat(release): ship changelog and fixes commands` (10 paths)
+- `test(release): run the changelog commands in tests` (6 paths)
+- `test(release): run the changelog acceptance rows` (7 paths)
+- `feat(release): add the uc and uvf aliases` (1 paths)
+- `docs(wiki): document changelog management` (5 paths)
+- `docs(changelog-management): record step 13 validation` (2 paths)
+
+### Findings and boundaries for step 13 changelog-management (exchange 1) (round 3)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 13 changelog-management (exchange 1) (round 3)
+
+Return the advisory recommendation to the human commit decision.
+
+### Decision rationale for step 13 changelog-management (exchange 1) (round 3)
+
+The exact identity and baseline match. Step 13 is complete, the validation and coverage evidence passes, the reviewer patch is attributable, all findings are resolved, and the commit plan is accurate. The reviewer recommends commit-ready. The human owns the commit decision.
+
+### Final reviewer decision for step 13 changelog-management (exchange 1) (round 3)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-13-round-3 -->
+
+## Round 3 by human - Step 13 - human-confirmation
+
+- Recorded: 2026-12-11T20:44:22+01:00
+- Exchange: code/code/v0.14.0/changelog-management
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.changelog-management.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 13
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-3 -->
