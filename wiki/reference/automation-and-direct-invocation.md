@@ -85,16 +85,35 @@ This section is the contract an automation relies on.
 
 This version ships the foundation (runtime readiness, project and Git
 identity, strict configuration, read-only artifact resolution, managed writes,
-the project operation lock, input transport and result rendering) and two
+the project operation lock, input transport and result rendering) and four
 operations: `version` and `versions`, described in
-[Version sources](version-sources.md). Any other operation name ends with
-status 2, `Release operation '<name>' is unavailable in this tooling checkout`.
+[Version sources](version-sources.md), and `changelog` and `fixes`, described
+in [Changelog management](changelog-management.md). Any other operation name
+ends with status 2,
+`Release operation '<name>' is unavailable in this tooling checkout`.
 It also ships the provisioning of a pinned git-cliff and its `gcliff`
 launcher, `bin\gcliff.bat`, described in
 [git-cliff provisioning](git-cliff-provisioning.md).
-Changelog generation, release transactions, installation and upgrades, the
-move of existing build and `senv` callers, alias installation and consumer
-cutover belong to later items of the sibling release tooling effort.
+Release transactions, installation and upgrades, the move of existing build
+and `senv` callers, alias installation and consumer cutover belong to later
+items of the sibling release tooling effort.
+
+### Changelog runs in automation
+
+`--accept` and `--commit-list-lines <start>:<end>` are accepted by `changelog`
+only; any other operation refuses them with status 2. An automation reads a
+`changelog` result this way:
+
+| Result | What to do |
+| --- | --- |
+| status `0` | done: the records name each written file, or `unchanged` |
+| status `1`, standard output a complete preview from `preview: confirmation needed` to `end of preview` | show it; to approve, run the same command again with `--accept`, which writes only while the files still give that plan |
+| status `1`, standard output empty | git-cliff failed, another operation held the project, or the files changed: run again without `--accept` for a fresh preview |
+| status `2` | fix the files or the configuration the diagnostic names, then run again; `--accept` never overrides a failure |
+| status `3` | recover by hand: the diagnostic names each unrestored file and its retained original |
+
+The last preview of the checkout is the one `--accept` writes, whichever run
+printed it; the caller never passes anything that identifies the plan.
 
 ### Runtime readiness and its repair
 
@@ -163,7 +182,7 @@ only one that accepts `--text`.
 | `0` | the operation succeeded |
 | `1` | the operation failed or was interrupted; any other child status becomes 1, with the original status in a diagnostic |
 | `2` | the invocation, the preflight or the runtime readiness failed; no operation ran |
-| `3` | a version transition's restoration is incomplete: a stop that requires recovery, never a failure to retry ([Version sources](version-sources.md#statuses-of-the-version-commands)) |
+| `3` | a version or changelog transition's restoration is incomplete: a stop that requires recovery, never a failure to retry ([Version sources](version-sources.md#statuses-of-the-version-commands), [Changelog management](changelog-management.md#statuses)) |
 
 An engine operation that needs git-cliff and cannot provision it ends with
 status 2, the setup class, with the stage diagnostic, before its first project
