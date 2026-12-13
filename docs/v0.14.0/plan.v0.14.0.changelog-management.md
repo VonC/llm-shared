@@ -2324,6 +2324,22 @@ Step framing:
 - `tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_rules_acceptance_tdd.py` (new, to be created).
 - `tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_recovery_acceptance_tdd.py` (new, to be created).
 
+Files the implementation and its code review changed beyond the list above
+(the validation plan's Step 13 entry records each change):
+
+- `tools/release_workflow/changelog/planning.py` (existing, to be updated: the release selector's warnings open the plan's notices, so they reach standard error).
+- `tools/release_workflow/changelog/transition.py` (existing, to be updated: the git-cliff configuration's discovery notices open the plan's notices).
+- `tools/release_workflow/results.py` (existing, to be updated: `OperationResult.verbatim`, so a curated lookup prints its section unchanged; code review round 1).
+- `tools/release_workflow/changelog/curated.py` (existing, to be updated: `lookup_section` reads the root, then the destination archive only when the root lacks the section, parses each file once, and refuses a found section that is not UTF-8; code review rounds 1 and 2).
+- `tests/unit/tools/release_workflow/changelog_command_support.py` (new, to be created: the `Commands` seam that runs `changelog` and `fixes` through `cli.main`).
+- `tests/unit/tools/release_workflow/launcher_simulation.py` (existing, to be updated: `patch_git` routes `head_commit`, `commit_graph` and `path_status` to the sandbox).
+- `tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_history_acceptance_tdd.py` (new, to be created: the revision and first-render rows, moved out of the generated file at 589 lines by the split guidance).
+- `tests/unit/tools/release_workflow/test_results/test_results_tdd.py` (existing, to be updated: verbatim data keeps its carriage returns).
+- `tests/unit/tools/release_workflow/test_changelog_curated/test_changelog_curated_tdd.py` (existing, to be updated: both lookups run over the lookup cases).
+- `tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py` (existing, to be updated: the shipped names include `changelog` and `fixes`).
+- `tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py` (existing, to be updated: the registry check compares the two version entries only).
+- `tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json` (existing, to be updated: recorded again at milestone `final`, since its two `gcliff` checks bind `invocation.py`; checklist item 6).
+
 **Tests first**:
 
 - CLI: `changelog`, `changelog latest`, `changelog v0.13.0`, `changelog

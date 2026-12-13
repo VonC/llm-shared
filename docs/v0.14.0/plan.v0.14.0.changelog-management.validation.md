@@ -3924,6 +3924,16 @@ end and the reference documentation.
 - **Native record refreshed**: `native_checks.v1.json` was taken again at
   milestone `final`, since its two `gcliff` checks bind `invocation.py`; all
   sixteen checks and the timeout check passed.
+- **Plan file list completed**: the plan's Step 13 file list now also names
+  the twelve files the implementation and its code review changed beyond
+  it: `planning.py` and `transition.py` (the notices above), `results.py`
+  and `curated.py` (the round 1 and round 2 repairs below),
+  `native_checks.v1.json`, `changelog_command_support.py`,
+  `launcher_simulation.py`, the history acceptance file, and the existing
+  tests changed with them: `test_results_tdd.py`,
+  `test_changelog_curated_tdd.py`, and `test_release_acceptance_tdd.py` and
+  `test_version_commands_tdd.py`, whose registry checks now allow
+  `changelog` and `fixes` beside the version pair.
 - **Code review round 1 repairs**:
   - A curated lookup printed a lone carriage return inside a line as a line
     break: `OperationResult` gains `verbatim`, written unchanged by
