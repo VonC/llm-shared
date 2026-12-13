@@ -2079,8 +2079,10 @@ implementation mechanisms to the child designs.
     keep its real gate and script-derived root, refresh identity before guards,
     expose shared aliases once and remove duplicate legacy initialization.
   - Convert its two fix rules automatically; add explicit config/pin/archive
-    policy, add `gcliff` to the shared `senv.doskey` and verify that item 3's
-    cache ignore holds; use direct colors/add shcolors on linux branch.
+    policy, add `gcliff` and item 4's `uc` and `uvf` (the lines of
+    `bin/changelog.doskey`, replacing the Perl-backed `uc`) to the shared
+    `senv.doskey` and verify that item 3's cache ignore holds; use direct
+    colors/add shcolors on linux branch.
     Remove dev_workflow/.gitmodules and only the obsolete Git filter after
     callers and parity/recovery checks pass. Every reader in "Snapshot-tag
     readers still to migrate" must be switched or removed first, with the
