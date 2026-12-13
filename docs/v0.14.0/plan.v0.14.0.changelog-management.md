@@ -2508,9 +2508,10 @@ Implementation risks found by the second pass:
   `-text` in `.gitattributes`, as item 3's bundle is; the Python and TOML
   sources they are checked against are digested with CRLF read as LF.
 
-Roll out by keeping every legacy path unchanged: `update-changelog.sh`,
-`uc` from `senv.doskey` and the Perl step stay as they are until items 7 and 8
-switch them; `bin/changelog.doskey` is loaded by no `senv` file in this item.
+Roll out by keeping every legacy path unchanged: `update-changelog.sh`, the
+`uc` alias that dev_workflow's `init.bat` defines when `senv.bat` runs, and
+the Perl step stay as they are until items 7 and 8 switch them;
+`bin/changelog.doskey` is loaded by no `senv` file in this item.
 No private path or sensitive term is needed by any planned file, fixture or
 recording.
 
