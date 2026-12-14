@@ -1,0 +1,49 @@
+0.14.0-SNAPSHOT -- Groundhog Shares the Stopwatch
+
+Consumer pytest runs choose lifecycle budgets, process audits, or both.
+
+- CPU Gets the Final Say
+  -- Wall time stays visible; lifecycle timing follows the effective CPU limit.
+- Same Gates, New Burrows
+  -- Prepared shells carry shared pytest policies into each consumer checkout.
+
+Release 0.14.0 makes the lifecycle gate and process audit independently
+available to consumer pytest runs on Python 3.12 or later. Shell preparation
+binds the selected policies to a project and shared checkout without importing
+the shared repository's tools or tests packages. Lifecycle timing passes when
+CPU stays within the effective budget, including an eligible band or accepted
+exception. Wall time remains visible; functional and process failures retain
+their own verdicts. Fixture ownership and worker reports keep permission use
+and timing records attributable across distributed runs.
+
+Groundhog prepares every pytest child and measures speed during the covered
+full run. Declared compatibility checks run fresh before saved-proof reuse.
+Session checkpoints, guarded journals and cross-checkout listings preserve
+work between conversations. Guided question decisions, terminal wait status,
+commit spelling checks and clean-tree pushes make human handoffs explicit.
+Shared prompt bodies and Codex skills linked to the clone reduce adapter
+copies. Release tooling adds the project-identity foundation: runtime checks,
+strict configuration, guarded writes and project locks.
+
+### Key changes
+
+- **Select shared pytest policies**: Use lifecycle, process, both or neither
+  through prepared-shell activation. The loader checks selected sources before
+  registration, preserves consumer package identity and refuses stale project
+  bindings. Guarded settings and fixture-scoped process grants support gradual
+  adoption. Executable checks cover Python 3.12 and 3.13 and Windows shell
+  preparation; lifecycle timing uses the effective CPU budget.
+
+- **Collect coverage and speed together**: Full runs judge call durations in
+  the same covered execution, with sys.monitoring line coverage. Grouped full
+  runs retain testmon records outside the selected group. Bounded workers,
+  normal Windows process priority and argument files for long selections
+  reduce contention and command-length failures. Unexplained pytest failures
+  fail the walk, and opted-in compatibility preflight precedes proof reuse.
+
+- **Carry work through explicit handoffs**: Pause, resume, status and list
+  commands retain agent identity and private journal evidence. Copy-conversation
+  exports a trimmed transcript; guided decisions preserve human answers.
+  Independent review recovery supports corrected requests and explicit role
+  takeover. Commit gates check Markdown and spelling; merge-back uses explicit
+  merge commits, structured rewording and clean-tree pushes before handoff.

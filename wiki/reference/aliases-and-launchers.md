@@ -141,8 +141,9 @@ repository's `senv.bat` does not call it.
 
 The v0.14.0 release foundation has two batch launchers and one native entry.
 All three run the same Python bootstrap with this checkout's recorded
-interpreter. No `release` Doskey alias is installed yet. Two operations are
-shipped, `version` and `versions` (see [Version sources](version-sources.md));
+interpreter. No `release` Doskey alias is installed yet. Four operations are
+shipped: `version` and `versions` (see [Version sources](version-sources.md)),
+`changelog` and `fixes` (see [Changelog management](changelog-management.md));
 any other operation name ends with status 2,
 `Release operation '<name>' is unavailable in this tooling checkout`, until
 its domain item registers it. The public statuses are 0, 1, 2 and 3.
@@ -182,6 +183,18 @@ text with such characters are safe through a named variable
 input, or the native entry. The release automation contract, statuses and
 streams are in
 [Automation and direct invocation](automation-and-direct-invocation.md#release-foundation-invocation).
+
+## Changelog aliases
+
+| Alias | Runs | Purpose |
+| --- | --- | --- |
+| `uc` | `bin\release_alias.bat changelog` | refresh, revise, validate or look up the changelog of the worktree holding the current directory |
+| `uvf` | `bin\release_alias.bat changelog` | the same command; never prompts for a next snapshot |
+
+The alias fragment `bin\changelog.doskey` holds both macros, each passing its
+arguments on with `$*`, so `uc --accept` or `uc v0.13.0` work as the command
+does. `senv.bat` does not load it yet. Tokens, options, output and statuses are
+in [Changelog management](changelog-management.md).
 
 ## git-cliff launcher
 

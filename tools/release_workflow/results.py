@@ -4,6 +4,10 @@ Domain data stays distinct from diagnostics. Unexpected native statuses retain
 their original value in diagnostics while becoming public execution failure.
 Step 1 of v0.14.0 version-sources makes 3 (an incomplete restoration) public
 beside 0, 1 and 2, as in ``bootstrap.main`` and both batch launchers.
+Since code review round 1 of Step 13 of v0.14.0 changelog-management,
+`verbatim` data, whose lines already end with LF, is written as it is: a
+lone carriage return inside a line of a looked-up curated section is
+content, printed unchanged as the design requires.
 """
 
 from __future__ import annotations
@@ -19,11 +23,12 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class OperationResult:
-    """Immutable domain data, diagnostics and original operation status."""
+    """Immutable domain data, diagnostics and original operation status; `verbatim` data is written unchanged."""
 
     status: int = 0
     data: str = ""
     diagnostics: tuple[str, ...] = ()
+    verbatim: bool = False
 
 
 def configure_stream(stream: TextIO) -> None:
@@ -38,7 +43,7 @@ def render(result: OperationResult, *, stdout: TextIO | None = None, stderr: Tex
     err = sys.stderr if stderr is None else stderr
     configure_stream(out)
     configure_stream(err)
-    out.write(result.data.replace("\r\n", "\n").replace("\r", "\n"))
+    out.write(result.data if result.verbatim else result.data.replace("\r\n", "\n").replace("\r", "\n"))
     for message in result.diagnostics:
         err.write(message.replace("\r\n", "\n").replace("\r", "\n").rstrip("\n") + "\n")
     status = result.status

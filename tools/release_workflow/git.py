@@ -31,6 +31,16 @@ a `.git` directory (`false`), or in no repository (exit 128 whose stderr,
 untranslated under `LC_ALL=C`, starts with `fatal: not a git repository`).
 Every other answer, such as a dubious ownership refusal, is a
 `GitCommandError`, never an absence. Only `gcliff` asks it.
+
+Step 1 of v0.14.0 changelog-management adds, each in one call: the tagger
+date (`TaggerDate`) and own tag object of an annotated tag in the same tag
+listing, both `None` for a lightweight tag; `path_status`, whose explicit
+`status` flags report every untracked and ignored candidate whatever the
+user's configuration, a directory record covering its descendants and no
+record meaning clean tracked, a staged deletion with `??` or `!!` one state;
+`commit_graph`, one `rev-list --parents`; and `head_commit`, where exit 1
+with nothing on either stream (an unborn HEAD) is a missing revision. The
+simulation reads its raw output through the public parsers.
 """
 
 from __future__ import annotations
@@ -39,8 +49,10 @@ import os
 import re
 import subprocess
 from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta, timezone
 from enum import Enum
 from pathlib import Path
+from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from tools.release_workflow.git_environment import (
@@ -67,10 +79,16 @@ _RUN_OPTIONS = ("--no-pager", "--literal-pathspecs", "-c", "color.ui=false", "-c
 # CreateProcess accepts 32,767 UTF-16 code units, the terminating NUL included.
 _COMMAND_LINE_LIMIT = 32_767
 _USAGE_STATUS = 129
-_TAG_FIELDS = ("%(refname:strip=2)", "%(objecttype)", "%(objectname)", "%(*objecttype)", "%(*objectname)", "%(contents)")
+_TAG_FIELDS = ("%(refname:strip=2)", "%(objecttype)", "%(objectname)", "%(*objecttype)", "%(*objectname)", "%(taggerdate:raw)", "%(contents)")
 _TAG_FORMAT = "".join(f"{name}%00" for name in _TAG_FIELDS)
+# Seconds since the epoch (ten digits reach 2286), one space, then the recorded `+HHMM` or `-HHMM` offset.
+_TAGGER_DATE = re.compile(r"(\d{1,10}) ([+-])([01]\d|2[0-3])([0-5]\d)")
 _NO_REPOSITORY_STATUS = 128
 _NO_REPOSITORY = "fatal: not a git repository"
+_UNBORN_STATUS = 1
+_STATUS_FLAGS = ("status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored=traditional", "--no-renames", "--")
+_UNTRACKED, _IGNORED = "??", "!!"
+_RECORD_START = 3
 
 
 class WorktreePresence(Enum):
@@ -120,17 +138,51 @@ class GitCommandLineTooLongError(GitPolicyError):
 
 
 @dataclass(frozen=True)
-class TagRecord:
-    """One tag ref: its name, object type, peeled commit and own annotation.
+class TaggerDate:
+    """When an annotated tag was made: the instant, in UTC, and the offset its tagger recorded."""
 
-    A lightweight tag has no annotation (`None`); Git would otherwise report
-    the message of the commit it names.
+    instant: datetime
+    offset: timedelta
+
+    def calendar_date(self) -> date:
+        """Return the tag's calendar day in its own recorded offset, not in UTC."""
+        return self.instant.astimezone(timezone(self.offset)).date()
+
+
+@dataclass(frozen=True)
+class TagRecord:
+    """One tag ref: its name, object type, peeled commit, own annotation, tagger date and tag object.
+
+    A lightweight tag has none of the last three: `None`, their default; Git
+    would otherwise report the message of the commit it names as annotation.
     """
 
     name: str
     object_type: str
     commit: str
     annotation: str | None
+    tagger_date: TaggerDate | None = None
+    tag_object: str | None = None
+
+
+@dataclass(frozen=True)
+class PathStatus:
+    """How Git sees one path: tracked or not, with changes staged or not staged, and ignored when untracked."""
+
+    tracked: bool
+    staged: bool
+    unstaged: bool
+    ignored: bool
+
+
+_CLEAN = PathStatus(tracked=True, staged=False, unstaged=False, ignored=False)
+
+
+@dataclass(frozen=True)
+class CommitGraph:
+    """Every commit a revision reaches, with its parents in Git's order: a root commit has none, a merge several."""
+
+    parents: Mapping[str, tuple[str, ...]]
 
 
 def _absolute_directory(path: Path) -> Path:
@@ -173,13 +225,27 @@ def _decode_stream(output: bytes | None, *, arguments: Sequence[str], name: str,
         raise GitPolicyError(msg) from exc
 
 
+def _tagger_date(name: str, raw: str) -> TaggerDate | None:
+    """Read `%(taggerdate:raw)`: epoch seconds, one space and the recorded offset; empty when the tag has no tagger."""
+    if not raw:
+        return None
+    match = _TAGGER_DATE.fullmatch(raw)
+    if match is None:
+        msg = f"Git did not report a valid tagger date of tag {name}: {raw!r}"
+        raise GitPolicyError(msg)
+    offset = timedelta(hours=int(match[3]), minutes=int(match[4]))
+    return TaggerDate(datetime.fromtimestamp(int(match[1]), UTC), -offset if match[2] == "-" else offset)
+
+
 def _tag_records(output: str) -> tuple[TagRecord, ...]:
-    """Split NUL-terminated six-field records, each followed by a newline.
+    """Split NUL-terminated seven-field records, each followed by a newline.
 
     The commit of an annotated tag is its dereferenced object, which Git 2.44
     or later peels fully, through a tag of a tag too. A dereferenced type
     `tag` means an older Git stopped at the inner tag object, so the record
     cannot name its commit and the listing is refused with the floor's reason.
+    An annotated tag keeps its own object ID and tagger date: the outer ones
+    for a tag of a tag.
     """
     *fields, tail = output.split("\0")
     width = len(_TAG_FIELDS)
@@ -188,7 +254,7 @@ def _tag_records(output: str) -> tuple[TagRecord, ...]:
         raise GitPolicyError(msg)
     records: list[TagRecord] = []
     for start in range(0, len(fields), width):
-        raw_name, object_type, target, kind, peeled, contents = fields[start:start + width]
+        raw_name, object_type, target, kind, peeled, tagged, contents = fields[start:start + width]
         # The newline closing the previous record starts each later record's name.
         name = raw_name.removeprefix("\n")
         if object_type != "tag":
@@ -197,8 +263,82 @@ def _tag_records(output: str) -> tuple[TagRecord, ...]:
         if kind == "tag":
             msg = f"Git did not peel tag {name} to its commit (it reported the inner tag {peeled}); {_FLOOR_REASON}"
             raise GitPolicyError(msg)
-        records.append(TagRecord(name, object_type, peeled, contents))
+        records.append(TagRecord(name, object_type, peeled, contents, _tagger_date(name, tagged), target))
     return tuple(records)
+
+
+def _status_states(output: str) -> dict[str, PathStatus]:
+    """Classify `XY path` records per path; `D ` then `??` or `!!` (a file kept on disk) combine, other repeats fail."""
+    *records, tail = output.split("\0")
+    if tail:
+        msg = f"Git did not report NUL-terminated status records: {output[:80]!r}"
+        raise GitPolicyError(msg)
+    states: dict[str, PathStatus] = {}
+    for record in records:
+        if len(record) <= _RECORD_START or record[2] != " ":
+            msg = f"Git did not report valid status records: {record[:80]!r}"
+            raise GitPolicyError(msg)
+        path, state, earlier = record[_RECORD_START:], _path_state(record[:2]), states.get(record[_RECORD_START:])
+        if earlier is not None:
+            if not earlier.tracked or state.tracked:
+                msg = f"Git reported status path {path!r} twice"
+                raise GitPolicyError(msg)
+            state = PathStatus(tracked=False, staged=earlier.staged, unstaged=earlier.unstaged, ignored=state.ignored)
+        states[path] = state
+    return states
+
+
+def _covering(path: str, directories: Mapping[str, PathStatus]) -> PathStatus | None:
+    """Return the state of the outermost returned directory record above a path, one lookup per ancestor."""
+    prefix = ""
+    for part in path.split("/")[:-1]:
+        prefix += part + "/"
+        state = directories.get(prefix)
+        if state is not None:
+            return state
+    return None
+
+
+def _path_state(code: str) -> PathStatus:
+    """Classify one two-letter code: untracked, ignored untracked, or tracked with its index and work-tree columns."""
+    if code == _UNTRACKED:
+        return PathStatus(tracked=False, staged=False, unstaged=False, ignored=False)
+    if code == _IGNORED:
+        return PathStatus(tracked=False, staged=False, unstaged=False, ignored=True)
+    return PathStatus(tracked=True, staged=code[0] != " ", unstaged=code[1] != " ", ignored=False)
+
+
+def parse_path_status(paths: Sequence[str], output: str) -> Mapping[str, PathStatus]:
+    """Classify each path from `status --porcelain=v1 -z` output: its own record, a covering directory record, or clean tracked."""
+    states = _status_states(output)
+    directories = {name: state for name, state in states.items() if name.endswith("/")}
+    found: dict[str, PathStatus] = {}
+    for path in paths:
+        state = states.get(path) or _covering(path, directories)
+        found[path] = _CLEAN if state is None else state
+    return MappingProxyType(found)
+
+
+def parse_commit_graph(output: str) -> CommitGraph:
+    """Read `rev-list --parents` output: each line one new commit, then its parents, every parent listed too."""
+    parents: dict[str, tuple[str, ...]] = {}
+    for line in output.splitlines():
+        fields = line.split()
+        if not fields or fields[0] in parents:
+            msg = f"Git did not report a valid commit graph line: {line[:80]!r}"
+            raise GitPolicyError(msg)
+        parents[fields[0]] = tuple(fields[1:])
+    unlisted = next(((commit, parent) for commit, own in parents.items() for parent in own if parent not in parents), None)
+    if unlisted is not None:
+        msg = f"Git did not report a commit graph listing parent {unlisted[1]} of commit {unlisted[0]}"
+        raise GitPolicyError(msg)
+    return CommitGraph(MappingProxyType(parents))
+
+
+def missing_revision(revision: str) -> GitRevisionNotFoundError:
+    """Build the failure Git gives a reachability filter naming no object, for an observer answering from memory."""
+    result = subprocess.CompletedProcess(["for-each-ref", f"--merged={revision}"], _USAGE_STATUS, "", f"error: malformed object name {revision}\n")
+    return GitRevisionNotFoundError(result, revision)
 
 
 @dataclass(frozen=True)
@@ -368,6 +508,38 @@ class GitExecutionContext:
         """
         output = self.run(["ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=cwd).stdout
         return tuple(name for name in output.split("\0") if name and not name.endswith("/"))
+
+    def head_commit(self, *, cwd: Path) -> str:
+        """Return the commit HEAD names, from one call; an unborn HEAD is a missing revision.
+
+        Raises:
+            GitRevisionNotFoundError: Git answered exit 1 with nothing on either stream: HEAD names no commit yet.
+            GitCommandError: Git failed in any other way, its diagnostic kept.
+        """
+        result = self.run(["rev-parse", "--verify", "--quiet", "HEAD^{commit}"], cwd=cwd, check=False)
+        if result.returncode == _UNBORN_STATUS and not result.stdout and not result.stderr:
+            raise GitRevisionNotFoundError(result, "HEAD")
+        if result.returncode:
+            raise GitCommandError(result)
+        fields = result.stdout.split()
+        if len(fields) != 1:
+            msg = f"Git did not report one HEAD commit: {result.stdout[:80]!r}"
+            raise GitPolicyError(msg)
+        return fields[0]
+
+    def commit_graph(self, revision: str, *, cwd: Path) -> CommitGraph:
+        """Return every commit the revision reaches with its parents, from one `rev-list --parents` call."""
+        return parse_commit_graph(self.run(["rev-list", "--parents", revision], cwd=cwd).stdout)
+
+    def _status_arguments(self, paths: Sequence[str]) -> list[str]:
+        """Build the status query whose explicit flags report every untracked and ignored path, whatever the configuration."""
+        return [*_STATUS_FLAGS, *paths]
+
+    def path_status(self, paths: Sequence[str], *, cwd: Path) -> Mapping[str, PathStatus]:
+        """Classify paths relative to the repository root from one status call; no path, no call."""
+        if not paths:
+            return MappingProxyType({})
+        return parse_path_status(paths, self.run(self._status_arguments(paths), cwd=cwd).stdout)
 
     def run(self, arguments: Sequence[str], *, cwd: Path, check: bool = True,
             input: bytes | None = None) -> subprocess.CompletedProcess[str]:  # noqa: A002 - the name `subprocess.run` gives these bytes

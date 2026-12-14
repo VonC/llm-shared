@@ -13,6 +13,13 @@ read. A handler without a validator still rejects every extra token.
 Step 9 ships `version` and `versions`, built here from the `versions` module's
 functions (that module cannot import this one, which imports it). Only those
 two names are shipped; every other operation stays unavailable.
+
+Step 13 of v0.14.0 changelog-management ships `changelog` and `fixes`, and
+parses `--accept` (no value) and `--commit-list-lines <start>:<end>` (once).
+Each handler names the options it takes in `options`; every other handler
+rejects them with status 2 before any read, as it rejects a stray token.
+`validate_options` then checks the options against the tokens, also before
+any read: `--commit-list-lines` needs the version a revision names.
 """
 
 from __future__ import annotations
@@ -26,6 +33,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from tools.release_workflow import versions
+from tools.release_workflow.changelog import commands, fixes_command
 from tools.release_workflow.inputs import read_payload, stdin_is_console
 from tools.release_workflow.results import OperationResult, configure_stream, render
 from tools.release_workflow.runtime_identity import RuntimeIdentity
@@ -40,21 +48,28 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class Handler:
-    """A shipped operation, its required-input policy and its token validator.
+    """A shipped operation, its required-input policy, its token validator and the options it takes.
 
     `validate_arguments` receives the trailing operation tokens right after
     parsing and raises `ValueError` to reject them (status 2). Without a
-    validator, the operation takes no token.
+    validator, the operation takes no token. `options` names the
+    operation-specific options it accepts, `accept` and `commit-list-lines`;
+    `validate_options` then checks the parsed request, still before any read.
     """
 
     execute: Callable[[InvocationContext], OperationResult]
     requires_input: bool = False
     validate_arguments: Callable[[tuple[str, ...]], None] | None = None
+    options: frozenset[str] = frozenset()
+    validate_options: Callable[[InvocationRequest], None] | None = None
 
 
 SHIPPED_HANDLERS: Mapping[str, Handler] = MappingProxyType({
     "version": Handler(versions.show_version),
     "versions": Handler(versions.VersionsCommand(), validate_arguments=versions.validate_versions),
+    "changelog": Handler(commands.ChangelogCommand(), validate_arguments=commands.validate_changelog,
+                         options=frozenset({"accept", "commit-list-lines"}), validate_options=commands.validate_options),
+    "fixes": Handler(fixes_command.FixesCommand(), validate_arguments=fixes_command.validate_fixes),
 })
 
 
@@ -78,6 +93,8 @@ class _Arguments(argparse.Namespace):
     text: list[str] | None
     input_stdin: bool
     non_interactive: bool
+    accept: bool
+    commit_list_lines: list[str] | None
 
 
 def _single(values: list[str] | None, name: str) -> str | None:
@@ -102,12 +119,15 @@ def _parse(argv: Sequence[str]) -> tuple[str, InvocationRequest]:
         parser.add_argument(f"--{option}", action="append")
     parser.add_argument("--input-stdin", action="store_true")
     parser.add_argument("--non-interactive", action="store_true")
+    parser.add_argument("--accept", action="store_true")
+    parser.add_argument("--commit-list-lines", action="append")
     # Options may sit before, between or after the operation tokens.
     parsed = parser.parse_intermixed_args(argv, namespace=_Arguments())
     return parsed.command, InvocationRequest(
         _single(parsed.project_root, "project root"), _single(parsed.project_root_env, "project root selector"),
         _single(parsed.input_file, "input file"), _single(parsed.input_file_env, "input file selector"),
         _single(parsed.text, "text"), parsed.input_stdin, parsed.non_interactive, tuple(parsed.operation),
+        parsed.accept, _single(parsed.commit_list_lines, "--commit-list-lines"),
     )
 
 
@@ -121,8 +141,28 @@ def _dispatch(context: InvocationContext, handler: Handler) -> OperationResult:
     return replace(result, diagnostics=(*context.diagnostics, *result.diagnostics))
 
 
+def _check_tokens(command: str, request: InvocationRequest, handler: Handler) -> None:
+    """Let the handler validate its operation tokens; a handler without a validator takes none."""
+    if handler.validate_arguments is not None:
+        handler.validate_arguments(request.operation)
+    elif request.operation:
+        msg = f"Release operation {command!r} takes no arguments: {' '.join(request.operation)}"
+        raise ValueError(msg)
+
+
+def _check_options(command: str, request: InvocationRequest, handler: Handler) -> None:
+    """Refuse an option the handler does not declare, then let the handler validate the ones it does."""
+    used = [name for name, given in (("accept", request.accept), ("commit-list-lines", request.commit_list_lines is not None))
+            if given and name not in handler.options]
+    if used:
+        msg = f"Release operation {command!r} takes no --{used[0]} option; it applies to changelog only"
+        raise ValueError(msg)
+    if handler.validate_options is not None:
+        handler.validate_options(request)
+
+
 def _select(command: str, request: InvocationRequest, entry_kind: str, registry: Mapping[str, Handler]) -> Handler:
-    """Reject unshipped operations, free text and invalid tokens before reads."""
+    """Reject unshipped operations, free text, invalid tokens and undeclared options before reads."""
     handler = registry.get(command)
     if handler is None:
         msg = f"Release operation {command!r} is unavailable in this tooling checkout"
@@ -130,11 +170,8 @@ def _select(command: str, request: InvocationRequest, entry_kind: str, registry:
     if request.text is not None and entry_kind != "explicit-native":
         msg = "Batch free text requires UTF-8 file/stdin input"
         raise ValueError(msg)
-    if handler.validate_arguments is not None:
-        handler.validate_arguments(request.operation)
-    elif request.operation:
-        msg = f"Release operation {command!r} takes no arguments: {' '.join(request.operation)}"
-        raise ValueError(msg)
+    _check_tokens(command, request, handler)
+    _check_options(command, request, handler)
     return handler
 
 

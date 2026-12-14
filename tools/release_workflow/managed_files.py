@@ -4,7 +4,9 @@ Authorization retains the supplied spelling as well as its physical destination.
 Ordinary junction changes therefore invalidate the capability before mutation.
 Drive-relative names are rejected before probing ambient per-drive directories.
 Domains still own transaction ordering; these checks are not a hostile-race or
-multi-file snapshot guarantee.
+multi-file snapshot guarantee. `replace_bytes` publishes over the destination;
+`create_bytes` publishes only while it is absent, raising
+`DestinationExistsError` and leaving an existing file untouched.
 """
 
 from __future__ import annotations
@@ -132,6 +134,25 @@ def replace_bytes(target: ManagedTarget, content: bytes) -> None:
     """Atomically replace one file after preflight, leaving old bytes on failure."""
     with temporary_bytes(target, content) as temporary:
         os.replace(temporary, target.revalidate())  # noqa: PTH105 - explicit atomic OS boundary
+
+
+class DestinationExistsError(ManagedWriteError):
+    """A create-only publication found its destination already present and left it untouched."""
+
+
+def create_bytes(target: ManagedTarget, content: bytes) -> None:
+    """Atomically publish a new file only while its destination is absent; an existing file keeps its bytes.
+
+    Step 2 of v0.14.0 changelog-management (code review, round 1): a planned
+    creation must not overwrite a file another writer creates between the
+    absence check and the publication.
+    """
+    with temporary_bytes(target, content) as temporary:
+        try:
+            os.rename(temporary, target.revalidate())  # noqa: PTH104 - Windows non-replacing publication
+        except FileExistsError as exc:
+            msg = f"{target.supplied} already exists"
+            raise DestinationExistsError(msg) from exc
 
 
 # eof

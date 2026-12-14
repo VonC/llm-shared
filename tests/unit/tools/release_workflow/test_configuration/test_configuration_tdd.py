@@ -8,6 +8,15 @@ manifest and no other `git_cliff` module.
 Step 7 admits 2.14.2 into the shipped pin table, which gave no default and
 tested no pin until then: an omitted key now yields the defaulted 2.14.2 with
 that source information, and `version = 2.15.0` reports `tested: 2.14.2`.
+
+Step 1 of v0.14.0 changelog-management: `read_domain(identity, schema)` reads
+`.release.ini` again for one domain, with no cache. It returns that domain's
+sections as the file holds them now, defaults included, ignores the sections
+of other domains, runs only that domain's validator and fails as the loader
+does, while the configuration loaded first keeps its values. Since code
+review round 1, the bare header of one of its families, such as
+`[changelog-archive:]`, fails the fresh read as it fails the loader, so an
+archive whose header lost its range cannot vanish from the locked replan.
 """
 
 from __future__ import annotations
@@ -19,10 +28,15 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from tools.release_workflow.configuration import ConfigurationError, load_configuration
+from tools.release_workflow.configuration import (
+    ConfigurationError,
+    load_configuration,
+    read_domain,
+)
 from tools.release_workflow.git_cliff.manifest import PLATFORM_TRIPLE, AdmittedPin
 from tools.release_workflow.paths import ProjectIdentity
 from tools.release_workflow.schemas import (
+    CHANGELOG_SCHEMA,
     TOOLING_SCHEMA,
     DomainSchema,
     SchemaRegistry,
@@ -314,6 +328,65 @@ def test_synthetic_pin_default_and_untested_pin(tmp_path: Path) -> None:
         load_configuration(project(tmp_path), configured)
     assert str(caught.value) == f"{source} [git-cliff] version='2.15.0': not a tested git-cliff pin; tested: 2.14.2"
     assert caught.value.exit_code == INVALID_INPUT
+
+
+_ARCHIVE = "[changelog-archive:0.1.0-0.13.9]\nfrom = 0.1.0\nto = 0.13.9\nfile = docs/CHANGELOG.v0.1.0-v0.13.9.md\n"
+
+
+def test_read_domain_sees_a_file_changed_after_the_first_load(tmp_path: Path) -> None:
+    """The locked replan reads the changelog domain again; the invocation's configuration keeps its first values."""
+    write(tmp_path, "[changelog]\nmode = generated\n[git-cliff]\nversion = 2.14.2\n")
+    first = load_configuration(project(tmp_path))
+    write(tmp_path, "[changelog]\nmode = curated\nrecent-from = 0.14.0\n" + _ARCHIVE + "[git-cliff]\nversion = 2.14.2\n")
+    fresh = read_domain(project(tmp_path), CHANGELOG_SCHEMA)
+    assert sorted(fresh) == ["changelog", "changelog-archive:0.1.0-0.13.9"]
+    assert (fresh["changelog"]["mode"].raw, fresh["changelog"]["recent-from"].raw) == ("curated", "0.14.0")
+    assert fresh["changelog-archive:0.1.0-0.13.9"]["file"].value == tmp_path / "docs" / "CHANGELOG.v0.1.0-v0.13.9.md"
+    assert first.sections["changelog"]["mode"].raw == "generated"
+    assert "changelog-archive:0.1.0-0.13.9" not in first.sections
+
+
+@pytest.mark.parametrize("text", ["", "[future]\nx=1\n"])
+def test_read_domain_defaults_and_ignores_other_sections(tmp_path: Path, text: str) -> None:
+    """No file gives the domain's defaults; a section no domain owns was the first load's concern."""
+    if text:
+        write(tmp_path, text)
+    fresh = read_domain(project(tmp_path), CHANGELOG_SCHEMA)
+    assert (list(fresh), fresh["changelog"]["mode"].defaulted) == (["changelog"], True)
+
+
+@pytest.mark.parametrize(("text", "named"), [
+    ("[changelog]\nrecent-from = 0.13.0\n" + _ARCHIVE, r"domain changelog: \[changelog\] recent-from='0\.13\.0'"),
+    ("[changelog]\nmode\n", r"Cannot read configuration"),
+    ("[changelog]\nunknown = 1\n", r"Unknown configuration key: .*\[changelog\] unknown"),
+    ("[tooling]\nminimum-version = 1.0.0\n", r"compatibility.*unavailable"),
+])
+def test_read_domain_fails_as_the_first_load_does(tmp_path: Path, text: str, named: str) -> None:
+    """An invalid domain, a malformed file, an unknown key or a minimum gate fails with status 2."""
+    write(tmp_path, text)
+    with pytest.raises(ConfigurationError, match=named) as caught:
+        read_domain(project(tmp_path), CHANGELOG_SCHEMA)
+    assert caught.value.exit_code == INVALID_INPUT
+
+
+def test_read_domain_refuses_an_archive_renamed_to_the_bare_family(tmp_path: Path) -> None:
+    """A valid archive whose header loses its range after the first load fails the fresh read as the loader fails it."""
+    write(tmp_path, "[changelog]\nrecent-from = 0.14.0\n" + _ARCHIVE)
+    load_configuration(project(tmp_path))
+    write(tmp_path, "[changelog]\nrecent-from = 0.14.0\n" + _ARCHIVE.replace("0.1.0-0.13.9]", "]"))
+    for read in (lambda: read_domain(project(tmp_path), CHANGELOG_SCHEMA), lambda: load_configuration(project(tmp_path))):
+        with pytest.raises(ConfigurationError, match=r"Unknown configuration section: .*\[changelog-archive:\]") as caught:
+            read()
+        assert caught.value.exit_code == INVALID_INPUT
+
+
+def test_read_domain_runs_only_its_own_validator(tmp_path: Path) -> None:
+    """Another domain's validator is not run on a fresh read of this one."""
+    calls: list[str] = []
+    sample = DomainSchema("sample", (SectionSchema("sample", (ValueRule("mode", default="safe"),)),), validate=lambda _sections: calls.append("sample"))
+    write(tmp_path, "[sample]\nmode = strict\n")
+    fresh = read_domain(project(tmp_path), sample)
+    assert (fresh["sample"]["mode"].value, calls) == ("strict", ["sample"])
 
 
 def _git_cliff_modules() -> set[str]:

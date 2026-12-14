@@ -56,6 +56,11 @@ Step 8 adds the launcher:
   `gcliff-batch` kind; it runs the current worktree's pin with everything
   passed through, and returns 69 for any failure before git-cliff starts.
 
+Step 6 of v0.14.0 changelog-management adds, beside the manifest:
+
+- `config_keys`: the closed `cliff.toml` tables and keys the changelog
+  engine accepts for each admitted pin, changed only with a new pin.
+
 This initializer imports nothing, so loading the manifest loads no other
 module of the package.
 """

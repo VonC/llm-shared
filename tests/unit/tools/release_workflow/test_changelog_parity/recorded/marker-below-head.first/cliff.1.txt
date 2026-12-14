@@ -1,0 +1,18 @@
+## [unreleased] -
+
+### 🚀 Features
+
+- [**breaking**] Change the output format
+
+### 🐛 Bug Fixes
+
+- Guard the reader
+
+### 📚 Documentation
+
+- Describe the snapshot flow
+
+### ⚡ Performance
+
+- Scan faster
+

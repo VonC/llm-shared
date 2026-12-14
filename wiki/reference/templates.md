@@ -143,6 +143,15 @@ main theme paragraph, an optional secondary theme, and a
 `### Key changes` list of three bullets. After the title choice, line one
 carries the chosen title and line three its subtitle.
 
+## 🔧 changelog-fixes.template.toml
+
+The commented starter `fixes init` writes as `.changelog-fixes.toml` when no
+`.changelog.fixes` exists, and a generated `changelog` run creates the same way
+when the rules file is missing. Every line is a comment, so it holds no active
+rule: what a rule applies to, the three built-in cleanups, the `pattern` and
+`replace` keys with what the byte matching refuses, and one example rule to
+uncomment. See [Changelog management](changelog-management.md#fix-rules).
+
 ## 🇫🇷 activity-report.french.template.md
 
 `# Rapport d'activité du {start} au {end}`, an `## En bref` section of

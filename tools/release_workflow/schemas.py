@@ -18,6 +18,12 @@ schema is built, because the reader applies a default through the same
 converter as a supplied value, so this module imports the manifest at load
 time; the manifest imports only `dataclasses` and `re`, and no other
 `git_cliff` module is loaded with configuration.
+
+Step 1 of v0.14.0 changelog-management ships the changelog domain last: the
+fixed `[changelog]` section (`mode`, default `generated`, and `recent-from`)
+and the `changelog-archive:` family (`from`, `to` and the managed `file`, all
+required). As for the version domain, its validator imports
+`changelog.settings` only when a changelog value or an archive is declared.
 """
 
 from __future__ import annotations
@@ -158,6 +164,20 @@ def _validate_version(sections: ConfigSections) -> None:
     settings.validate_settings(sections)
 
 
+_ARCHIVE_FAMILY = "changelog-archive:"
+
+
+def _validate_changelog(sections: ConfigSections) -> None:
+    """Apply the cross-section changelog rules, importing them only when a changelog value or archive is declared."""
+    declared = any(not value.defaulted for value in sections.get("changelog", {}).values())
+    if not declared and not any(name.startswith(_ARCHIVE_FAMILY) for name in sections):
+        return
+    # Deferred: defaults alone never load the changelog package.
+    from tools.release_workflow.changelog import settings  # noqa: PLC0415
+
+    settings.validate_settings(sections)
+
+
 def git_cliff_domain(pins: tuple[manifest.AdmittedPin, ...]) -> DomainSchema:
     """Own `[git-cliff]`, whose `version` admits only the table's pins and defaults to its default.
 
@@ -177,7 +197,12 @@ VERSION_SCHEMA = DomainSchema("version", (
     SectionSchema("component:", (ValueRule("root", required=True, path_role="managed"),), family=True),
 ), validate=_validate_version)
 GIT_CLIFF_SCHEMA = git_cliff_domain(manifest.ADMITTED_PINS)
-SHIPPED_SCHEMAS = (TOOLING_SCHEMA, VERSION_SCHEMA, GIT_CLIFF_SCHEMA)
+CHANGELOG_SCHEMA = DomainSchema("changelog", (
+    SectionSchema("changelog", (ValueRule("mode", default="generated"), ValueRule("recent-from"))),
+    SectionSchema(_ARCHIVE_FAMILY, (ValueRule("from", required=True), ValueRule("to", required=True),
+                                    ValueRule("file", required=True, path_role="managed")), family=True),
+), validate=_validate_changelog)
+SHIPPED_SCHEMAS = (TOOLING_SCHEMA, VERSION_SCHEMA, GIT_CLIFF_SCHEMA, CHANGELOG_SCHEMA)
 
 
 def _validate_section(domain: str, section: SectionSchema) -> None:

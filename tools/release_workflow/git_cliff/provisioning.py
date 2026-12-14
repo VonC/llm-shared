@@ -44,6 +44,9 @@ after another failure is added to it as a note. `provisioning_budget` turns a
 refused budget value into the budget-setting stage, `configured_pin` reads the
 validated `[git-cliff] version`, and `production_seams` binds the Windows
 layer. Provisioning never writes to standard output.
+
+Step 1 of v0.14.0 changelog-management: the changelog renderer calls
+`provision` with the caller kind `changelog`, which its lock record carries.
 """
 
 from __future__ import annotations
@@ -311,7 +314,7 @@ def provision(tooling_root: Path, pin: AdmittedPin | None, budget: BudgetPolicy,
         pin: The admitted pin of the project, or None when the manifest admits none.
         budget: The caller's budget policy, resolved once before this call.
         seams: The Windows layer, time, standard error and worker runtime.
-        caller: The caller kind written in the lock record, such as `engine` or `gcliff`.
+        caller: The caller kind written in the lock record, such as `engine`, `changelog` or `gcliff`.
 
     Returns:
         The invocation object holding the entry's open use guard.
@@ -335,7 +338,7 @@ def provision_target(layout: CacheLayout, target: InstallTarget, budget: BudgetP
         target: What to reuse or install: `manifest_target(pin)`, or a candidate's target.
         budget: The caller's budget policy, resolved once before this call.
         seams: The Windows layer, time, standard error and worker runtime.
-        caller: The caller kind written in the lock record, such as `engine`, `gcliff` or `harness`.
+        caller: The caller kind written in the lock record, such as `engine`, `changelog`, `gcliff` or `harness`.
 
     Returns:
         The invocation object holding the entry's open use guard.

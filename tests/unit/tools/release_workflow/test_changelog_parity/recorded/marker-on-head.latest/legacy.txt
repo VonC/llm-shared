@@ -1,0 +1,37 @@
+# Fixture changelog
+
+The synthetic project of the parity recordings.
+
+## [unreleased] -
+
+## [v0.2.0] - 2023-11-15 - Release v0.2.0
+
+### 🚀 Features (v0.2.0)
+
+- [**breaking**] Change the output format
+
+### 🐛 Bug Fixes (v0.2.0)
+
+- Guard the reader
+
+### 📚 Documentation (v0.2.0)
+
+- Describe the snapshot flow
+
+### ⚡ Performance (v0.2.0)
+
+- Scan faster
+
+## [v0.1.0] - 2023-11-14 - Release v0.1.0
+
+### 🚀 Features (v0.1.0)
+
+- Add the parser
+
+### 🐛 Bug Fixes (v0.1.0)
+
+- *(core)* Handle empty input
+
+### ⚙️ Miscellaneous Tasks (v0.1.0)
+
+- Start the fixture history

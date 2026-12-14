@@ -10,7 +10,9 @@ load or Git context. Each read command warns about every leftover
 version-transition evidence directory, names its remedy and writes nothing;
 only `list` and `range` call Git. Errors keep their status: 2 for a refused
 source or range target, 1 for evidence that cannot be written, and 3 for an
-incomplete restoration, which reaches the caller.
+incomplete restoration, which reaches the caller. Since Step 13 of v0.14.0
+changelog-management also ships `changelog` and `fixes`, the registry check
+compares the two version entries only.
 """
 
 from __future__ import annotations
@@ -64,7 +66,7 @@ def _manifest(owner: str, state: EvidenceState) -> bytes:
 
 def test_shipped_registry_builds_both_commands_from_the_versions_module() -> None:
     """`version` takes no token; `versions` validates its tokens and uses the production transition ports."""
-    assert dict(cli.SHIPPED_HANDLERS) == {
+    assert {name: cli.SHIPPED_HANDLERS[name] for name in ("version", "versions")} == {
         "version": cli.Handler(versions.show_version),
         "versions": cli.Handler(versions.VersionsCommand(), validate_arguments=versions.validate_versions),
     }

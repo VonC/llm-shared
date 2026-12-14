@@ -15,6 +15,10 @@ provisioning world, the console filter on a fake kernel, the pin table), and
 `worktree_presence` goes to the sandbox like the other Git observations. Since
 code review round 1, `patch_git` also patches a given `GitExecutionContext`
 class, such as the one of a freshly imported release package.
+
+Step 13 of v0.14.0 changelog-management routes the three observations the
+changelog commands add, `head_commit`, `commit_graph` and `path_status`, to
+the sandbox as well, so a `changelog` run through `cli.main` starts no Git.
 """
 
 from __future__ import annotations
@@ -46,7 +50,12 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from tests.unit.tools.release_workflow.repository_simulation import GitSandbox
-    from tools.release_workflow.git import TagRecord, WorktreePresence
+    from tools.release_workflow.git import (
+        CommitGraph,
+        PathStatus,
+        TagRecord,
+        WorktreePresence,
+    )
     from tools.release_workflow.git_environment import ConfigEntry
     from tools.release_workflow.invocation import InvocationContext
 
@@ -128,11 +137,23 @@ def _patch_release_observations(patch: pytest.MonkeyPatch,
     def listing(context: GitExecutionContext, *, cwd: Path) -> tuple[str, ...]:
         return observations(context).listing(cwd=cwd)
 
+    def head_commit(context: GitExecutionContext, *, cwd: Path) -> str:
+        return observations(context).head_commit(cwd=cwd)
+
+    def commit_graph(context: GitExecutionContext, revision: str, *, cwd: Path) -> CommitGraph:
+        return observations(context).commit_graph(revision, cwd=cwd)
+
+    def path_status(context: GitExecutionContext, paths: Sequence[str], *, cwd: Path) -> Mapping[str, PathStatus]:
+        return observations(context).path_status(paths, cwd=cwd)
+
     patch.setattr(context_type, "tag_records", tag_records)
     patch.setattr(context_type, "independent_commits", independent_commits)
     patch.setattr(context_type, "tag_names", tag_names)
     patch.setattr(context_type, "commit_count", commit_count)
     patch.setattr(context_type, "listing", listing)
+    patch.setattr(context_type, "head_commit", head_commit)
+    patch.setattr(context_type, "commit_graph", commit_graph)
+    patch.setattr(context_type, "path_status", path_status)
 
 
 @dataclass(frozen=True)

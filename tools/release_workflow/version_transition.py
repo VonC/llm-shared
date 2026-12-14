@@ -25,176 +25,111 @@ acquired nor released, the evidence is owned by the transaction and kept
 `complete`, and a restore handle reapplies the same restoration later. Every
 side effect goes through the injected `TransitionPorts` (plan decision Q07),
 which also opens each phase's file view.
+
+Step 2 of v0.14.0 changelog-management moves the evidence, the compared
+writes, the read-back, the completion marker and the restoration to
+`managed_transition`, shared with the changelog domain (design decision Q23).
+This module keeps what is the version domain's own: the plan, the order of
+its edits (path order, `version.txt` last), its evidence prefix, its messages
+and its source verification, which runs over the shared read-back view after
+every file is read back with its planned bytes. The evidence still records
+every participating file captured, changed or not, so a version manifest is
+unchanged. `TransitionPorts`, `TransitionOutcome`, `TransitionError`,
+`LifecycleOwnership`, `TransitionLock`, `LockFactory` and `DEFAULT_PORTS` are
+re-exported unchanged; `RestoreHandle` wraps the shared handle so its
+`restore` still returns a `TransitionResult`. The evidence check under the lock
+now looks for both prefixes (design decision Q31): `writing`,
+`restoration-incomplete` or unreadable changelog evidence, and changelog
+evidence another lifecycle transaction owns, stop `versions set` with status
+2, and completed standalone changelog residue is removed with a notice.
 """
 
 from __future__ import annotations
 
 import contextlib
-import os
 from dataclasses import dataclass
-from datetime import UTC, datetime
-from enum import StrEnum
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING
 
 from tools.release_workflow.artifacts import prepare_artifacts
-from tools.release_workflow.managed_files import (
-    ManagedWriteError,
-    authorize_write,
-    replace_bytes,
+from tools.release_workflow.managed_evidence import (
+    STANDALONE,
+    VERSION_DOMAIN,
+    FileAction,
 )
-from tools.release_workflow.operation_lock import OperationLock, OperationLockError
+from tools.release_workflow.managed_transition import (
+    DEFAULT_PORTS,
+    LifecycleOwnership,
+    LockFactory,
+    ManagedDomain,
+    PlannedWrite,
+    TransitionCall,
+    TransitionError,
+    TransitionLock,
+    TransitionOutcome,
+    TransitionPorts,
+    add_problem,
+    apply_writes,
+    check_leftover,
+)
+from tools.release_workflow.operation_lock import OperationLockError
 from tools.release_workflow.sources import anchor
 from tools.release_workflow.sources.detection import detect, plan_edits
 from tools.release_workflow.sources.model import FileView, Plan, SourceError
-from tools.release_workflow.version_evidence import (
-    STANDALONE,
-    EvidenceError,
-    EvidenceKind,
-    EvidenceManifest,
-    EvidenceState,
-    allocate,
-    evidence_files,
-    find_evidence,
-    remove_managed,
-    write_evidence,
-)
-from tools.release_workflow.windows_process import process_state
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
-    from pathlib import Path
+    from collections.abc import Sequence
 
-    from tools.release_workflow.artifacts import PreparedArtifacts
-    from tools.release_workflow.managed_files import ManagedTarget
+    from tools.release_workflow import managed_transition
+    from tools.release_workflow.managed_evidence import EvidenceDirectory
     from tools.release_workflow.sources.model import (
-        FileCapture,
         FileEdit,
         SourceChange,
         VersionInputs,
         VersionToken,
     )
-    from tools.release_workflow.version_evidence import EvidenceDirectory
-    from tools.release_workflow.windows_process import ProcessIdentity, ProcessState
 
+__all__ = [
+    "DEFAULT_PORTS",
+    "LifecycleOwnership",
+    "LockFactory",
+    "RestoreHandle",
+    "TransitionError",
+    "TransitionLock",
+    "TransitionOutcome",
+    "TransitionPorts",
+    "TransitionResult",
+    "plan_transition",
+    "set_versions",
+]
 
-class TransitionOutcome(StrEnum):
-    """The five results a transition reports, each with its public status."""
-
-    APPLIED = "applied"
-    UNCHANGED = "unchanged"
-    RESTORED = "restored"
-    RESTORATION_INCOMPLETE = "restoration incomplete"
-    APPLIED_CLEANUP_FAILED = "applied with cleanup failed"
-
-    @property
-    def status(self) -> int:
-        """Return 0 for applied or unchanged, 3 for an incomplete restoration, 1 otherwise."""
-        return _STATUSES[self]
-
-
-_STATUSES = {
-    TransitionOutcome.APPLIED: 0, TransitionOutcome.UNCHANGED: 0, TransitionOutcome.RESTORED: 1,
-    TransitionOutcome.RESTORATION_INCOMPLETE: 3, TransitionOutcome.APPLIED_CLEANUP_FAILED: 1,
-}
-_APPLIED = frozenset({TransitionOutcome.APPLIED, TransitionOutcome.APPLIED_CLEANUP_FAILED})
-
-
-class TransitionError(ValueError):
-    """A transition that stops before writing a source, with its public status."""
-
-    def __init__(self, message: str, *, exit_code: int) -> None:
-        """Keep the status for the handler that renders the failure."""
-        self.exit_code = exit_code
-        super().__init__(message)
-
-
-class TransitionLock(Protocol):
-    """The operation lock as a standalone transition uses it."""
-
-    def acquire(self) -> TransitionLock:
-        """Take the lock or fail with `OperationLockError`."""
-        ...
-
-    def release(self) -> None:
-        """Release the lock or fail with `OperationLockError`."""
-        ...
-
-
-class LockFactory(Protocol):
-    """Build a lock for prepared artifacts with an explicit process probe."""
-
-    def __call__(self, artifacts: PreparedArtifacts, *, probe: Callable[[ProcessIdentity], ProcessState]) -> TransitionLock:
-        """Return an unacquired lock."""
-        ...
-
-
-def _local_now() -> datetime:
-    """Return the local time with its offset."""
-    return datetime.now(UTC).astimezone()
-
-
-@dataclass(frozen=True)
-class TransitionPorts:
-    """Every side effect of a transition, with its production default."""
-
-    replace: Callable[[ManagedTarget, bytes], None] = replace_bytes
-    remove: Callable[[ManagedTarget], None] = remove_managed
-    lock_factory: LockFactory = OperationLock
-    probe: Callable[[ProcessIdentity], ProcessState] = process_state
-    clock: Callable[[], datetime] = _local_now
-    pid: Callable[[], int] = os.getpid
-    view: Callable[[], FileView] = FileView
-
-
-DEFAULT_PORTS = TransitionPorts()
-
-
-@dataclass(frozen=True)
-class LifecycleOwnership:
-    """The held operation lock and transaction identity a lifecycle caller supplies."""
-
-    lock: OperationLock
-    transaction: str
-
-
-@dataclass(frozen=True)
-class _Context:
-    """What every phase of one call needs."""
-
-    inputs: VersionInputs
-    target: VersionToken
-    owner: str
-    ports: TransitionPorts
-
-    @property
-    def standalone(self) -> bool:
-        """Tell whether this call owns its lock and its evidence."""
-        return self.owner == STANDALONE
-
-
-@dataclass(frozen=True)
-class _Replaced:
-    """A replaced file and the original bytes it held just before."""
-
-    edit: FileEdit
-    original: bytes
+_DOMAIN = ManagedDomain(VERSION_DOMAIN, restored="every replaced source was restored and verified ({count} files); no version changed",
+                        applied="the new versions are applied")
 
 
 @dataclass(frozen=True)
 class RestoreHandle:
-    """Item 5's later restoration of a lifecycle transition, with the same routine."""
+    """Item 5's later restoration of a lifecycle version transition, reporting a `TransitionResult` as item 2 did.
 
-    context: _Context
-    evidence: EvidenceDirectory
-    replaced: tuple[_Replaced, ...]
+    It wraps the shared handle (code review, step 2 round 1): `restore`
+    returns the version result, with no changed field, and the evidence stays
+    for item 5 until `discard`.
+    """
+
+    handle: managed_transition.RestoreHandle
+
+    @property
+    def evidence(self) -> EvidenceDirectory:
+        """Return the kept evidence directory of the transaction."""
+        return self.handle.evidence
 
     def restore(self) -> TransitionResult:
         """Restore every replaced source and verify it; the evidence stays for item 5."""
-        return _restore(self.context, self.evidence, self.replaced, ())
+        result = self.handle.restore()
+        return TransitionResult(result.outcome, (), result.diagnostics)
 
     def discard(self) -> None:
         """Delete the transaction's evidence once item 5 no longer needs it."""
-        self.evidence.delete(self.context.ports.remove)
+        self.handle.discard()
 
 
 @dataclass(frozen=True)
@@ -222,13 +157,13 @@ def set_versions(inputs: VersionInputs, target: VersionToken, *, lifecycle: Life
                  ports: TransitionPorts = DEFAULT_PORTS) -> TransitionResult:
     """Run one transition, standalone under its own lock or inside a lifecycle caller's lock."""
     if lifecycle is not None:
-        context = _Context(inputs, target, _transaction(lifecycle), ports)
+        owner = _transaction(lifecycle)
         try:
             prepared = lifecycle.lock.verify_held(inputs.artifacts)
         except OperationLockError as exc:
             msg = f"the lifecycle lock cannot be used for this project: {exc}"
             raise TransitionError(msg, exit_code=1) from exc
-        return _transition(context, prepared)
+        return _transition(inputs, target, TransitionCall(prepared, _DOMAIN, owner, str(target), ports))
     plan_transition(inputs, target, ports.view())
     prepared = prepare_artifacts(inputs.artifacts, inputs.git)
     try:
@@ -237,7 +172,7 @@ def set_versions(inputs: VersionInputs, target: VersionToken, *, lifecycle: Life
         msg = f"another operation holds this project: {exc}"
         raise TransitionError(msg, exit_code=1) from exc
     try:
-        result = _transition(_Context(inputs, target, STANDALONE, ports), prepared)
+        result = _transition(inputs, target, TransitionCall(prepared, _DOMAIN, STANDALONE, str(target), ports))
     except BaseException:
         with contextlib.suppress(OperationLockError):
             lock.release()
@@ -249,7 +184,8 @@ def set_versions(inputs: VersionInputs, target: VersionToken, *, lifecycle: Life
         if result.outcome is TransitionOutcome.UNCHANGED:
             msg = f"no source changed; {problem}"
             raise TransitionError(msg, exit_code=1) from exc
-        return _secondary(result, problem)
+        outcome, diagnostics = add_problem(result.outcome, result.diagnostics, problem, _DOMAIN.applied)
+        return TransitionResult(outcome, result.changes, diagnostics, result.restore)
     return result
 
 
@@ -261,42 +197,22 @@ def _transaction(lifecycle: LifecycleOwnership) -> str:
     return lifecycle.transaction
 
 
-def _secondary(result: TransitionResult, problem: str) -> TransitionResult:
-    """Add a cleanup or release failure; applied versions stay applied, with status 1."""
-    if result.outcome in _APPLIED:
-        diagnostic = f"the new versions are applied; {problem}"
-        return TransitionResult(TransitionOutcome.APPLIED_CLEANUP_FAILED, result.changes, (*result.diagnostics, diagnostic), result.restore)
-    return TransitionResult(result.outcome, result.changes, (*result.diagnostics, problem), result.restore)
-
-
-def _transition(context: _Context, prepared: PreparedArtifacts) -> TransitionResult:
-    """Check evidence, plan under the lock, then write evidence and apply the edits."""
-    warnings = _check_evidence(context)
-    plan = plan_transition(context.inputs, context.target, context.ports.view())
+def _transition(inputs: VersionInputs, target: VersionToken, call: TransitionCall) -> TransitionResult:
+    """Check the evidence of both domains, plan under the lock, then apply the ordered edits through the shared transition."""
+    warnings = check_leftover(inputs.artifacts, call.owner, call.ports)
+    plan = plan_transition(inputs, target, call.ports.view())
     if not plan.edits:
         return TransitionResult(TransitionOutcome.UNCHANGED, (), warnings)
-    now = context.ports.clock()
-    directory = allocate(prepared, now, context.ports.pid())
-    captures: Sequence[FileCapture] = plan.inventory.captures
-    manifest = EvidenceManifest.of(context.owner, str(context.target), now, evidence_files(context.inputs.project.root, captures))
-    evidence = write_evidence(directory, manifest, captures, replace=context.ports.replace, remove=context.ports.remove)
-    return _apply(context, plan, evidence, warnings)
+    edits = _ordered(plan.edits)
+    writes = tuple(PlannedWrite(edit.capture.path, FileAction.REPLACE, edit.capture.original, edit.new) for edit in edits)
 
+    def verify(view: FileView) -> None:
+        _verify(inputs, target, view)
 
-def _check_evidence(context: _Context) -> tuple[str, ...]:
-    """Remove completed standalone residue; stop on any evidence this call does not own."""
-    warnings: list[str] = []
-    for entry in find_evidence(context.inputs.artifacts):
-        kind = entry.kind
-        if kind is EvidenceKind.RESIDUE:
-            entry.delete(context.inputs.project, context.ports.remove)
-            warnings.append(f"removed {kind} {entry.path}")
-        elif not (kind is EvidenceKind.LIFECYCLE and entry.owner == context.owner):
-            recorded = "" if entry.manifest is None else f" (owner {entry.owner}, state {entry.manifest.state})"
-            msg = (f"{entry.path}: {kind} version-transition evidence{recorded} stops this transition; "
-                   "inspect it, restore what is needed and remove it")
-            raise TransitionError(msg, exit_code=2)
-    return tuple(warnings)
+    result = apply_writes(call, writes, verify=verify, captures=plan.inventory.captures)
+    changes = tuple(change for edit in edits for change in edit.changes) if result.outcome.applied else ()
+    restore = None if result.restore is None else RestoreHandle(result.restore)
+    return TransitionResult(result.outcome, changes, (*warnings, *result.diagnostics), restore)
 
 
 def _ordered(edits: Sequence[FileEdit]) -> list[FileEdit]:
@@ -304,87 +220,13 @@ def _ordered(edits: Sequence[FileEdit]) -> list[FileEdit]:
     return sorted(edits, key=lambda edit: (any(change.adapter == anchor.ADAPTER.name for change in edit.changes), str(edit.capture.path)))
 
 
-def _write(context: _Context, edits: Sequence[FileEdit], replaced: list[_Replaced]) -> None:
-    """Replace each file after checking that it still holds its captured bytes."""
-    view = context.ports.view()
-    for edit in edits:
-        path = edit.capture.path
-        current = view.read(path)
-        if current is None or current != edit.capture.original:
-            msg = f"{path} changed since it was captured; it keeps the other writer's content"
-            raise SourceError(msg)
-        try:
-            context.ports.replace(authorize_write(context.inputs.project, path), edit.new)
-        except (ManagedWriteError, OSError) as exc:
-            msg = f"writing {path} failed: {exc}"
-            raise ManagedWriteError(msg) from exc
-        replaced.append(_Replaced(edit, current))
-
-
-def _verify(context: _Context) -> None:
-    """Read every participating source in a fresh view; each must hold its expected value."""
-    for source in detect(context.inputs, context.ports.view()).sources:
-        expected = source.form.expected(context.target)
+def _verify(inputs: VersionInputs, target: VersionToken, view: FileView) -> None:
+    """Read every participating source in the read-back view; each must hold its expected value."""
+    for source in detect(inputs, view).sources:
+        expected = source.form.expected(target)
         if source.value != expected:
             msg = f"verification failed: {source.path} {source.field} holds {source.value}, expected {expected}"
             raise SourceError(msg)
-
-
-def _apply(context: _Context, plan: Plan, evidence: EvidenceDirectory, warnings: tuple[str, ...]) -> TransitionResult:
-    """Write, verify and mark complete; restore on any failure before that marker."""
-    edits = _ordered(plan.edits)
-    replaced: list[_Replaced] = []
-    try:
-        _write(context, edits, replaced)
-        _verify(context)
-        evidence = evidence.mark(EvidenceState.COMPLETE, context.ports.replace)
-    except (SourceError, ManagedWriteError, OSError, EvidenceError) as exc:
-        return _restore(context, evidence, tuple(replaced), (*warnings, str(exc)))
-    changes = tuple(change for edit in edits for change in edit.changes)
-    if not context.standalone:
-        return TransitionResult(TransitionOutcome.APPLIED, changes, warnings, RestoreHandle(context, evidence, tuple(replaced)))
-    applied = TransitionResult(TransitionOutcome.APPLIED, changes, warnings)
-    try:
-        evidence.delete(context.ports.remove)
-    except EvidenceError as exc:
-        return _secondary(applied, f"cleanup failed: {exc}")
-    return applied
-
-
-def _holds(view: FileView, path: Path, content: bytes) -> bool:
-    """Tell whether a file reads back as the given bytes; an unreadable file does not."""
-    try:
-        return view.read(path) == content
-    except OSError:
-        return False
-
-
-def _restore(context: _Context, evidence: EvidenceDirectory, replaced: tuple[_Replaced, ...], diagnostics: tuple[str, ...]) -> TransitionResult:
-    """Write back every replaced file, verify it, then delete or keep the evidence."""
-    project, ports = context.inputs.project, context.ports
-    for item in reversed(replaced):
-        with contextlib.suppress(ManagedWriteError, OSError):
-            ports.replace(authorize_write(project, item.edit.capture.path), item.original)
-    view = ports.view()
-    unrestored = [item.edit.capture.path for item in replaced if not _holds(view, item.edit.capture.path, item.original)]
-    if not unrestored:
-        restored = TransitionResult(TransitionOutcome.RESTORED, (), (
-            *diagnostics, f"every replaced source was restored and verified ({len(replaced)} files); no version changed"))
-        if not context.standalone:
-            return restored
-        try:
-            evidence.delete(ports.remove)
-        except EvidenceError as exc:
-            return _secondary(restored, f"the restored evidence {evidence.path} could not be deleted: {exc}; inspect it and remove it")
-        return restored
-    details = tuple(f"{path} was not restored; its original is retained at {evidence.copy_path(path.relative_to(project.root).as_posix())}"
-                    for path in unrestored)
-    incomplete = TransitionResult(TransitionOutcome.RESTORATION_INCOMPLETE, (), (*diagnostics, *details))
-    try:
-        evidence.mark(EvidenceState.RESTORATION_INCOMPLETE, ports.replace)
-    except EvidenceError as exc:
-        return _secondary(incomplete, f"the evidence manifest still says writing: {exc}")
-    return incomplete
 
 
 # eof

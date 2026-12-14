@@ -1,0 +1,64 @@
+# Fixture changelog
+
+The synthetic project of the parity recordings.
+
+## [v0.3.0-SNAPSHOT unreleased] Snapshot Flow - 7673b2a8beab29fc04c3dbf79f97bc822796ba1b
+
+The fixture prepares its third release.
+
+### 🚀 Features (v0.3.0)
+
+- *(api)* Expose the reader
+
+## [v0.3.0-SNAPSHOT] - Release v0.3.0-SNAPSHOT
+
+### 🚀 Features (v0.3.0)
+
+- [**breaking**] Change the output format
+
+### 🐛 Bug Fixes (v0.3.0)
+
+- Guard the reader
+
+### 🚜 Refactor (v0.3.0)
+
+- Split the module
+
+### ⚡ Performance (v0.3.0)
+
+- Scan faster
+
+### 🎨 Styling (v0.3.0)
+
+- Format the sources
+
+### 🧪 Testing (v0.3.0)
+
+- Cover the reader
+
+### ⚙️ Miscellaneous Tasks (v0.3.0)
+
+- Run the checks
+- Tidy the notes
+
+### ◀️ Revert (v0.3.0)
+
+- Undo the split
+
+## [v0.2.0-SNAPSHOT] - Release v0.2.0-SNAPSHOT
+
+### 🚀 Features (v0.2.0)
+
+- Add the parser
+
+### 🐛 Bug Fixes (v0.2.0)
+
+- *(core)* Handle empty input
+
+### 📚 Documentation (v0.2.0)
+
+- Describe the snapshot flow
+
+### ⚙️ Miscellaneous Tasks (v0.2.0)
+
+- Start the fixture history

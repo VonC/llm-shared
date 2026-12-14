@@ -1,0 +1,1110 @@
+{
+  "format": 1,
+  "recorded": "2026-12-11T09:55:32+01:00",
+  "pin": "2.14.2",
+  "tools": {
+    "git": "2.56.0",
+    "bash": "5.3.15(2)-release",
+    "perl": "v5.42.3",
+    "git-cliff": "2.14.2"
+  },
+  "frozen": {
+    "commit": "cb525363238b242ee1e5f189b1b762d4fb309f06",
+    "dev_workflow": "f90bfc6774f2b5f73dc872607583006b82fcf806",
+    "shcolors": "5fd9199946722193cbab3b05a40c28ecb7d246c4",
+    "refs": [
+      {
+        "name": "v0.1.0",
+        "object": "7924320b68387aceb76b096e43aa76234ef4f7ec",
+        "commit": "6b9363ddd40b434c9c3819df1aebaa8ea28b112b"
+      },
+      {
+        "name": "v0.10.0",
+        "object": "dae13ad7ed288df652f9c043716009117da2dfbc",
+        "commit": "014e4eaaf6b2dad015b818d302d78253ec82b991"
+      },
+      {
+        "name": "v0.12.0",
+        "object": "b2bba5991d0729f06d1702fd336d03f7e4092213",
+        "commit": "9338390b6e6e5bc3bb791986041205926099eb6f"
+      },
+      {
+        "name": "v0.13.0",
+        "object": "b39f446d06eaa4f18ecf0cec388f066c87d9db4e",
+        "commit": "874778d8f60f31d76634244a2bff3365dec6e155"
+      },
+      {
+        "name": "v0.2.0",
+        "object": "005b807fd53725331a202de8a4d1a8c17c4ae2d4",
+        "commit": "d6c45f058b4030670c49f969d99cb731b49f65d9"
+      },
+      {
+        "name": "v0.3.0",
+        "object": "f959c68c9500bc81948969ce8aa8e992eeb8ea1a",
+        "commit": "4365775720da607ead0b6bc1fa9321bc0757a9ef"
+      },
+      {
+        "name": "v0.4.0",
+        "object": "674588668773c829bf5dc85511d79c534c3ef641",
+        "commit": "3b139b11340742b062f4410cd122522315ea386e"
+      },
+      {
+        "name": "v0.5.0",
+        "object": "d7847a7083d293a422d472e9b5add214626b9d37",
+        "commit": "b1f1cdc5ca34bde3ac14bd39c207d21a966c52cd"
+      },
+      {
+        "name": "v0.6.0",
+        "object": "ecca213d4259ca3bd11013e6728a4730fda9cd7d",
+        "commit": "fc87d22bf5b2d22a223114aada2a9d4b0580fb5c"
+      },
+      {
+        "name": "v0.7.0",
+        "object": "469f170104c60a57d9992b69c61ee222283d4a19",
+        "commit": "2379e4570880b1e0e99068922ac360e1f6cee6d7"
+      },
+      {
+        "name": "v0.8.0",
+        "object": "76384166565e799afe1da311c3439461769b7a80",
+        "commit": "350f3c172cccf9bf905d7d25805c6d4a6e0a9baf"
+      },
+      {
+        "name": "v0.9.0",
+        "object": "cc77b1ecd1e1f2094265a8a0bb6e267002cc44be",
+        "commit": "db749cf984693d6c0bb6ba2df33fadffc7327e89"
+      }
+    ]
+  },
+  "sources": {
+    "tools/release_workflow/changelog/render.py": "7ccc96357bc92ca01aa712d78b1c3ef8e7b703e4537710d5a4c47d7cdd6b4b0c",
+    "tools/release_workflow/changelog/compose.py": "4b3c3eea2ecd05c9f0d050d1e9cd45722ac6b5714a6817518118e38fd0f89214",
+    "tools/release_workflow/changelog/rules.py": "b120ef42b31c1abbbec00a896c113ce8f4d9695fb7f375566a1a9ae14b19a411",
+    "tools/release_workflow/changelog/cliff.toml": "5127ae7dd4432e99f9a3b11fd774c3dff8a07d1d67a1b8e10caa157e22043bff"
+  },
+  "cases": [
+    {
+      "name": "llm-shared",
+      "inputs": [
+        ".changelog.fixes",
+        "CHANGELOG.md",
+        "changelog-header.md",
+        "version.txt"
+      ],
+      "git": "llm-shared/git.json",
+      "legacy": "llm-shared/legacy.txt",
+      "engine": "llm-shared/engine.txt",
+      "renders": [
+        {
+          "arguments": [
+            "-c",
+            "<config>",
+            "-w",
+            "<root>",
+            "--strip",
+            "all",
+            "--tag-pattern",
+            "^$",
+            "--skip-tags",
+            "^$",
+            "--ignore-tags",
+            "^$",
+            "--count-tags",
+            "^$",
+            "--",
+            "874778d8f60f31d76634244a2bff3365dec6e155..cb525363238b242ee1e5f189b1b762d4fb309f06"
+          ],
+          "output": "llm-shared/cliff.1.txt"
+        }
+      ]
+    },
+    {
+      "name": "marker-below-head.first",
+      "inputs": [
+        "changelog-header.md",
+        "version.txt"
+      ],
+      "git": "marker-below-head.first/git.json",
+      "legacy": "marker-below-head.first/legacy.txt",
+      "engine": "marker-below-head.first/engine.txt",
+      "renders": [
+        {
+          "arguments": [
+            "-c",
+            "<config>",
+            "-w",
+            "<root>",
+            "--strip",
+            "all",
+            "--tag-pattern",
+            "^$",
+            "--skip-tags",
+            "^$",
+            "--ignore-tags",
+            "^$",
+            "--count-tags",
+            "^$",
+            "--",
+            "afba3e324869ee5be00f0ac07b913d7c3c34222e..16029e5b89f41e76b4a0da5f63ec4fc828a3c345"
+          ],
+          "output": "marker-below-head.first/cliff.1.txt"
+        },
+        {
+          "arguments": [
+            "-c",
+            "<config>",
+            "-w",
+            "<root>",
+            "--strip",
+            "all",
+            "--tag-pattern",
+            "^$",
+            "--skip-tags",
+            "^$",
+            "--ignore-tags",
+            "^$",
+            "--count-tags",
+            "^$",
+            "--",
+            "afba3e324869ee5be00f0ac07b913d7c3c34222e"
+          ],
+          "output": "marker-below-head.first/cliff.2.txt"
+        },
+        {
+          "arguments": [
+            "-c",
+            "<config>",
+            "-w",
+            "<root>",
+            "--strip",
+            "all",
+            "--tag-pattern",
+            "^$",
+            "--skip-tags",
+            "^$",
+            "--ignore-tags",
+            "^$",
+            "--count-tags",
+            "^$",
+            "--",
+            "16029e5b89f41e76b4a0da5f63ec4fc828a3c345..7673b2a8beab29fc04c3dbf79f97bc822796ba1b"
+          ],
+          "output": "marker-below-head.first/cliff.3.txt"
+        }
+      ]
+    },
+    {
+      "name": "marker-below-head.latest",
+      "inputs": [
+        "CHANGELOG.md",
+        "changelog-header.md",
+        "version.txt"
+      ],
+      "git": "marker-below-head.latest/git.json",
+      "legacy": "marker-below-head.latest/legacy.txt",
+      "engine": "marker-below-head.latest/engine.txt",
+      "renders": [
+        {
+          "arguments": [
+            "-c",
+            "<config>",
+            "-w",
+            "<root>",
+            "--strip",
+            "all",
+            "--tag-pattern",
+            "^$",
+            "--skip-tags",
+            "^$",
+            "--ignore-tags",
+            "^$",
+            "--count-tags",
+            "^$",
+            "--",
+            "16029e5b89f41e76b4a0da5f63ec4fc828a3c345..7673b2a8beab29fc04c3dbf79f97bc822796ba1b"
+          ],
+          "output": "marker-below-head.latest/cliff.1.txt"
+        }
+      ]
+    },
+    {
+      "name": "marker-on-head.first",
+      "inputs": [
+        "changelog-header.md",
+        "version.txt"
+      ],
+      "git": "marker-on-head.first/git.json",
+      "legacy": "marker-on-head.first/legacy.txt",
+      "engine": "marker-on-head.first/engine.txt",
+      "renders": [
+        {
+          "arguments": [
+            "-c",
+            "<config>",
+            "-w",
+            "<root>",
+            "--strip",
+            "all",
+            "--tag-pattern",
+            "^$",
+            "--skip-tags",
+            "^$",
+            "--ignore-tags",
+            "^$",
+            "--count-tags",
+            "^$",
+            "--",
+            "afba3e324869ee5be00f0ac07b913d7c3c34222e..16029e5b89f41e76b4a0da5f63ec4fc828a3c345"
+          ],
+          "output": "marker-on-head.first/cliff.1.txt"
+        },
+        {
+          "arguments": [
+            "-c",
+            "<config>",
+            "-w",
+            "<root>",
+            "--strip",
+            "all",
+            "--tag-pattern",
+            "^$",
+            "--skip-tags",
+            "^$",
+            "--ignore-tags",
+            "^$",
+            "--count-tags",
+            "^$",
+            "--",
+            "afba3e324869ee5be00f0ac07b913d7c3c34222e"
+          ],
+          "output": "marker-on-head.first/cliff.2.txt"
+        },
+        {
+          "arguments": [
+            "-c",
+            "<config>",
+            "-w",
+            "<root>",
+            "--strip",
+            "all",
+            "--tag-pattern",
+            "^$",
+            "--skip-tags",
+            "^$",
+            "--ignore-tags",
+            "^$",
+            "--count-tags",
+            "^$",
+            "--",
+            "16029e5b89f41e76b4a0da5f63ec4fc828a3c345..f28d889fad237cd75b3bf7d40952684c7f628a00"
+          ],
+          "output": "marker-on-head.first/cliff.3.txt"
+        }
+      ]
+    },
+    {
+      "name": "marker-on-head.latest",
+      "inputs": [
+        "CHANGELOG.md",
+        "changelog-header.md",
+        "version.txt"
+      ],
+      "git": "marker-on-head.latest/git.json",
+      "legacy": "marker-on-head.latest/legacy.txt",
+      "engine": "marker-on-head.latest/engine.txt",
+      "renders": [
+        {
+          "arguments": [
+            "-c",
+            "<config>",
+            "-w",
+            "<root>",
+            "--strip",
+            "all",
+            "--tag-pattern",
+            "^$",
+            "--skip-tags",
+            "^$",
+            "--ignore-tags",
+            "^$",
+            "--count-tags",
+            "^$",
+            "--",
+            "16029e5b89f41e76b4a0da5f63ec4fc828a3c345..f28d889fad237cd75b3bf7d40952684c7f628a00"
+          ],
+          "output": "marker-on-head.latest/cliff.1.txt"
+        }
+      ]
+    },
+    {
+      "name": "markers-only.first",
+      "inputs": [
+        "changelog-header.md",
+        "version.txt"
+      ],
+      "git": "markers-only.first/git.json",
+      "legacy": "markers-only.first/legacy.txt",
+      "engine": "markers-only.first/engine.txt",
+      "renders": [
+        {
+          "arguments": [
+            "-c",
+            "<config>",
+            "-w",
+            "<root>",
+            "--strip",
+            "all",
+            "--tag-pattern",
+            "^$",
+            "--skip-tags",
+            "^$",
+            "--ignore-tags",
+            "^$",
+            "--count-tags",
+            "^$",
+            "--",
+            "7673b2a8beab29fc04c3dbf79f97bc822796ba1b"
+          ],
+          "output": "markers-only.first/cliff.1.txt"
+        }
+      ]
+    },
+    {
+      "name": "markers-only.latest",
+      "inputs": [
+        "CHANGELOG.md",
+        "changelog-header.md",
+        "version.txt"
+      ],
+      "git": "markers-only.latest/git.json",
+      "legacy": "markers-only.latest/legacy.txt",
+      "engine": "markers-only.latest/engine.txt",
+      "renders": [
+        {
+          "arguments": [
+            "-c",
+            "<config>",
+            "-w",
+            "<root>",
+            "--strip",
+            "all",
+            "--tag-pattern",
+            "^$",
+            "--skip-tags",
+            "^$",
+            "--ignore-tags",
+            "^$",
+            "--count-tags",
+            "^$",
+            "--",
+            "7673b2a8beab29fc04c3dbf79f97bc822796ba1b"
+          ],
+          "output": "markers-only.latest/cliff.1.txt"
+        }
+      ]
+    },
+    {
+      "name": "no-tag.first",
+      "inputs": [
+        "changelog-header.md",
+        "version.txt"
+      ],
+      "git": "no-tag.first/git.json",
+      "legacy": "no-tag.first/legacy.txt",
+      "engine": "no-tag.first/engine.txt",
+      "renders": [
+        {
+          "arguments": [
+            "-c",
+            "<config>",
+            "-w",
+            "<root>",
+            "--strip",
+            "all",
+            "--tag-pattern",
+            "^$",
+            "--skip-tags",
+            "^$",
+            "--ignore-tags",
+            "^$",
+            "--count-tags",
+            "^$",
+            "--",
+            "7673b2a8beab29fc04c3dbf79f97bc822796ba1b"
+          ],
+          "output": "no-tag.first/cliff.1.txt"
+        }
+      ]
+    },
+    {
+      "name": "no-tag.latest",
+      "inputs": [
+        "CHANGELOG.md",
+        "changelog-header.md",
+        "version.txt"
+      ],
+      "git": "no-tag.latest/git.json",
+      "legacy": "no-tag.latest/legacy.txt",
+      "engine": "no-tag.latest/engine.txt",
+      "renders": [
+        {
+          "arguments": [
+            "-c",
+            "<config>",
+            "-w",
+            "<root>",
+            "--strip",
+            "all",
+            "--tag-pattern",
+            "^$",
+            "--skip-tags",
+            "^$",
+            "--ignore-tags",
+            "^$",
+            "--count-tags",
+            "^$",
+            "--",
+            "7673b2a8beab29fc04c3dbf79f97bc822796ba1b"
+          ],
+          "output": "no-tag.latest/cliff.1.txt"
+        }
+      ]
+    },
+    {
+      "name": "legacy-spellings.first",
+      "inputs": [
+        "changelog-header.md",
+        "version.txt"
+      ],
+      "git": "legacy-spellings.first/git.json",
+      "legacy": "legacy-spellings.first/legacy.txt",
+      "engine": "legacy-spellings.first/engine.txt",
+      "renders": [
+        {
+          "arguments": [
+            "-c",
+            "<config>",
+            "-w",
+            "<root>",
+            "--strip",
+            "all",
+            "--tag-pattern",
+            "^$",
+            "--skip-tags",
+            "^$",
+            "--ignore-tags",
+            "^$",
+            "--count-tags",
+            "^$",
+            "--",
+            "afba3e324869ee5be00f0ac07b913d7c3c34222e..16029e5b89f41e76b4a0da5f63ec4fc828a3c345"
+          ],
+          "output": "legacy-spellings.first/cliff.1.txt"
+        },
+        {
+          "arguments": [
+            "-c",
+            "<config>",
+            "-w",
+            "<root>",
+            "--strip",
+            "all",
+            "--tag-pattern",
+            "^$",
+            "--skip-tags",
+            "^$",
+            "--ignore-tags",
+            "^$",
+            "--count-tags",
+            "^$",
+            "--",
+            "afba3e324869ee5be00f0ac07b913d7c3c34222e"
+          ],
+          "output": "legacy-spellings.first/cliff.2.txt"
+        },
+        {
+          "arguments": [
+            "-c",
+            "<config>",
+            "-w",
+            "<root>",
+            "--strip",
+            "all",
+            "--tag-pattern",
+            "^$",
+            "--skip-tags",
+            "^$",
+            "--ignore-tags",
+            "^$",
+            "--count-tags",
+            "^$",
+            "--",
+            "16029e5b89f41e76b4a0da5f63ec4fc828a3c345..7673b2a8beab29fc04c3dbf79f97bc822796ba1b"
+          ],
+          "output": "legacy-spellings.first/cliff.3.txt"
+        }
+      ]
+    },
+    {
+      "name": "legacy-spellings.latest",
+      "inputs": [
+        "CHANGELOG.md",
+        "changelog-header.md",
+        "version.txt"
+      ],
+      "git": "legacy-spellings.latest/git.json",
+      "legacy": "legacy-spellings.latest/legacy.txt",
+      "engine": "legacy-spellings.latest/engine.txt",
+      "renders": [
+        {
+          "arguments": [
+            "-c",
+            "<config>",
+            "-w",
+            "<root>",
+            "--strip",
+            "all",
+            "--tag-pattern",
+            "^$",
+            "--skip-tags",
+            "^$",
+            "--ignore-tags",
+            "^$",
+            "--count-tags",
+            "^$",
+            "--",
+            "16029e5b89f41e76b4a0da5f63ec4fc828a3c345..7673b2a8beab29fc04c3dbf79f97bc822796ba1b"
+          ],
+          "output": "legacy-spellings.latest/cliff.1.txt"
+        }
+      ]
+    }
+  ],
+  "membership": {
+    "tags": [
+      {
+        "name": "v0.1.0",
+        "object": "7f793197086df50592069fb36305e3041a3333f6",
+        "commit": "afba3e324869ee5be00f0ac07b913d7c3c34222e"
+      },
+      {
+        "name": "v0.2.0",
+        "object": "95c9820f23e4c10ebae6b5c9a39ef76ceb9af955",
+        "commit": "16029e5b89f41e76b4a0da5f63ec4fc828a3c345"
+      },
+      {
+        "name": "v0.2.0-SNAPSHOT",
+        "object": "32aea001abb251a4b2e9e5320a2eea1d410894a6",
+        "commit": "9626f14debbff5b2e25d013582444a58112bd252"
+      },
+      {
+        "name": "v0.2.1",
+        "object": "0c4075ec5190baa787a3b5cdfdd9235f3dc3c579",
+        "commit": "0e8db262dd0fffbb76c2c72485a95a4715ed41e8"
+      },
+      {
+        "name": "v0.3.0-SNAPSHOT",
+        "object": "df26fb2ac805a3ebafdfe77244b86561e172b41b",
+        "commit": "f28d889fad237cd75b3bf7d40952684c7f628a00"
+      }
+    ],
+    "excluded": [
+      "v0.2.1"
+    ],
+    "ranges": [
+      {
+        "name": "head",
+        "range": "v0.2.0..HEAD",
+        "baseline": "16029e5b89f41e76b4a0da5f63ec4fc828a3c345",
+        "target": "7673b2a8beab29fc04c3dbf79f97bc822796ba1b",
+        "count": 9,
+        "commits": [
+          [
+            "7673b2a8beab29fc04c3dbf79f97bc822796ba1b",
+            "feat(api): expose the reader"
+          ],
+          [
+            "f28d889fad237cd75b3bf7d40952684c7f628a00",
+            "chore: tidy the notes"
+          ],
+          [
+            "2f75a979c90932ac92390281a7fd286694be2cae",
+            "this commit is not conventional"
+          ],
+          [
+            "66a5aa8ed2cc2f351ac4d615a09485b469154d3b",
+            "chore(release): set new version"
+          ],
+          [
+            "86e8cb4dc29e6b7fefb7682c57161501035e2a87",
+            "ci: run the checks"
+          ],
+          [
+            "0e8db262dd0fffbb76c2c72485a95a4715ed41e8",
+            "test: cover the reader"
+          ],
+          [
+            "4218e47ca8cfc9419dd4ac82efbf329fa042c2c4",
+            "style: format the sources"
+          ],
+          [
+            "f86ad803cfdf890e0593716e60fcb6524a7404cd",
+            "revert: undo the split"
+          ],
+          [
+            "6e2a7770cc4316592c12b02a03e0287458f338ee",
+            "refactor: split the module"
+          ]
+        ]
+      },
+      {
+        "name": "v0.2.0",
+        "range": "v0.1.0..v0.2.0",
+        "baseline": "afba3e324869ee5be00f0ac07b913d7c3c34222e",
+        "target": "16029e5b89f41e76b4a0da5f63ec4fc828a3c345",
+        "count": 8,
+        "commits": [
+          [
+            "16029e5b89f41e76b4a0da5f63ec4fc828a3c345",
+            "Merge branch 'topic'"
+          ],
+          [
+            "871f54b9491f6a5f9acc753e1196d4595c13222c",
+            "perf: scan faster"
+          ],
+          [
+            "83880a1bc35bc10411cd1c60b0b0c9dd8a5e01d9",
+            "fix: guard the reader"
+          ],
+          [
+            "62c165fa13879833c192a9ff73bb59e772442bed",
+            "chore(deps): bump the tool"
+          ],
+          [
+            "42eb4c7ba83b3bd1af5707bf60092c7ad74ba1e5",
+            "wip: half done"
+          ],
+          [
+            "5298b681d6cb356c5dcb70e26af3dea169181619",
+            "feat!: change the output format"
+          ],
+          [
+            "9626f14debbff5b2e25d013582444a58112bd252",
+            "chore(release): prepare for v0.2.0"
+          ],
+          [
+            "be5bf6890cb934b0cd32e8c5ae124e0e9dc526cf",
+            "docs: describe the snapshot flow"
+          ]
+        ]
+      },
+      {
+        "name": "v0.1.0",
+        "range": "v0.1.0",
+        "baseline": null,
+        "target": "afba3e324869ee5be00f0ac07b913d7c3c34222e",
+        "count": 3,
+        "commits": [
+          [
+            "afba3e324869ee5be00f0ac07b913d7c3c34222e",
+            "fix(core): handle empty input"
+          ],
+          [
+            "ff3c7352ad212cf1400d6c7e6f2421f44cad4fbe",
+            "feat: add the parser"
+          ],
+          [
+            "701a97fab3ade00b5f4eeb5d0ab03cbaff853a46",
+            "chore: start the fixture history"
+          ]
+        ]
+      }
+    ],
+    "runs": [
+      {
+        "range": "head",
+        "ordering": "default",
+        "configuration": "membership/cliff.default.toml",
+        "arguments": [
+          "-c",
+          "<config>",
+          "-w",
+          "<root>",
+          "--strip",
+          "all",
+          "--tag-pattern",
+          "^$",
+          "--skip-tags",
+          "^$",
+          "--ignore-tags",
+          "^$",
+          "--count-tags",
+          "^$",
+          "--",
+          "16029e5b89f41e76b4a0da5f63ec4fc828a3c345..7673b2a8beab29fc04c3dbf79f97bc822796ba1b"
+        ],
+        "output": "membership/head.default.txt"
+      },
+      {
+        "range": "v0.2.0",
+        "ordering": "default",
+        "configuration": "membership/cliff.default.toml",
+        "arguments": [
+          "-c",
+          "<config>",
+          "-w",
+          "<root>",
+          "--strip",
+          "all",
+          "--tag-pattern",
+          "^$",
+          "--skip-tags",
+          "^$",
+          "--ignore-tags",
+          "^$",
+          "--count-tags",
+          "^$",
+          "--",
+          "afba3e324869ee5be00f0ac07b913d7c3c34222e..16029e5b89f41e76b4a0da5f63ec4fc828a3c345"
+        ],
+        "output": "membership/v0.2.0.default.txt"
+      },
+      {
+        "range": "v0.1.0",
+        "ordering": "default",
+        "configuration": "membership/cliff.default.toml",
+        "arguments": [
+          "-c",
+          "<config>",
+          "-w",
+          "<root>",
+          "--strip",
+          "all",
+          "--tag-pattern",
+          "^$",
+          "--skip-tags",
+          "^$",
+          "--ignore-tags",
+          "^$",
+          "--count-tags",
+          "^$",
+          "--",
+          "afba3e324869ee5be00f0ac07b913d7c3c34222e"
+        ],
+        "output": "membership/v0.1.0.default.txt"
+      },
+      {
+        "range": "head",
+        "ordering": "topo_order",
+        "configuration": "membership/cliff.topo_order.toml",
+        "arguments": [
+          "-c",
+          "<config>",
+          "-w",
+          "<root>",
+          "--strip",
+          "all",
+          "--tag-pattern",
+          "^$",
+          "--skip-tags",
+          "^$",
+          "--ignore-tags",
+          "^$",
+          "--count-tags",
+          "^$",
+          "--",
+          "16029e5b89f41e76b4a0da5f63ec4fc828a3c345..7673b2a8beab29fc04c3dbf79f97bc822796ba1b"
+        ],
+        "output": "membership/head.topo_order.txt"
+      },
+      {
+        "range": "v0.2.0",
+        "ordering": "topo_order",
+        "configuration": "membership/cliff.topo_order.toml",
+        "arguments": [
+          "-c",
+          "<config>",
+          "-w",
+          "<root>",
+          "--strip",
+          "all",
+          "--tag-pattern",
+          "^$",
+          "--skip-tags",
+          "^$",
+          "--ignore-tags",
+          "^$",
+          "--count-tags",
+          "^$",
+          "--",
+          "afba3e324869ee5be00f0ac07b913d7c3c34222e..16029e5b89f41e76b4a0da5f63ec4fc828a3c345"
+        ],
+        "output": "membership/v0.2.0.topo_order.txt"
+      },
+      {
+        "range": "v0.1.0",
+        "ordering": "topo_order",
+        "configuration": "membership/cliff.topo_order.toml",
+        "arguments": [
+          "-c",
+          "<config>",
+          "-w",
+          "<root>",
+          "--strip",
+          "all",
+          "--tag-pattern",
+          "^$",
+          "--skip-tags",
+          "^$",
+          "--ignore-tags",
+          "^$",
+          "--count-tags",
+          "^$",
+          "--",
+          "afba3e324869ee5be00f0ac07b913d7c3c34222e"
+        ],
+        "output": "membership/v0.1.0.topo_order.txt"
+      },
+      {
+        "range": "head",
+        "ordering": "topo_order_commits",
+        "configuration": "membership/cliff.topo_order_commits.toml",
+        "arguments": [
+          "-c",
+          "<config>",
+          "-w",
+          "<root>",
+          "--strip",
+          "all",
+          "--tag-pattern",
+          "^$",
+          "--skip-tags",
+          "^$",
+          "--ignore-tags",
+          "^$",
+          "--count-tags",
+          "^$",
+          "--",
+          "16029e5b89f41e76b4a0da5f63ec4fc828a3c345..7673b2a8beab29fc04c3dbf79f97bc822796ba1b"
+        ],
+        "output": "membership/head.topo_order_commits.txt"
+      },
+      {
+        "range": "v0.2.0",
+        "ordering": "topo_order_commits",
+        "configuration": "membership/cliff.topo_order_commits.toml",
+        "arguments": [
+          "-c",
+          "<config>",
+          "-w",
+          "<root>",
+          "--strip",
+          "all",
+          "--tag-pattern",
+          "^$",
+          "--skip-tags",
+          "^$",
+          "--ignore-tags",
+          "^$",
+          "--count-tags",
+          "^$",
+          "--",
+          "afba3e324869ee5be00f0ac07b913d7c3c34222e..16029e5b89f41e76b4a0da5f63ec4fc828a3c345"
+        ],
+        "output": "membership/v0.2.0.topo_order_commits.txt"
+      },
+      {
+        "range": "v0.1.0",
+        "ordering": "topo_order_commits",
+        "configuration": "membership/cliff.topo_order_commits.toml",
+        "arguments": [
+          "-c",
+          "<config>",
+          "-w",
+          "<root>",
+          "--strip",
+          "all",
+          "--tag-pattern",
+          "^$",
+          "--skip-tags",
+          "^$",
+          "--ignore-tags",
+          "^$",
+          "--count-tags",
+          "^$",
+          "--",
+          "afba3e324869ee5be00f0ac07b913d7c3c34222e"
+        ],
+        "output": "membership/v0.1.0.topo_order_commits.txt"
+      },
+      {
+        "range": "head",
+        "ordering": "sort_commits",
+        "configuration": "membership/cliff.sort_commits.toml",
+        "arguments": [
+          "-c",
+          "<config>",
+          "-w",
+          "<root>",
+          "--strip",
+          "all",
+          "--tag-pattern",
+          "^$",
+          "--skip-tags",
+          "^$",
+          "--ignore-tags",
+          "^$",
+          "--count-tags",
+          "^$",
+          "--",
+          "16029e5b89f41e76b4a0da5f63ec4fc828a3c345..7673b2a8beab29fc04c3dbf79f97bc822796ba1b"
+        ],
+        "output": "membership/head.sort_commits.txt"
+      },
+      {
+        "range": "v0.2.0",
+        "ordering": "sort_commits",
+        "configuration": "membership/cliff.sort_commits.toml",
+        "arguments": [
+          "-c",
+          "<config>",
+          "-w",
+          "<root>",
+          "--strip",
+          "all",
+          "--tag-pattern",
+          "^$",
+          "--skip-tags",
+          "^$",
+          "--ignore-tags",
+          "^$",
+          "--count-tags",
+          "^$",
+          "--",
+          "afba3e324869ee5be00f0ac07b913d7c3c34222e..16029e5b89f41e76b4a0da5f63ec4fc828a3c345"
+        ],
+        "output": "membership/v0.2.0.sort_commits.txt"
+      },
+      {
+        "range": "v0.1.0",
+        "ordering": "sort_commits",
+        "configuration": "membership/cliff.sort_commits.toml",
+        "arguments": [
+          "-c",
+          "<config>",
+          "-w",
+          "<root>",
+          "--strip",
+          "all",
+          "--tag-pattern",
+          "^$",
+          "--skip-tags",
+          "^$",
+          "--ignore-tags",
+          "^$",
+          "--count-tags",
+          "^$",
+          "--",
+          "afba3e324869ee5be00f0ac07b913d7c3c34222e"
+        ],
+        "output": "membership/v0.1.0.sort_commits.txt"
+      }
+    ]
+  },
+  "files": {
+    "legacy-spellings.first/cliff.1.txt": "e56d19f667251d6ddd15c9bc41f9f086629562b7763b1c16ab15538b88b5c39c",
+    "legacy-spellings.first/cliff.2.txt": "d5a00d9a314fc6422438e998cf725affb66cfc8091d2f019966659d1bf0fa1b0",
+    "legacy-spellings.first/cliff.3.txt": "ec05e2cb0f2c84140c3c62003b5b1225cd563d784c00489571c5035737cdc471",
+    "legacy-spellings.first/engine.txt": "ccc2bbc0f289470bd7c7312cf9acae6e4fd346fe6974c4764b9a9fb78f8cc3d2",
+    "legacy-spellings.first/git.json": "e50ae46b1dac093f3ab6d5c4af00bfd6a2078ae0da832a4ce5f986437b713b31",
+    "legacy-spellings.first/input/changelog-header.md.txt": "dd2613758ffcc6961652ace5e860d1e1b31810b5fe141c6840b2cbe66b06330d",
+    "legacy-spellings.first/input/version.txt": "1d941242636e72192abb37f06009065f8527670349fce88b5d94245e5c1bbd6b",
+    "legacy-spellings.first/legacy.txt": "844a57a3b0faac3743c0f41246760398010fb8ffc2d0b10cbd159ada069d8df9",
+    "legacy-spellings.latest/cliff.1.txt": "ec05e2cb0f2c84140c3c62003b5b1225cd563d784c00489571c5035737cdc471",
+    "legacy-spellings.latest/engine.txt": "ccc2bbc0f289470bd7c7312cf9acae6e4fd346fe6974c4764b9a9fb78f8cc3d2",
+    "legacy-spellings.latest/git.json": "e50ae46b1dac093f3ab6d5c4af00bfd6a2078ae0da832a4ce5f986437b713b31",
+    "legacy-spellings.latest/input/CHANGELOG.md.txt": "ccc2bbc0f289470bd7c7312cf9acae6e4fd346fe6974c4764b9a9fb78f8cc3d2",
+    "legacy-spellings.latest/input/changelog-header.md.txt": "dd2613758ffcc6961652ace5e860d1e1b31810b5fe141c6840b2cbe66b06330d",
+    "legacy-spellings.latest/input/version.txt": "1d941242636e72192abb37f06009065f8527670349fce88b5d94245e5c1bbd6b",
+    "legacy-spellings.latest/legacy.txt": "f08f4bbd400b546242d9c65464e2f6dbed69da59ee7795134df2055158488cab",
+    "llm-shared/cliff.1.txt": "ab47be94f9ada65c26833f7fd1aff60bbb46964e7e5bc4cea997b21038a9330b",
+    "llm-shared/engine.txt": "9e8811f0f2c776269a7306b7b51347b112985bed84ab56138dcb997e49c3b1d4",
+    "llm-shared/git.json": "ef4bbaca5890fa9110e3cae010acbf9f7412a9c7a0a51deb0e4b7fff3ac5734e",
+    "llm-shared/input/.changelog.fixes": "c2b9c1a58e0894904dfb49d1afebec95449f57fcb9204d41fb03b983ea0d7cb6",
+    "llm-shared/input/CHANGELOG.md.txt": "dd15c9a4985e3675c97ff03ccaba185691d4a0614fd83c493367de35212f4fac",
+    "llm-shared/input/changelog-header.md.txt": "e80af738415f9ad76bab306628c24b5c315aedfd3e0155ed65f7d1cd566f1b6e",
+    "llm-shared/input/version.txt": "c3ff04c253a2e7c667238b0ceb955179c68df50f9d242bf872e6ea7092f9ab1b",
+    "llm-shared/legacy.txt": "6bdd2afa8477ddb144509ad74df18e785f95cd4c87cecd624bda173ae4d02bd2",
+    "marker-below-head.first/cliff.1.txt": "e56d19f667251d6ddd15c9bc41f9f086629562b7763b1c16ab15538b88b5c39c",
+    "marker-below-head.first/cliff.2.txt": "d5a00d9a314fc6422438e998cf725affb66cfc8091d2f019966659d1bf0fa1b0",
+    "marker-below-head.first/cliff.3.txt": "ec05e2cb0f2c84140c3c62003b5b1225cd563d784c00489571c5035737cdc471",
+    "marker-below-head.first/engine.txt": "ccc2bbc0f289470bd7c7312cf9acae6e4fd346fe6974c4764b9a9fb78f8cc3d2",
+    "marker-below-head.first/git.json": "5c3ab1f7a66dfe5d699e33140cc7f9eb14a79693d430438edb7afba030604e22",
+    "marker-below-head.first/input/changelog-header.md.txt": "dd2613758ffcc6961652ace5e860d1e1b31810b5fe141c6840b2cbe66b06330d",
+    "marker-below-head.first/input/version.txt": "1d941242636e72192abb37f06009065f8527670349fce88b5d94245e5c1bbd6b",
+    "marker-below-head.first/legacy.txt": "24e87039e9a172d5b3b54e2a3168bda9474bd35c7061f4fe2509d483cfbe0fdf",
+    "marker-below-head.latest/cliff.1.txt": "ec05e2cb0f2c84140c3c62003b5b1225cd563d784c00489571c5035737cdc471",
+    "marker-below-head.latest/engine.txt": "ccc2bbc0f289470bd7c7312cf9acae6e4fd346fe6974c4764b9a9fb78f8cc3d2",
+    "marker-below-head.latest/git.json": "5c3ab1f7a66dfe5d699e33140cc7f9eb14a79693d430438edb7afba030604e22",
+    "marker-below-head.latest/input/CHANGELOG.md.txt": "ccc2bbc0f289470bd7c7312cf9acae6e4fd346fe6974c4764b9a9fb78f8cc3d2",
+    "marker-below-head.latest/input/changelog-header.md.txt": "dd2613758ffcc6961652ace5e860d1e1b31810b5fe141c6840b2cbe66b06330d",
+    "marker-below-head.latest/input/version.txt": "1d941242636e72192abb37f06009065f8527670349fce88b5d94245e5c1bbd6b",
+    "marker-below-head.latest/legacy.txt": "f08f4bbd400b546242d9c65464e2f6dbed69da59ee7795134df2055158488cab",
+    "marker-on-head.first/cliff.1.txt": "e56d19f667251d6ddd15c9bc41f9f086629562b7763b1c16ab15538b88b5c39c",
+    "marker-on-head.first/cliff.2.txt": "d5a00d9a314fc6422438e998cf725affb66cfc8091d2f019966659d1bf0fa1b0",
+    "marker-on-head.first/cliff.3.txt": "a7074707675f93d71deecf22c683cfc69f1c3114481872379dffd853b870f271",
+    "marker-on-head.first/engine.txt": "3312eac6bfac10c5a3deb567e5806e0fbae00d8beea71a3befc5d8362cbdff5b",
+    "marker-on-head.first/git.json": "9e36c2e4795d0262de8408a56506abf608d88602e90e7a5c3eefff181d695b22",
+    "marker-on-head.first/input/changelog-header.md.txt": "dd2613758ffcc6961652ace5e860d1e1b31810b5fe141c6840b2cbe66b06330d",
+    "marker-on-head.first/input/version.txt": "1d941242636e72192abb37f06009065f8527670349fce88b5d94245e5c1bbd6b",
+    "marker-on-head.first/legacy.txt": "400bcebd2a58bb597a3ca06da8d28929ca7f5cd81e45a0664b0dc1ff602035a1",
+    "marker-on-head.latest/cliff.1.txt": "a7074707675f93d71deecf22c683cfc69f1c3114481872379dffd853b870f271",
+    "marker-on-head.latest/engine.txt": "3312eac6bfac10c5a3deb567e5806e0fbae00d8beea71a3befc5d8362cbdff5b",
+    "marker-on-head.latest/git.json": "9e36c2e4795d0262de8408a56506abf608d88602e90e7a5c3eefff181d695b22",
+    "marker-on-head.latest/input/CHANGELOG.md.txt": "3312eac6bfac10c5a3deb567e5806e0fbae00d8beea71a3befc5d8362cbdff5b",
+    "marker-on-head.latest/input/changelog-header.md.txt": "dd2613758ffcc6961652ace5e860d1e1b31810b5fe141c6840b2cbe66b06330d",
+    "marker-on-head.latest/input/version.txt": "1d941242636e72192abb37f06009065f8527670349fce88b5d94245e5c1bbd6b",
+    "marker-on-head.latest/legacy.txt": "f4e314b9174e85f0fa2a95c4113d903ff9b61591b5dceee359e287dd091831bf",
+    "markers-only.first/cliff.1.txt": "ff4152e8e6d3231a375d16188e409571f484577865959ec6e6e8828e82837884",
+    "markers-only.first/engine.txt": "5ad65e21c3cae686cf31facfb1b00d5c820e939834ee69978919cde00d96531f",
+    "markers-only.first/git.json": "4cc86242fb885bf36844e7c0f7ca0c3d06f3d4d76ab0da7667167b45a90a157f",
+    "markers-only.first/input/changelog-header.md.txt": "dd2613758ffcc6961652ace5e860d1e1b31810b5fe141c6840b2cbe66b06330d",
+    "markers-only.first/input/version.txt": "1d941242636e72192abb37f06009065f8527670349fce88b5d94245e5c1bbd6b",
+    "markers-only.first/legacy.txt": "6ab39d69919f3f363b6744223ef8223e409f5d52718c2387dbd96146064d3177",
+    "markers-only.latest/cliff.1.txt": "ff4152e8e6d3231a375d16188e409571f484577865959ec6e6e8828e82837884",
+    "markers-only.latest/engine.txt": "5ad65e21c3cae686cf31facfb1b00d5c820e939834ee69978919cde00d96531f",
+    "markers-only.latest/git.json": "4cc86242fb885bf36844e7c0f7ca0c3d06f3d4d76ab0da7667167b45a90a157f",
+    "markers-only.latest/input/CHANGELOG.md.txt": "5ad65e21c3cae686cf31facfb1b00d5c820e939834ee69978919cde00d96531f",
+    "markers-only.latest/input/changelog-header.md.txt": "dd2613758ffcc6961652ace5e860d1e1b31810b5fe141c6840b2cbe66b06330d",
+    "markers-only.latest/input/version.txt": "1d941242636e72192abb37f06009065f8527670349fce88b5d94245e5c1bbd6b",
+    "markers-only.latest/legacy.txt": "727d10ca812f4fb6b6ab27306695fa72fa58b6114b04bcaeb51f23ea383f70cc",
+    "membership/cliff.default.toml": "f3f0db82b47126598c7d6c2638097b4db2148316bc870470f0a6453a7aa5bc01",
+    "membership/cliff.sort_commits.toml": "8608667a2347267716988c783a079a6e60ae1d76dc35329a17e14163d76250e4",
+    "membership/cliff.topo_order.toml": "5abbbda7d562bb078fa5f5be1b251601437f5dffe48d465d7a4c0f2cb5080ca3",
+    "membership/cliff.topo_order_commits.toml": "97ecca1fa50e69fde0fd0d8d4efcdbccb36e8c1ca98ac1e5277239de1e244cf5",
+    "membership/head.default.txt": "4290229f78d4befe7a21529d85b802eda36323d0d4e74d0dcac6c33139c0ac16",
+    "membership/head.sort_commits.txt": "744bd74d2514b1bb6e8923c3fbd9b3eba631eb5294e1a033c7c12bc7f6fe863e",
+    "membership/head.topo_order.txt": "4290229f78d4befe7a21529d85b802eda36323d0d4e74d0dcac6c33139c0ac16",
+    "membership/head.topo_order_commits.txt": "4290229f78d4befe7a21529d85b802eda36323d0d4e74d0dcac6c33139c0ac16",
+    "membership/v0.1.0.default.txt": "2460df9d563b5b34549ffbd23bf399b0401dc278ff295ac7f734c58d058b4cd1",
+    "membership/v0.1.0.sort_commits.txt": "a63e58794a034d6c564938d75bf461c062ccae534b4b79c8c5648e77d0c0fc98",
+    "membership/v0.1.0.topo_order.txt": "2460df9d563b5b34549ffbd23bf399b0401dc278ff295ac7f734c58d058b4cd1",
+    "membership/v0.1.0.topo_order_commits.txt": "2460df9d563b5b34549ffbd23bf399b0401dc278ff295ac7f734c58d058b4cd1",
+    "membership/v0.2.0.default.txt": "11dd9443a373d16eb31b815a1d78229299ae54ccf7e88cc18d813b2e613d6614",
+    "membership/v0.2.0.sort_commits.txt": "6a3054feb4c7f5d2db7dae4d239fe85916404e595619daf8cfa8097525d86e0b",
+    "membership/v0.2.0.topo_order.txt": "11dd9443a373d16eb31b815a1d78229299ae54ccf7e88cc18d813b2e613d6614",
+    "membership/v0.2.0.topo_order_commits.txt": "11dd9443a373d16eb31b815a1d78229299ae54ccf7e88cc18d813b2e613d6614",
+    "no-tag.first/cliff.1.txt": "ff4152e8e6d3231a375d16188e409571f484577865959ec6e6e8828e82837884",
+    "no-tag.first/engine.txt": "5ad65e21c3cae686cf31facfb1b00d5c820e939834ee69978919cde00d96531f",
+    "no-tag.first/git.json": "6d89c98ff3b887f7c6098e1c1f8f3b693e4ee36729ec63a3c547faf4aa33e3a5",
+    "no-tag.first/input/changelog-header.md.txt": "dd2613758ffcc6961652ace5e860d1e1b31810b5fe141c6840b2cbe66b06330d",
+    "no-tag.first/input/version.txt": "1d941242636e72192abb37f06009065f8527670349fce88b5d94245e5c1bbd6b",
+    "no-tag.first/legacy.txt": "ffe2813cbe85079e0825412ddb3b38998e69543c7f7ba037e542c976422492e7",
+    "no-tag.latest/cliff.1.txt": "ff4152e8e6d3231a375d16188e409571f484577865959ec6e6e8828e82837884",
+    "no-tag.latest/engine.txt": "5ad65e21c3cae686cf31facfb1b00d5c820e939834ee69978919cde00d96531f",
+    "no-tag.latest/git.json": "6d89c98ff3b887f7c6098e1c1f8f3b693e4ee36729ec63a3c547faf4aa33e3a5",
+    "no-tag.latest/input/CHANGELOG.md.txt": "5ad65e21c3cae686cf31facfb1b00d5c820e939834ee69978919cde00d96531f",
+    "no-tag.latest/input/changelog-header.md.txt": "dd2613758ffcc6961652ace5e860d1e1b31810b5fe141c6840b2cbe66b06330d",
+    "no-tag.latest/input/version.txt": "1d941242636e72192abb37f06009065f8527670349fce88b5d94245e5c1bbd6b",
+    "no-tag.latest/legacy.txt": "d06ad3236acd7a0cccef8d234fd9da51f682f4aefb48beeb77fc751f0971c6cc"
+  }
+}

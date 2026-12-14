@@ -1,0 +1,14 @@
+## [unreleased] -
+
+### 🚀 Features
+
+- Add the parser
+
+### 🐛 Bug Fixes
+
+- *(core)* Handle empty input
+
+### ⚙️ Miscellaneous Tasks
+
+- Start the fixture history
+

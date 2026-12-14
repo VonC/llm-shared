@@ -4,3 +4,5 @@ bin/release_alias.bat text eol=crlf
 bin/gcliff.bat text eol=crlf
 # Evidence bundles keep their exact bytes on every checkout: bundle.json records their SHA-256.
 tools/release_workflow/git_cliff/bundles/** -text
+# Parity recordings keep their exact bytes on every checkout: index.json records their SHA-256.
+tests/unit/tools/release_workflow/test_changelog_parity/recorded/** -text

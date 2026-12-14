@@ -11,6 +11,12 @@ budget policy. Step 2 adds the Windows child layer: `windows_native`
 from their creation) and `windows_guard` (the use guard). The initializer
 stays dependency-free for readiness;
 configuration and schema imports happen only after runtime validation.
+The `changelog` package (v0.14.0 item 4) holds generated and curated
+changelogs; Step 1 of v0.14.0 changelog-management ships its settings. Step 2
+adds `managed_evidence` and `managed_transition`, the shared managed-file
+transition (create, replace, delete, evidence of both prefixes) that the
+version and changelog domains write through; `version_evidence` and
+`version_transition` stay the version layer over it.
 """
 
 

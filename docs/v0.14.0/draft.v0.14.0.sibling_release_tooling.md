@@ -129,6 +129,14 @@ tag spelling; an argument setting a project version never includes `v`.
 About 2,600 lines, most of it Windows batch calling Git Bash tools (`bash`,
 `sed`, `awk`, `perl`, `cygpath`) and `git-cliff`.
 
+The last column names commands of the new engine. A command is the word typed
+right after the engine's launcher to choose its job: `version` prints the
+project version, `changelog` refreshes the changelog. The words after it pick
+a variant, as `set 0.15.0-SNAPSHOT` does for `versions`. The engine runs only
+the commands it ships, so each one becomes usable with the item that delivers
+it, and an alias such as `uc` types the launcher and its command for the
+person.
+
 | Piece | Role today | Proposed fate |
 | --- | --- | --- |
 | `init.bat` | Checks nested submodules, junctions `batcolors` into the parent `tools\`, requires `PRJ_DIR`, `PRJ_DIR_NAME` and `changelog-header.md`, sets `filter.changelog`, defines doskey aliases, exports path variables | Removed; each duty moves, see the next section |
@@ -162,7 +170,7 @@ The aim is that no project needs an `init.bat` at all.
 | `PRJ_DIR` / `PRJ_DIR_NAME` required | The engine receives the project root as an argument from the project `build.bat` (`%~dp0`), and derives the name itself |
 | `changelog-header.md` required | Checked only by the `changelog` command, and only in generated-changelog mode |
 | `filter.changelog` git config | Written in all three repositories' `.git/config`, but no `.gitattributes` maps `CHANGELOG.md` to it: dead today. Dropped, since the heading it was meant to clean no longer carries a hash (see "No hash in the snapshot changelog heading") |
-| Aliases `b`, `brel`, `br`, `crel`, `gv`, `uc`, `uver`, `uverr`, `uvf` | llm-shared `senv.doskey`, pointing at llm-shared launchers |
+| Aliases `b`, `brel`, `br`, `crel`, `gv`, `uc`, `uver`, `uverr`, `uvf` | llm-shared `senv.doskey`, pointing at llm-shared launchers. No alias is named `uv` or `uvr`: `uv` is the Python package manager, and the old `uv`/`uvr` aliases that my-project's pin `5720c4b` still defines were renamed `uver`/`uverr` in `f90bfc6` (user direction, 2026-11-25) |
 | Aliases `a`, `t`, `s`, `i`, `p`, `d`, `r`, `senv`, `lsenv`, `usenv`, `psenv`, `hsenv`, `hlsenv`, `psenve`, `cdp`, `fsenv` | Stay with each project `senv.bat` (workspace-halo already defines its own `i`, `cdp`, `fsenv`) |
 | `VERSION_TXT_FILE`, `POM_FILE`, `PACKAGE_JSON_FILE`, `HEADER_CHANGELOG_FILE`, `DEV_WORKFLOW_DIR`, `PRJ_DIR_unix` | Computed inside the engine from the project root; no environment variable to export |
 | `local_path` / `local_path_msg` | Computed and never read: drop |
@@ -251,7 +259,11 @@ directory changes, separate shells, subprocesses and linked worktrees.
 - Commands: `pre <root> [build args]`, `post <root> <build status>`,
   `version <root>`, `changelog <root> [latest|vX.Y.Z]`, `snapshot <root>`,
   `versions <root> list|set <version>|check`,
-  `fixes <root> init|convert|dry-run`, `recover <root>`.
+  `fixes <root> init|convert|dry-run`, `recover <root>`. Here `<root>` stands
+  for the target project, not a word to type: the standalone launcher takes
+  it as `--project-root <path>` or `--project-root-env <variable>`, as in
+  `release_workflow.bat fixes dry-run --project-root .`, and the alias
+  launcher takes it from the current Git worktree.
 - Every command that can prompt (dirty tree, next snapshot, release title)
   also takes a non-interactive form that fails with a message instead of
   asking, so `/prepare-release` can drive it from its own menus. Propagate the
@@ -783,6 +795,18 @@ pattern = ^APP_SERVICE_VERSION=(.+)$
 form = snapshot
 ```
 
+Two changelog words recur below. A section is the part of a changelog file
+that starts at a level-two `## ...` heading and runs over every line under
+it, up to the next level-two heading; most sections name a release, such as
+`## [v0.14.0] - 2026-11-12 - Groundhog Shares the Stopwatch` with its commit
+list, or workspace-halo's `## 0.0.24` with its bullets. Sections are what
+rendering preserves, archives move and curated validation looks for. Release
+notes are the text a person writes about a release: in generated mode, the
+body of `version.txt` below its first line, which the engine copies into the
+target version's section; in curated mode, the bullets or paragraphs under
+the release's heading. The release notes a released section already holds, with any other
+text an author added there, are its editorial or historical notes.
+
 `generated` means commit-derived changelog text owned by the engine. `curated`
 means author-maintained release notes, such as marketplace-facing bullets.
 Neither mode changes the version-source forms or the consuming build gate.
@@ -813,7 +837,11 @@ of inclusive archive ranges, each stored as
 `docs/CHANGELOG.vA.B.C-vD.E.F.md`. Without ranges, the default remains a single
 root file; setup proposes an initial split based on existing history. The
 example above puts releases `0.1.0` through `0.13.9` in the named archive and
-stable releases from `0.14.0` onward in the root file.
+stable releases from `0.14.0` onward in the root file. An archive is such a
+file: it holds the released sections of one older range, newest first, and
+is declared by one `[changelog-archive:...]` configuration section. It is
+unrelated to archiving the `senv_dev_workflow` repository mentioned above,
+which means making that repository read-only.
 
 Compare version triples numerically, never as strings; do not infer ranges
 from current file sizes or silently choose new boundaries. Each stable release
@@ -824,7 +852,15 @@ become errors if a newly encountered release would have no destination. Snapshot
 sections always stay in root. Add relative links to archives in root and links
 back to root in archives, preserving release titles, dates and section content.
 
-Authors can change the bounds whenever they choose. In generated mode, the next
+Authors can change the bounds whenever they choose. Changing them calls for a
+repartition: the released sections are redistributed among the root and the
+archive files, so that each one sits in the file its new range names.
+Splitting one archive's range in two is the typical case: once
+`[changelog-archive:0.1.0-0.13.9]` becomes `0.1.0-0.9.9` and `0.10.0-0.13.9`,
+every section of `docs/CHANGELOG.v0.1.0-v0.13.9.md` moves, unchanged, into one
+of the two new archives, and the old file goes away. A repartition matters
+because it is the only time released history moves between files. In
+generated mode, the next
 `changelog` run previews the affected files and repartitions complete sections
 according to the new config, preserving released section bodies and historical
 notes. Apply each rule once to content being generated; existing released
@@ -875,6 +911,21 @@ git-cliff preflight before automatic `fixes init`, so a missing tool cannot
 leave a newly created rule file behind. Release preprocessing uses the
 transition reader and never creates that file mid-release.
 
+Each changelog write, like each version write of item 2, is a transition: one
+write of a set of files that either completes or can be put back. Before the
+first write, the tooling copies every original into an evidence directory
+under `.reviews`; it then writes the files in a fixed order, reads them back,
+and only then marks the evidence complete and removes it. A failure before
+that point puts every file back, and a file that cannot be put back is named
+with its copy. Item 2 owns this mechanism as a reusable primitive. A shared
+transition is that one piece of code serving both the version files and the
+changelog files, instead of two copies of the same guarantees that drift
+apart. Shared code does not mean one combined write: each run keeps its own
+evidence directory, named after its domain, and item 5's release undoes both
+domains through the same mechanism. Item 2's transition only replaces files,
+while a changelog set also creates and deletes them, such as a new archive and
+an obsolete one; item 4's design decides how the changelog set uses it.
+
 ### No hash in the snapshot changelog heading
 
 While a version is a snapshot, dev_workflow ends the generated heading with the
@@ -905,6 +956,18 @@ dev_workflow compares that heading without its hash suffix.
 
 ## Changelog fixes without Perl
 
+A fix rule is one find-and-replace correction, a pattern and its
+replacement, that the release tooling applies to the changelog text it
+generates from commits and release notes before writing it. It corrects
+wording that keeps coming back, so nobody edits the generated changelog by
+hand afterward. llm-shared's first rule puts backticks around the worktree
+name `_main`: the `v0.4.0` release notes say `resolves in the _main worktree`,
+and `CHANGELOG.md` shows that line with `_main` in backticks. Three built-in
+rules apply to every generated changelog, and each project adds its own in its
+rules file. A curated changelog, written by hand like workspace-halo's, gets
+no fix rule at all: the tooling generates none of its text, so no rule ever
+rewrites a line of it and its runs read no rules file.
+
 Today `.changelog.fixes` has two forms, both run by Perl:
 
 - the `# PERL_CODE` form, a Perl fragment of `push @patterns, qr/.../;` and
@@ -920,7 +983,14 @@ old release headings filled in, and backticks added around identifiers. Their
 patterns use lookbehinds, `\S`, `[\r\n]`, `\s*?` and non-capturing groups,
 all of which Python's `re` reads the same way. Their replacements are Perl
 double-quoted strings holding `$1` or `\1` and `\n`, which map to a Python
-`re.sub` template (`\1`, `\n`).
+`re.sub` template (`\1`, `\n`). In legacy's runs only `$1` is a group,
+though: dev_workflow applies each rule with `s///gee`, which evaluates the
+replacement as Perl code, and inside a Perl double-quoted string `\1` is the
+octal escape for the control character U+0001. A plain `s/(a)/<\1>/` does read
+`\1` as group 1, with Perl's warning `\1 better written as $1`, which is why
+the two are easily confused. A project rule written with `\1` therefore wrote
+U+0001 where its author expected the captured text, and the converted rule
+writes the captured text instead: a change of output.
 
 So a Python runner can replace Perl completely:
 
@@ -931,12 +1001,10 @@ So a Python runner can replace Perl completely:
 - project rules move to `.changelog-fixes.toml`, a declarative file with one
   pattern and one replacement per rule:
 
-cSpell: disable
-
   ```toml
   [[rule]]
-  pattern = 'sumary'
-  replace = 'summary'
+  pattern = ' _main '
+  replace = ' `_main` '
 
   [[rule]]
   pattern = '\[v4\.1\.0\] -\s*?[\r\n]'
@@ -946,8 +1014,6 @@ cSpell: disable
   pattern = '(?<!`)__init__\.py'
   replace = '`__init__.py`'
   ```
-
-cSpell: enable
 
 - `fixes <root> convert` writes `.changelog-fixes.toml` from an existing
   `.changelog.fixes`, reading only the `push` pairs and the `=>` lines. Any
@@ -964,8 +1030,8 @@ cSpell: enable
 - `brel` never creates the file: a new untracked file would make the tree
   dirty mid-release, outside the release commit. When the TOML is missing,
   `brel` uses the transition reader instead, reading the same subset of
-  `.changelog.fixes` in memory, and notes that the next `/prepare-release`
-  will convert it automatically;
+  `.changelog.fixes` in memory, and prints a notice that the next
+  `/prepare-release` will convert it automatically;
 - once `.changelog-fixes.toml` exists, it is the only rule file read; a
   `.changelog.fixes` still present beside it gets a one-line warning that it is
   ignored and can be deleted;
@@ -1632,7 +1698,7 @@ implementation mechanisms to the child designs.
 | 1 | Feature-request | Establish explicit release project identity | `release-project-root` | completed | `docs/v0.14.0/feature-request.v0.14.0.release-project-root.md` | `docs/v0.14.0/plan.v0.14.0.release-project-root.validation.md` |
 | 2 | Feature-request | Synchronize authoritative project versions | `version-sources` | completed | `docs/v0.14.0/feature-request.v0.14.0.version-sources.md` | `docs/v0.14.0/plan.v0.14.0.version-sources.validation.md` |
 | 3 | Feature-request | Provision pinned git-cliff automatically | `git-cliff-provisioning` | completed | `docs/v0.14.0/feature-request.v0.14.0.git-cliff-provisioning.md` | `docs/v0.14.0/plan.v0.14.0.git-cliff-provisioning.validation.md` |
-| 4 | Feature-request | Manage generated and curated changelogs | `changelog-management` | pending | - | - |
+| 4 | Feature-request | Manage generated and curated changelogs | `changelog-management` | completed | `docs/v0.14.0/feature-request.v0.14.0.changelog-management.md` | `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md` |
 | 5 | Feature-request | Complete the guarded build release lifecycle | `build-release-lifecycle` | pending | - | - |
 | 6 | Feature-request | Set up and upgrade sibling release tooling | `release-tooling-setup` | pending | - | - |
 | 7 | Feature-request | Integrate release preparation with the engine | `prepare-release-integration` | pending | - | - |
@@ -2013,8 +2079,10 @@ implementation mechanisms to the child designs.
     keep its real gate and script-derived root, refresh identity before guards,
     expose shared aliases once and remove duplicate legacy initialization.
   - Convert its two fix rules automatically; add explicit config/pin/archive
-    policy, add `gcliff` to the shared `senv.doskey` and verify that item 3's
-    cache ignore holds; use direct colors/add shcolors on linux branch.
+    policy, add `gcliff` and item 4's `uc` and `uvf` (the lines of
+    `bin/changelog.doskey`, replacing the Perl-backed `uc`) to the shared
+    `senv.doskey` and verify that item 3's cache ignore holds; use direct
+    colors/add shcolors on linux branch.
     Remove dev_workflow/.gitmodules and only the obsolete Git filter after
     callers and parity/recovery checks pass. Every reader in "Snapshot-tag
     readers still to migrate" must be switched or removed first, with the
