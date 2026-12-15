@@ -152,6 +152,21 @@ def test_dispatcher_and_entry_are_small_composable_shell_scripts(tmp_path: Path)
     assert "hook.py" in entry
 
 
+def test_missing_python_warns_and_skips_check(tmp_path: Path) -> None:
+    """Only a missing interpreter skips the check, leaving adapter failures intact."""
+    python = tmp_path / "it's missing" / "python"
+    adapter = tmp_path / "hook.py"
+    entry = _entry(python, adapter)
+
+    guard, command = entry.split("\nfi\n")
+    assert f"python={_shell_quote(python)}" in guard
+    assert 'if [ ! -e "$python" ]; then' in guard
+    assert "WARNING: sensitive commit check skipped" in guard
+    assert "Python not found" in guard
+    assert ">&2\n    exit 0" in guard
+    assert command.strip() == f'exec "$python" {_shell_quote(adapter)} "$@"'
+
+
 def test_write_executable_updates_only_changed_content(tmp_path: Path) -> None:
     """Repeated checks do not rewrite an already-correct hook."""
     path = tmp_path / "hook"

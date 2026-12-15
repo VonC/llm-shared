@@ -105,8 +105,11 @@ hook.
 - **No effective rules**: add at least one shared or local rule.
 - **Rules not ignored**: add an appropriate `a.*` or exact filename rule to
   the project's `.gitignore`.
+- **Warning that llm-shared Python was not found**: the sensitive check was
+  skipped. Initialize the local llm-shared environment and run the installer
+  again. This also updates older hooks that abort when Python is missing.
 - **Exit 2 from the check**: repair the missing rules, Git config, repository,
-  or interpreter path. The hook fails closed.
+  or message input. These failures still block the commit.
 - **Sensitive finding**: edit the staged blob or pending message. Output is
   redacted and identifies only its location.
 

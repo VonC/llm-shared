@@ -102,7 +102,12 @@ def _shell_quote(path: Path) -> str:
 def _entry(python_executable: Path, launcher: Path) -> str:
     return f"""#!/bin/sh
 {ENTRY_MARKER}
-exec {_shell_quote(python_executable)} {_shell_quote(launcher)} "$@"
+python={_shell_quote(python_executable)}
+if [ ! -e "$python" ]; then
+    echo "WARNING: sensitive commit check skipped: llm-shared Python not found. Reinstall the hooks locally." >&2
+    exit 0
+fi
+exec "$python" {_shell_quote(launcher)} "$@"
 """
 
 

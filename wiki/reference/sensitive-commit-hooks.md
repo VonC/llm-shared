@@ -59,7 +59,10 @@ modify the index or message before the final check.
 
 The generated `90-sensitive` entries embed the absolute interpreter used to
 run the installer. Invoke the installer with llm-shared's virtualenv Python so
-the consuming repository needs no Python environment.
+the consuming repository needs no Python environment. If the recorded Python
+path is missing, each affected hook warns on standard error and skips its
+sensitive check. Other hooks still run. The hook never searches `PATH` for
+a substitute. Reinstall the hooks locally after moving or copying a checkout.
 
 ## Idempotency and preservation
 
@@ -123,7 +126,7 @@ Commit blocked; sensitive content was not printed.
 
 | Status | Meaning |
 | --- | --- |
-| `0` | The pending content is clean, or the existing rule files are empty and the hook printed a warning that protection is inactive |
+| `0` | The content is clean, or a warning reports that the recorded Python path is missing or the existing rule files are empty |
 | `1` | Sensitive content was found; commit blocked |
 | `2` | Rules, repository state, Git, or message input could not be checked reliably |
 
