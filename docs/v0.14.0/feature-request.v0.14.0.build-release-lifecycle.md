@@ -31,6 +31,10 @@ their approved designs. This requirement records those outcomes without
 choosing their implementation. The two clarifications of the draft review are
 summarized in the
 [draft review clarifications](#draft-review-clarifications-for-the-build-release-lifecycle).
+The thirteen questions of the specification review, decided by the user on
+2026-12-14 and 2026-12-15, are integrated in the sections below; the
+[requirement clarifications](#requirement-clarifications-for-the-build-release-lifecycle)
+table lists each choice.
 
 ## Current behavior before the build release lifecycle
 
@@ -124,14 +128,21 @@ alias launcher takes it from the current Git worktree. This item adds:
 
 - `pre <root> [build args]` and `post <root> <build status>`, called by the
   consuming `build.bat` around its gate;
-- `snapshot <root>`, the next-snapshot transition;
-- `recover <root>`, the non-interactive recovery path.
+- `snapshot <root>`, the next-snapshot transition, also reached through the
+  `uver` alias and through `build.bat snap` (Q13);
+- `recover <root>`, the non-interactive recovery path;
+- a separate cleanup action for the engine files in the artifact home, never
+  part of a build (Q02); its command name is a design decision.
 
-Every command that can prompt (dirty tree, next snapshot, release title) also
-takes a non-interactive form that fails with a message instead of asking, so
-`/prepare-release` can drive it from its own menus. The non-interactive option
-propagates through dispatch, build, `pre` and `post`; no batch `set /p` or
-toolchain prompt is reintroduced downstream.
+Every command that can prompt (modified tooling confirmation, next snapshot
+level, title and description, cleanup confirmation) also takes a
+non-interactive form that fails with a
+message instead of asking, so `/prepare-release` can drive it from its own
+menus. The non-interactive option propagates through dispatch, build, `pre`
+and `post`; no batch `set /p` or toolchain prompt is reintroduced downstream.
+The cleanup action's non-interactive form deletes only with an explicit
+confirmation option bound to a listing that the caller displayed to the user,
+as item 7's menu does.
 
 `pre` hands variables back to the calling `build.bat`: `project_version`,
 `project_title`, `build_params`, `build_params_echos`, `build_must_fail` and
@@ -142,7 +153,10 @@ The launcher calls it; it is deleted only through the confirmed cleanup of the
 [engine files](#release-engine-files-in-the-artifact-home-and-their-confirmed-cleanup).
 Values and arguments survive spaces, quotes, `%`, `!`, `&` and other batch
 metacharacters without executing notes or titles as commands, and a failure
-produces no partially usable handoff.
+produces no partially usable handoff. For `build.bat snap`, the handoff also
+tells `build.bat` that `pre` ran the snapshot transition. That indication is
+valid for the current invocation only, so a stale one can never let a later
+build skip its gate (Q13).
 
 ## Alias semantics for build, release, snapshot and recovery
 
@@ -150,6 +164,10 @@ produces no partially usable handoff.
   lifecycle, as the inspected legacy aliases already agree.
 - `gv` reads the current version; `uver` selects the separate next-snapshot
   transition.
+- `b snap` (`build.bat snap`) is a third entry to the same snapshot
+  transition, kept for the legacy habit: it runs the transition and ends with
+  its status, without the gate or `post` (Q13). Unlike the legacy
+  `t_build.bat`, it no longer runs an ordinary build afterwards.
 - `uverr` routes release intent through the consuming build gate, rather than
   leaving a release permanently unvalidated.
 - `crel` routes to the ownership-checked recovery of an active unvalidated
@@ -168,7 +186,11 @@ gate. `brel` never triggers the project's application test suite (user rule,
 2026-11-08): those tests pass before release preparation starts. The release
 gate builds the release and re-runs at most the tests that failed last, a set
 expected to hold at most one test, as llm-shared's current dummy and
-last-failed pytest gate does.
+last-failed pytest gate does. That rule is a documented contract of the
+consuming `build.bat` (Q09): the engine does not inspect the gate command or
+its duration. Item 5 verifies the invocation with a representative consuming
+gate in its tests; item 6's setup template and item 8's cutover of
+llm-shared's own build meet the contract.
 
 `%~dp0` identifies the consuming project, which calls its own `senv.bat` before
 `pre`. A consumer defaults to `..\llm-shared`, with a validated `LLM_SHARED_DIR`
@@ -194,6 +216,9 @@ if not defined release_workflow if exist "%LLM_SHARED_DIR%\bin\release_workflow.
 if not defined release_workflow goto :without_tooling
 call "%release_workflow%" pre --project-root "%project_root%" %*
 if errorlevel 1 exit /b
+rem build.bat snap: when pre reports, for this invocation only, that it ran
+rem the snapshot transition, exit /b 0 here; the gate and post never run
+rem (Q13). How pre reports it is a design decision.
 rem ... the project's own build (pytest, npm, mvn); on the rel path, the
 rem project's release build and at most its last failed tests ...
 rem Capture its exit code immediately as build_status.
@@ -202,7 +227,8 @@ exit /b
 
 :without_tooling
 echo WARNING: no ..\llm-shared found: no version or changelog management.
-rem Refuse any release or snapshot request found among all the arguments,
+rem Refuse any release or snapshot request (rel, snap, rel_title) found
+rem among all the arguments,
 rem then run the ordinary build and exit with its own status.
 ```
 
@@ -217,10 +243,16 @@ the fallback, which decision 7 requires.
 - A `pre` failure prevents the gate, and `build.bat` returns `pre`'s status.
   Every gate outcome is passed to `post`, which returns the build's final
   status and `build.bat` returns it unchanged: for an ordinary build, the
-  gate's own status unless `post` itself fails; for a release, the outcome
-  status that Q03 settles. A successful gate followed by a failed
-  postprocessing is still a failed release. The raw gate status stays in the
-  diagnostics, including when recovery also fails.
+  gate's own status unless `post` itself fails; for a release, the normalized
+  status of the [release status and outcome](#release-status-and-outcome)
+  section. A successful gate followed by a failed postprocessing is still a
+  failed release. The raw gate status stays in the diagnostics, including
+  when recovery also fails.
+- A `build.bat snap` request ends right after `pre` with the snapshot
+  transition's own status, skipping the gate and `post` (Q13). A failed or
+  refused snapshot is a `pre` failure; a successful one exits 0. Ordinary and
+  release paths are unchanged, the deliberate gate failure of `prj_error`
+  included.
 - `pre` and `post` exchange a transaction identity through the launcher
   handoff; `post <root> <status>` consumes only that root's active
   transaction, and never infers ownership from a matching version or the
@@ -234,12 +266,39 @@ the fallback, which decision 7 requires.
 | --- | --- | --- |
 | `..\llm-shared` present | Full flow | Full flow |
 | `..\llm-shared` missing and no valid fallback | Builds, with one warning; the version shown is read from the first word of `version.txt` | Stops before any Git change, with a warning naming the missing folder, non-zero exit |
-| `..\llm-shared` present but older than the project expects | Builds | Offers the concrete tooling update, resumes after a successful approved update and recheck, otherwise stops before release mutation |
+| `..\llm-shared` present but older than the project expects | Builds | Stops before release mutation, naming the installed and required versions and the exact update to apply (Q10); offering that update, then resuming after an approved update and recheck, is item 6 behavior |
 | Pinned git-cliff absent from the internal cache | Builds | Generated `br`/`brel` downloads and verifies it automatically before project mutation; curated release builds need none |
 | Internal git-cliff unavailable and download or verification fails | Builds | Generated release fails with the internal path, version and setup or network diagnostic; curated release builds work |
 
 All release entries in this table still require `main` and the readiness
 gates.
+
+### Legacy build arguments once the tooling is present
+
+The legacy `t_build.bat` accepted `rel`, `snap`, `rel_title "..."` and
+`prj_error`. With the tooling present, `pre` gives each one a defined meaning
+or a refusal that names its replacement (Q13):
+
+- `rel` runs the release lifecycle.
+- `snap` runs the snapshot transition, as `snapshot` and `uver` do, and ends
+  the build with its status without the gate or `post`. It takes the same
+  level choice: prompted in a console, required in the non-interactive form,
+  its spelling left to the design. The Q04, Q08 and Q12 rules apply to it.
+- `snap` together with `rel`, `prj_error` or the project's own build
+  arguments is refused as contradictory before any mutation, since no build
+  would run.
+- `rel_title` is refused, naming `version.txt` as the only source of the
+  release title, which `PRJ_REL_TITLE` then carries.
+- `prj_error` stays a deliberate gate failure (`build_must_fail`), useful to
+  rehearse the recovery of a red release.
+
+The missing-tooling branch detects release and snapshot intent (`rel`, `snap`,
+`rel_title`) anywhere among the arguments and refuses it. The variant where
+`snap` runs the snapshot and then an ordinary build, as the legacy
+`t_build.bat` does, is not kept: one exit status would carry two meanings.
+Item 6 installs this branch in consumers' `build.bat`, and item 8 rehearses the
+intentional difference from the legacy behavior; item 7 reads release outcomes
+only.
 
 ## Release transaction from preflight to validation
 
@@ -266,10 +325,15 @@ processing is a local transaction; it never pushes commits or tags.
    apart from configured non-release artifacts. `.exempt-files` stays an
    explicit policy, with no blanket exemption for edited release inputs. Dirty
    managed release files, or pre-existing staged changes to them, fail before
-   mutation: prepare and commit them first. An explicit dirty-policy opt-in may
-   allow unrelated user changes, staged ones included, only when they can be
-   preserved. Non-interactive mode never prompts for or silently enables this
-   opt-in. Capture the exact original branch and HEAD, the managed-file bytes
+   mutation: prepare and commit them first. One explicit unrelated-dirty
+   option, the same in the interactive and non-interactive forms, may allow
+   unrelated user changes, staged ones included, only when they can be
+   preserved (Q06). Without it, the release refuses before mutation, listing
+   the unrelated changes and naming the option; no prompt asks for it and
+   nothing enables it silently. The option never covers managed release
+   files, keeps each unrelated path's index entry and worktree file in their
+   own states, and never waives the tooling checks (Q05) or the main-only
+   rule. Capture the exact original branch and HEAD, the managed-file bytes
    and existence, the relevant index state and the tag absence in a durable
    transaction record before the first write. Unrelated changes are never
    staged into a release or discarded.
@@ -288,9 +352,19 @@ processing is a local transaction; it never pushes commits or tags.
    at most the tests that failed last (normally none or one), since the suite
    passed before release preparation (user rule, 2026-11-08).
 5. **Finalize success.** Only `post` for this transaction, with a zero gate
-   result, may append a standalone `[valid]` line to its annotated tag. Confirm
-   that HEAD, the managed files and the tag still identify the prepared
-   release; unexpected gate edits to release files prevent validation. Keep
+   result, may append a standalone `[valid]` line to its annotated tag.
+   Validation requires that the release identity still holds (Q11): the
+   original branch with HEAD on the release commit, the exact tag object, the
+   managed bytes and their index entries, and the executing tooling identity.
+   Any difference there prevents validation, including a switch to another
+   branch at the same commit, a staged-only edit of a managed file, or an
+   engine edit during llm-shared's own release beyond the owned transition of
+   decision 32. Other tracked differences since the gate's entry, new edits to
+   an already dirty path included, are reported as a warning and preserved;
+   unrelated changes kept under the Q06 option are not attributed to the gate;
+   other untracked files are ignored, while untracked executable inputs of the
+   tooling still count under the tooling identity (Q05). A refused validation
+   after a green gate is a failed finalization, handled as step 7 says. Keep
    the target commit and the original annotation content. Finish the
    transaction only once validation is durable; a repeated `post` is
    idempotent. Updating this transaction's exact unvalidated annotation to add
@@ -299,15 +373,17 @@ processing is a local transaction; it never pushes commits or tags.
    completed owned finalization is an idempotent success, not another
    replacement.
 6. **Recover failure.** For a version write, changelog write, commit, tag or
-   gate failure, restore the transaction-owned files (every applicable lock
-   entry included) and index entries to their captured baseline. Remove a tag
+   gate failure, restore at once, interactive or not and without a prompt
+   (Q01), the transaction-owned files (every applicable lock entry included)
+   and index entries to their captured baseline. Remove a tag
    only when this transaction created it and its exact object still matches
    the recorded unvalidated tag. Return the branch to the captured HEAD only
    when it still points to this transaction's release commit. The prepare
    commit remains, so the restored `version.txt` is its original snapshot with
    the exact original title and notes. Preserve unrelated staged, unstaged,
    untracked and ignored user files, earlier commits and every previously
-   valid release. No unconditional reset, clean or stash pop.
+   valid release. No unconditional reset, clean or stash pop. The evidence
+   files stay in the artifact home until the user's confirmed cleanup.
 7. **Handle interruption or conflict.** Keep the transaction record when
    `post` is skipped or recovery or finalization fails. `recover <root>`
    performs the same ownership checks without prompting. If a user, a
@@ -322,7 +398,10 @@ processing is a local transaction; it never pushes commits or tags.
    When the tag is missing or replaced, or the run stopped after the owned
    valid tag was written but before the completion record, the proof is
    incomplete or conflicting: report the release as unresolved, keep the
-   evidence and never roll back a valid tag.
+   evidence and never roll back a valid tag. Each of these unfinished releases
+   stays pending, as
+   [builds and snapshots while a release is pending](#builds-and-snapshots-while-a-release-is-pending)
+   describes.
 
 ### Durable gate result of a release transaction
 
@@ -349,6 +428,54 @@ afterwards:
 - A run that stops without reporting an outcome proves nothing: a caller such
   as item 7 infers neither success nor an unvalidated tag from it.
 
+### Release status and outcome
+
+A release build reports a normalized status, independent of the raw gate
+status, and a machine-readable outcome that item 7 reads to know which
+follow-up is needed, without parsing messages (Q03). The raw gate status stays
+in the diagnostics, and ordinary builds keep the gate's own status. Status 3
+is reserved for an incomplete restoration and 2 for invalid input, reusing the
+public statuses 0 to 3 the engine already ships. With the immediate
+restoration of step 6 (Q01), no failed release is held for later.
+
+| Release outcome | State afterwards | Status | Outcome |
+| --- | --- | --- | --- |
+| `pre` fails before its first write | Unchanged | 1, or 2 for invalid input | not started |
+| `pre` fails after a write, restoration complete | Baseline | 1 | restored |
+| Red gate, restoration complete | Baseline | 1 | restored |
+| `pre` or gate failure, restoration incomplete | Partly restored, evidence kept | 3 | incomplete |
+| Green gate, finalization failed or validation refused, exact owned unvalidated tag remains | Release commit and unvalidated tag kept | 1 | unvalidated |
+| Green gate, proof incomplete or conflicting (tag missing or replaced, or a stop after the owned valid tag was written but before the completion record) | Evidence kept, no tag rolled back | 1 | unresolved |
+| Green gate, finalization complete, or an idempotent finish of the exact owned valid result with recorded green proof | Valid tag | 0 | validated |
+
+A run that stops without reporting an outcome has none: item 7 infers neither
+success nor an unvalidated tag from silence. For example, a green gate
+followed by a staged-only change to a managed file, with the owned tag
+unchanged, refuses `[valid]` (Q11) and reports status 1, `unvalidated`; the
+same gate followed by a replaced tag reports status 1, `unresolved`. Both keep
+the conflicting state and the evidence, and give the applicable retry or
+manual recovery instructions of step 7.
+
+### Builds and snapshots while a release is pending
+
+A release stays pending while it needs finalization, recovery or conflict
+resolution: after an interruption or a skipped `post`, after an incomplete
+restoration, and after a reported finalization failure that follows a green
+gate, such as the `unvalidated` and `unresolved` examples above (Q04, with the
+reconciliation the user confirmed after review round 4). Until it is
+resolved:
+
+- an ordinary build runs on the current files with one warning naming the
+  pending release and the command that finishes it; its handoff and its
+  `post` never consume, validate or recover that release, even with inherited
+  variables;
+- a further release and every snapshot entry (`snapshot`, `uver` and
+  `build.bat snap`) are refused before any mutation;
+- the confirmed cleanup never lists its record or evidence.
+
+A completed transaction whose files are kept only for the confirmed cleanup
+blocks nothing.
+
 ### Serialization of release mutations across worktrees
 
 Release mutations are serialized within a worktree, and races for shared tag
@@ -367,9 +494,30 @@ locks.
   patch, minor or major, or an explicit higher `X.Y.Z-SNAPSHOT`. It raises
   every source to that snapshot in its own form, in the same commit as
   `version.txt`, keeps the title and notes unless they are explicitly
-  replaced, and does not alter the valid tag.
-- Both the direct `snapshot` command and `uver` take explicit non-interactive
-  choices; an omitted required choice fails without mutation.
+  replaced, and does not alter the valid tag. Its commit subject is
+  `chore(release): prepare for new 'X.Y.Z-SNAPSHOT'`, the short form matching
+  the release subject (Q07).
+- It starts from two states only (Q08). From a release-form `X.Y.Z`, a
+  matching eligible tag (`vX.Y.Z` or `X.Y.Z`, valid or historical) must be
+  reachable from the current branch; a missing, unvalidated or ambiguous tag
+  refuses the transition. From an existing `X.Y.Z-SNAPSHOT`, it raises that
+  snapshot to a higher one, which needs no such tag. The target must be higher
+  than the current version and than every eligible stable release reachable
+  from HEAD, on `main` or not, and is refused when its `X.Y.Z` is already
+  reserved by a tag of either stable spelling. Every start is refused while a
+  release is pending (Q04).
+- Dirty managed paths (`version.txt`, the version sources and their lock
+  entries) refuse the transition before mutation (Q12). Unrelated staged and
+  unstaged work needs no option, since no tag is created: it stays as it was
+  and outside the snapshot commit, and the Q06 option stays release-only. If a
+  write or the commit fails, the owned source, lock and index changes are
+  restored to their baseline; an incomplete restoration keeps the evidence
+  and is reported with status 3. An interruption or a conflict keeps the
+  evidence and names the recovery path, as for a release.
+- The `snapshot` command, the `uver` alias and `build.bat snap` run the same
+  transition with the same rules (Q13). Each takes the same level choice:
+  prompted in a console; in the non-interactive form, an omitted required
+  choice fails without mutation.
 - Ordinary builds never bump a version.
 - Read, snapshot, release and recovery all use the same version-source and
   project-root contracts. For a release, `pre` changes the anchor to `X.Y.Z`
@@ -417,8 +565,18 @@ Release tooling: llm-shared v0.13.0-4-gabc1234
   Unlike a release-range query, it is a diagnostic string, not a parsed commit
   count or stable-release selector. The exact tooling commit is also kept in
   the transaction evidence.
-- The executing tooling stays unchanged for the run; a change during the gate
-  prevents validation.
+- A consumer release from a modified tooling checkout is refused by default
+  (Q05). A modified checkout means any tracked or staged difference from its
+  commit, or any untracked file among the tooling's executable inputs, which
+  `--dirty` misses. Tracked or staged modifications are accepted only with an
+  explicit opt-in (an interactive confirmation, or an explicit option in the
+  non-interactive form); the trailer then shows the `-dirty` value and the
+  release report says so. Untracked executable inputs are refused even with
+  the opt-in, since the trailer cannot represent them. llm-shared's own
+  release follows decision 32 instead, and its preflight already requires a
+  clean tree.
+- The opt-in covers the state at the start only: the executing tooling stays
+  unchanged for the run, and any change during it prevents validation.
 - For llm-shared's own release, the captured preparation commit is
   distinguished from the transaction-owned release commit. That expected HEAD
   transition and its enumerated release-file changes are allowed; the engine
@@ -519,17 +677,31 @@ most of the legacy scratch steps in memory; the files that remain (the tag
 message, the `pre` handoff, the transaction record and its evidence copies) go
 to the project artifact home, following `rules/artifact_files.md`.
 
-Nothing is deleted without the user's explicit go-ahead:
+Nothing is deleted without the user's explicit go-ahead, and a consent always
+covers exactly the files shown to the user (Q02):
 
-- At the end of a successful release, the engine lists the files it left in
-  the artifact home (the `pre` handoff, the tag message, the transaction record
-  and its evidence copies) with their total size, and deletes exactly those
-  only after the user confirms; declining keeps them.
-- A non-interactive run deletes none of them: it lists them for a later
-  confirmed cleanup.
-- A failed or interrupted release keeps its record and evidence for `post` or
-  `recover`, and removing them after a completed recovery needs the same
-  go-ahead.
+- At the end of a successful interactive release, the engine lists the files
+  it left in the artifact home (the `pre` handoff, the tag message, the
+  transaction record and its evidence copies) with their total size, and
+  deletes exactly those only after the user confirms; declining keeps them.
+- A non-interactive release deletes none of them: it lists every file it
+  left, by path, with their total size.
+- An ordinary build never asks: it prints one line counting the engine files
+  waiting for cleanup.
+- A separate cleanup action, never part of a build, lists the files of
+  finished transactions and ordinary builds with their total size and deletes
+  exactly the displayed files on confirmation. A file changed or newly arrived
+  since the listing is skipped, and the record and evidence of a pending
+  release are never listed. A caller that showed that listing to the user and
+  obtained the go-ahead itself, as item 7's menu does, can pass an explicit
+  confirmation option bound to that listing.
+- The counting line and the listing of a non-interactive release are a
+  diagnostic inventory, not a cleanup offer: consent is asked only by an
+  interactive release or the separate cleanup action.
+- A failed release restores the owned state at once (Q01) and keeps its
+  record and evidence; an interrupted or otherwise unfinished release keeps
+  them for `post` or `recover`. Removing them once the release is resolved
+  needs the same go-ahead.
 - The rule covers every file the engine leaves, the `pre` handoff of an
   ordinary build included.
 - The engine never deletes the effort's `a.<slug>.step<x>.tmp.*` and
@@ -647,48 +819,63 @@ The user's review of the focused draft, on 2026-12-14, settled two points:
 
 ## Gap to close in the implementation for the build release lifecycle
 
-1. Add the `pre`, `post`, `snapshot` and `recover` commands to the engine, each
-   with a non-interactive form that fails instead of prompting, and propagate
-   that choice through dispatch, the build, `pre` and `post`.
+1. Add the `pre`, `post`, `snapshot` and `recover` commands and the separate
+   cleanup action to the engine, each with a non-interactive form that fails
+   instead of prompting, and propagate that choice through dispatch, the
+   build, `pre` and `post`.
 2. Write the escaped, transaction-specific `pre` handoff batch file in the
    project artifact home, safe against batch metacharacters and never partially
-   usable, carrying the build variables and the transaction identity.
+   usable, carrying the build variables, the transaction identity and, for
+   `build.bat snap`, the snapshot indication valid for that invocation only.
 3. Define and document the consuming `build.bat` contract: root from `%~dp0`,
    one project `senv.bat` call, sibling discovery with the validated fallback,
-   the missing-tooling branch over all arguments, every gate status passed to
-   `post` and the original failure kept in diagnostics.
+   the missing-tooling branch over all arguments, the `build.bat snap` return
+   after `pre` that skips the gate and `post`, the legacy argument rules,
+   every gate status passed to `post`, the original failure kept in
+   diagnostics, and the last-failed gate rule verified on a representative
+   consuming gate.
 4. Implement the main-only preflight: branch, merge or rebase state, competing
    transactions, `version.txt` token, title and notes, sources, fix rules,
    changelog inputs, both tag spellings, version order above every eligible
    reachable stable release, git-cliff provisioning in generated mode, curated
-   validation, writable paths and the dirty policy with `.exempt-files` and
-   the explicit preservable opt-in.
+   validation, writable paths, the dirty policy with `.exempt-files` and the
+   single explicit unrelated-dirty option, the modified-tooling policy with
+   its opt-in for tracked or staged edits, and the stop that names the exact
+   tooling update when the checkout is older than the project expects.
 5. Record the durable transaction baseline, then prepare the release: version
    token and sources, release changelog or curated check, the narrowly scoped
    `chore(release): set new 'vX.Y.Z'` commit and the unvalidated annotated
    `vX.Y.Z` tag with the reused title, notes, date and `Release tooling:`
    trailer, created with Git's `--cleanup=verbatim`.
 6. Finalize only this transaction's successful gate by appending `[valid]` to
-   its exact unvalidated annotation after the identity checks, the self-release
-   exception included, idempotently.
-7. Recover only transaction-owned state after any failure point, keep the
-   record on interruption or conflict, provide `recover <root>` with the same
-   ownership checks, and report incomplete recovery truthfully.
+   its exact unvalidated annotation after the release identity checks (branch,
+   HEAD, tag object, managed bytes and index entries, executing tooling), the
+   self-release exception included, idempotently, with a warning for any other
+   tracked change the gate made.
+7. Recover only transaction-owned state at once after any failure point, keep
+   the record on interruption or conflict, provide `recover <root>` with the
+   same ownership checks, and report incomplete recovery truthfully.
 8. Serialize same-root and shared-tag mutations across linked worktrees while
    independent projects release concurrently, with no consumer state in the
    tooling checkout.
 9. Implement the read-only current-version read and the separate next-snapshot
-   transition with explicit non-interactive choices.
+   transition, reached through `snapshot`, `uver` and `build.bat snap`, with
+   explicit non-interactive choices, its two starting states, the short commit
+   subject, the dirty-path refusal and the restoration of owned changes on
+   failure.
 10. Classify stable tags, snapshot markers, historical releases and new
     unvalidated releases persistently, count commits through the shared
     selector and test every switched reader on the snapshot histories.
-11. Route the `b`, `br`, `brel`, `gv`, `uver`, `uverr` and `crel` alias
-    semantics through the shared alias launcher, outside a Git worktree
+11. Route the `b`, `b snap`, `br`, `brel`, `gv`, `uver`, `uverr` and `crel`
+    alias semantics through the shared alias launcher, outside a Git worktree
     failing.
 12. List the engine's own leftover files with their total size and delete
-    exactly those only after the user's confirmation; a non-interactive run
-    and a failed release delete none of them, and effort files, journals and
-    handoffs are never touched.
+    exactly those only after the user's confirmation, at the end of an
+    interactive release or through the separate cleanup action, whose
+    confirmation option is bound to the displayed listing; print the counting
+    line on ordinary builds; a non-interactive run and a failed release delete
+    none of them, the evidence of a pending release is never listed, and
+    effort files, journals and handoffs are never touched.
 13. Fix the legacy defects instead of porting them, and never call a project
     or global `senv.bat` from the engine.
 14. Record the first owned gate result durably before finalization or any
@@ -696,6 +883,11 @@ The user's review of the focused draft, on 2026-12-14, settled two points:
     recorded green result of the exact owned transaction.
 15. Refuse, before any write, release notes whose verbatim content would make
     the prepared annotation read as anything but unvalidated.
+16. Report the normalized release status and the machine-readable outcome of
+    every release, keeping the raw gate status in the diagnostics.
+17. Keep every unfinished release pending: warn on ordinary builds, refuse
+    further releases and every snapshot entry, and keep its evidence out of
+    the cleanup listing.
 
 ## Acceptance criteria for the build release lifecycle
 
@@ -706,8 +898,13 @@ The user's review of the focused draft, on 2026-12-14, settled two points:
   releases require a later, separate policy. Preserve the existing
   no-stable-release behavior. Provision generated-mode git-cliff before
   project writes; other branches reject release mutation. Dirty managed files
-  fail; an unrelated dirty opt-in preserves the user's worktree and index
-  state.
+  fail. Without the single explicit unrelated-dirty option, unrelated changes
+  refuse the release with their listing and the option's name; with it, the
+  user's worktree and index states are preserved separately, in both modes.
+  A modified tooling checkout is refused unless opted in for tracked or staged
+  edits, which records `-dirty`; untracked executable tooling inputs are
+  always refused. A tooling checkout older than the project expects stops
+  before mutation, naming the exact update.
 - Synchronize the release forms and locks, and render or validate the
   complete changelog set before a narrowly scoped release commit and an
   annotated `vX.Y.Z`. Reuse the title, notes and date; record the executing
@@ -715,7 +912,8 @@ The user's review of the focused draft, on 2026-12-14, settled two points:
   release tags.
 - `brel` never triggers the application test suite; the gate builds the
   release and re-runs at most the last failed tests, normally none or one
-  (user rule, 2026-11-08).
+  (user rule, 2026-11-08). The rule is verified as a documented `build.bat`
+  contract on a representative consuming gate.
 - A `pre` failure skips the gate; every gate outcome reaches `post` with the
   root and transaction identity. Only a successful owned gate adds `[valid]`;
   check the source and tooling identity with the documented self-release
@@ -723,7 +921,12 @@ The user's review of the focused draft, on 2026-12-14, settled two points:
   stays unchanged. A failed `post` fails the release even after a green gate;
   never push. Replace only this transaction's exact unvalidated annotation
   during finalization; preserve the target and existing content, and never
-  overwrite a conflicting or valid tag.
+  overwrite a conflicting or valid tag. Validation is refused after a branch
+  switch at the same commit, a staged-only managed edit, a changed tag object
+  or a tooling change during the run; another tracked change by the gate is
+  reported as a warning and preserved, an unrelated change kept under the
+  dirty option is not attributed to the gate, and an untracked build output
+  is ignored.
 - Exercise failures before and between writes, rendering, commit, tag
   creation, gate and finalization. Restore only the owned baseline state,
   preserving user edits and index, merge and prepare commits and valid
@@ -741,14 +944,43 @@ The user's review of the focused draft, on 2026-12-14, settled two points:
   scratch state local to the project.
 - Keep `br` equivalent to `brel`. Ordinary builds do not bump; the next
   snapshot is a separate higher-version commit with consistent forms and
-  unchanged tags. Preserve the notes unless replaced; explicit automation
-  choices never prompt.
+  unchanged tags, under the subject
+  `chore(release): prepare for new 'X.Y.Z-SNAPSHOT'`. Preserve the notes
+  unless replaced; explicit automation choices never prompt.
+- Start a snapshot from a release form with a matching eligible reachable tag
+  or from a lower snapshot; refuse a missing, unvalidated or ambiguous tag, a
+  target that is not higher than every eligible reachable release, and a
+  target reserved by either stable spelling. Refuse dirty managed paths
+  before mutation; keep unrelated staged and unstaged work out of the commit
+  without an option; restore owned changes when a write or the commit fails,
+  reporting an incomplete restoration with status 3; keep the evidence after
+  an interruption or a conflict. `snapshot`, `uver` and `build.bat snap`
+  behave the same.
+- `build.bat snap` ends after `pre` with the snapshot's status and runs
+  neither the gate nor `post`; a stale snapshot indication never lets a later
+  build skip its gate. `snap` with `rel`, `prj_error` or build arguments and
+  any `rel_title` are refused before mutation; `prj_error` still fails the
+  gate deliberately; without tooling, `rel`, `snap` and `rel_title` are
+  detected anywhere among the arguments and refused.
+- Report every release outcome with its normalized status and
+  machine-readable outcome (not started, restored, incomplete, unvalidated,
+  unresolved, validated), the raw gate status in the diagnostics. Exercise
+  two normal returns of `post` after a green gate: an unchanged owned tag
+  with a managed index mismatch (status 1, `unvalidated`) and a replaced tag
+  (status 1, `unresolved`).
+- While a release is pending, including after both of those returns, an
+  ordinary build warns and leaves it untouched, a further release and every
+  snapshot entry are refused, and the cleanup never lists its evidence; a
+  completed transaction kept only for cleanup blocks nothing.
 - Delete no engine file without the user's explicit go-ahead: after a
   successful release, list the engine's leftover files with their total size
   and delete exactly those on confirmation only; a non-interactive run lists
   them and deletes nothing; a failed or interrupted release keeps its record
-  and evidence for `post` or `recover`. Never delete the effort's temporary
-  files, step journals or handoffs.
+  and evidence for `post` or `recover`. An ordinary build prints the counting
+  line and never asks. The separate cleanup action deletes exactly the
+  displayed files, skips a file changed or added since the listing, and
+  accepts a caller's confirmation only for a listing that caller displayed.
+  Never delete the effort's temporary files, step journals or handoffs.
 - Missing tooling permits an ordinary build with one warning and a read-only
   version display, and blocks every requested release or snapshot transition
   before any Git change.
@@ -805,889 +1037,28 @@ The user's review of the focused draft, on 2026-12-14, settled two points:
   `version.txt` this item reads, and Step 4, which keeps the confirmed cleanup
   of the effort's temporary files.
 
-## Open questions for the v0.14.0 build-release-lifecycle feature request
+## Requirement clarifications for the build release lifecycle
 
-### Q01: Whether recovery after a failed release runs by itself or waits for a go-ahead
+The user decided Q01 to Q10 on 2026-12-14 and Q11 to Q13 on 2026-12-15, after
+explanations that followed the round 3 convergence. Review round 4 checked
+those decisions and found one gap in the Q04 record, which the user resolved
+with a reconciliation; round 5 checked it and converged. Twelve choices are
+the recommended option; Q13 is Option A amended to keep `b snap`. The question
+blocks, with their full options, arguments and dated decision records, are
+kept in the commit `docs(feature): record pre-consolidation questions`.
 
-Question description: step 6 of the release transaction restores the
-transaction-owned state after a version write, changelog write, commit, tag or
-gate failure: it removes the unvalidated tag this transaction created and
-returns the branch to the captured HEAD. The legacy `:post-processing` did
-that by itself (`reset @~1`, then `tag -d`). The draft review of 2026-12-14
-added that nothing the engine leaves in the artifact home is deleted without
-the user's explicit go-ahead, and the user scoped that rule to those files for
-this item: it does not settle whether the Git rollback waits for a go-ahead
-too. Two failure kinds differ: a `pre` failure happens before the gate and
-before any tag is validated, while a red gate follows a complete release
-commit and tag. The question is whether either rollback runs at once, asks
-first, or keeps the transaction for an explicit `recover` (or `crel`), and how
-an explicit recovery runs when nobody can answer a prompt.
-
-#### BBQ for Q01
-
-A print shop sets up a plate and runs a proof sheet. When the proof is bad,
-someone must take the plate off the press and file the sheet away. The shop
-can do it the moment the proof fails, ask the customer standing at the
-counter, or leave the plate on the press with a note until the customer comes
-back. A plate that breaks while being mounted is a different case from a bad
-proof. In this picture: the plate is the release commit, the proof sheet is
-the unvalidated `vX.Y.Z` tag, the bad proof is a red gate, the plate breaking
-while being mounted is a `pre` failure, taking the plate off is the recovery of
-step 6, the customer at the counter is an interactive `post`, and the note left
-on the press is the kept transaction record that `recover` reads later.
-
-#### Options for Q01
-
-- Option A (the inherited umbrella step 6): every failure, a `pre` failure
-  after its first write or a red gate, restores the owned state at once,
-  interactive or not. The evidence files stay in the artifact home for the
-  confirmed cleanup of Q02, and conflicting state is preserved and reported
-  as step 7 describes.
-  - pro: the baseline comes back at once, the version is not left reserved by
-    an unvalidated tag, and the next release is not blocked.
-  - pro: ownership checks limit the rollback to what this transaction
-    created, and the user's go-ahead rule still covers every file left.
-  - con: a tag removal and a branch move happen without a prompt.
-- Option B (departs from step 6 for a red gate): a `pre` failure restores at
-  once, as in A. After a red gate, an interactive `post` lists exactly what
-  recovery would restore and remove, and acts only on the user's
-  confirmation; declining, or a non-interactive run, keeps the transaction.
-  `recover` then performs it after an interactive confirmation, or without
-  prompting when a caller that asked the user itself, such as item 7's menu,
-  passes an explicit confirmation option.
-  - pro: the user can inspect a failed release before it disappears.
-  - con: the kept unvalidated tag reserves the version (decision 33), and the
-    pending transaction blocks the next release until the recovery runs.
-- Option C (departs from step 6 for every failure): `post` and `pre` never
-  recover; every failure keeps the transaction, and only `recover` or `crel`
-  restores it, with the same confirmation paths as in B.
-  - pro: one recovery path for every failure.
-  - con: a `pre` failure leaves partial release writes on `main`, and an
-    interactive user who is present must run a second command.
-
-#### Recommended option for Q01 (with arguments for this choice)
-
-Option A (revised after the round 1 review; the first proposal was B): the
-user's 2026-12-14 rule names the files left in the artifact home and was
-scoped to them, while the Git rollback is umbrella step 6's inherited rule.
-Option A keeps that rule, leaves no version reserved by a failed release when
-the restoration succeeds, preserves conflicting state otherwise, and still
-keeps every evidence file until the user confirms its cleanup.
-Option B remains a valid policy change if the user wants red releases kept
-for inspection; it then needs the explicit confirmation path it describes.
-
-#### Answer to Q01: option A (with reason why it must be accepted as the answer)
-
-Option A: it applies the inherited, ownership-checked rollback of step 6,
-keeps every evidence file under the user's go-ahead rule, and, when the
-restoration succeeds, leaves no unvalidated tag reserving a version or
-blocking the next release.
-
-User decision: confirmed: Option A, every failure restores the owned state at
-once, as recommended. Recorded on 2026-12-14 during the explanation of the
-undecided questions after the round 3 convergence: the user kept umbrella step
-6's inherited rollback; the evidence files left in the artifact home still
-wait for the user's confirmed cleanup.
-
-### Q02: When the confirmed cleanup of engine files is offered outside an interactive release
-
-Question description: the requirement lists the engine's leftover files and
-asks for confirmation at the end of a successful interactive release, keeps
-them after a failure or a non-interactive run, and extends the rule to the
-`pre` handoff of an ordinary build. It does not say when those other files are
-offered for cleanup. An ordinary `b` writes a handoff on every run, so they
-accumulate; a non-interactive release, as item 7 runs it, "lists them for a
-later confirmed cleanup" that nothing yet provides; and a finished recovery
-needs "the same go-ahead" without naming where it is asked. Whatever the
-option, the consent must cover exactly the files shown to the user.
-
-#### BBQ for Q02
-
-Every visitor to a workshop gets a paper pass at the door, and the rule says
-no pass is thrown away without the owner's say-so. The owner is asked at the
-end of a big job, but not after each short visit, and not when a robot did the
-job overnight. The passes pile up in the tray unless someone decides when the
-owner is asked about them, and the owner's yes must cover only the passes they
-were shown. In this picture: the passes are the engine's files in the artifact
-home, a short visit is an ordinary build and its handoff, the big job is an
-interactive successful release, the robot is a non-interactive run, the tray
-is `.reviews`, and the passes shown are the displayed listing.
-
-#### Options for Q02
-
-- Option A: ask at the end of every run that leaves engine files, ordinary
-  builds included; non-interactive runs keep them and list them.
-  - pro: no file waits long, and the rule is applied the same way everywhere.
-  - con: a prompt after every ordinary build.
-- Option B: an ordinary build never asks and prints one line counting the
-  engine files waiting for cleanup. A non-interactive release lists every file
-  it left, by path, with their total size, and deletes nothing. An interactive
-  successful release lists its files and asks. A separate, explicit cleanup
-  action, not part of any build, lists the files of finished transactions and
-  ordinary builds with their total size and deletes exactly the displayed
-  files on confirmation: a file changed or newly arrived since the listing is
-  skipped, and the evidence of an active or unresolved transaction is never
-  listed. A caller that showed that listing to the user and obtained the
-  go-ahead itself (item 7) can pass an explicit confirmation option bound to
-  that listing. The counting line and the listing of a non-interactive
-  release are a diagnostic inventory of the retained files, not a cleanup
-  offer: consent is asked only by an interactive release or the separate
-  action.
-  - pro: ordinary builds stay quiet, yet the user always knows files wait.
-  - pro: item 7's non-interactive release gets a defined, confirmed cleanup,
-    and no consent ever covers a file the user did not see.
-  - con: adds one more user-facing action to document and test.
-- Option C: an ordinary build leaves no engine file behind: its handoff is
-  never kept in the artifact home once the build has read it, and only
-  release transactions leave files for the confirmed cleanup.
-  - pro: nothing accumulates from everyday builds.
-  - con: carves an exception out of the user's "nothing deleted without a
-    go-ahead" rule, against its confirmed scope.
-
-#### Recommended option for Q02 (with arguments for this choice)
-
-Option B: it applies the go-ahead rule to every file without a prompt after
-each build, gives the non-interactive release the listing and the "later
-confirmed cleanup" the requirement promises, binds every consent to the files
-displayed, and keeps unresolved evidence out of reach. Option A is faithful
-but noisy; Option C reintroduces a deletion the user did not approve.
-
-#### Answer to Q02: option B (with reason why it must be accepted as the answer)
-
-Option B: it turns the requirement's "later confirmed cleanup" into a named
-action with one listing rule, keeps ordinary builds quiet, and lets item 7 pass
-a go-ahead only for a listing it displayed, so no file is ever deleted without
-one.
-
-User decision: confirmed: Option B, a counting line on every build and a
-separate cleanup action, as recommended. Recorded on 2026-12-14 during the
-explanation of the undecided questions after the round 3 convergence: an
-interactive release, the separate cleanup action or item 7's menu deletes
-exactly the files shown, skipping any file changed or added since the listing,
-and the evidence of a pending transaction is never offered.
-
-### Q03: Which exit status and outcome a release build reports
-
-Question description: the requirement now says that `pre`'s status ends the
-build when `pre` fails, and that `post` returns the build's final status,
-which `build.bat` returns unchanged: for an ordinary build, the gate's own
-status. For a release, a successful gate followed by a failed postprocessing
-is still a failed release, and item 2's public status 3 means an incomplete
-restoration. The requirement does not fix the final status of each release
-outcome. Passing the raw gate status through confuses outcomes: a gate that
-itself returns 3 after a complete recovery would look like an incomplete
-restoration, and a restored red release would look like a held one (Q01 B or
-C). The outcomes to distinguish, with the values option B proposes (a
-confirmed rollback under Q01 B ends in the same restored or incomplete
-outcomes as under A):
-
-| Release outcome | State afterwards | Status (option B) | Outcome (option B) |
+| Question | Decision and reason | Integrated in | Rejected alternatives |
 | --- | --- | --- | --- |
-| `pre` fails before its first write | Unchanged | 1, or 2 for invalid input | not started |
-| `pre` fails after a write, restoration complete | Baseline | 1 | restored |
-| `pre` fails after a write, transaction kept (Q01 C) | Partial release files kept, possibly no commit or tag | 1 | held |
-| `pre` or gate failure, restoration incomplete | Partly restored, evidence kept | 3 | incomplete |
-| Red gate, restoration complete (Q01 A) | Baseline | 1 | restored |
-| Red gate, transaction kept (Q01 B or C) | Release commit and unvalidated tag kept | 1 | held |
-| Green gate, finalization failed, exact owned unvalidated tag remains | Release commit and unvalidated tag kept | 1 | unvalidated |
-| Green gate, proof incomplete or conflicting (tag missing or replaced, or a stop after the owned valid tag was written but before the completion record) | Evidence kept, no tag rolled back | 1 | unresolved |
-| Green gate, finalization complete, or an idempotent finish of the exact owned valid result with recorded green proof | Valid tag | 0 | validated |
-
-A run that stops without reporting an outcome has none: item 7 infers neither
-success nor an unvalidated tag from silence.
-
-#### BBQ for Q03
-
-A delivery driver reports back with a single number. "0" means delivered, any
-other number means a problem. If the van broke down and the parcel came back
-safely, that is one story; if the parcel was lost on the way back, it is
-another; if the parcel is still in the van waiting for instructions, it is a
-third. Reporting the van's dashboard code instead of the delivery result makes
-the dispatcher call to find out. In this picture: the driver's number is the
-release build's exit status, the dashboard code is the raw gate status, the
-parcel brought back is a restored release, the lost parcel is an incomplete
-restoration, the parcel still in the van is a held release, and the dispatcher
-is item 7 or the person reading the result.
-
-#### Options for Q03
-
-- Option A: keep the first illustrative contract: any `pre` or `post` failure
-  makes `build.bat` exit 2, and a red gate with a complete recovery returns
-  the raw gate status.
-  - pro: simplest consuming script.
-  - con: an incomplete restoration, a failed finalization and a restored red
-    release cannot be told apart.
-- Option B: for a release, the final status is a normalized release outcome,
-  independent of the raw gate status, as the table shows: 0 validated; 1 for
-  a release failure without a reported incomplete restoration, which may
-  still need follow-up (held, unvalidated or unresolved); 3 only for an
-  incomplete restoration, whether after `pre` or after the gate; 2 for
-  invalid input. A distinct machine-readable outcome (not started, restored,
-  held, unvalidated, unresolved, incomplete, validated) is what item 7 reads
-  to know which follow-up is needed, without parsing messages. The raw gate
-  status stays in the diagnostics. Ordinary builds keep the gate's own
-  status.
-  - pro: status 3 always signals an incomplete restoration, and the outcome
-    tells exactly what happened and what follow-up remains.
-  - pro: reuses the public statuses 0 to 3 the engine already ships.
-  - con: a release build no longer returns the raw gate status, which a
-    consumer script might have expected.
-- Option C: `build.bat` always exits with the raw gate status, and `post`'s
-  problems appear only in the diagnostics.
-  - pro: the build status keeps its usual meaning.
-  - con: a green gate with a failed finalization would exit 0, which the
-    requirement forbids.
-
-#### Recommended option for Q03 (with arguments for this choice)
-
-Option B (revised after the round 1 and round 2 reviews): the release result
-is what callers act on, so it must not depend on how a project's gate numbers
-its failures. Status 3 then always means an incomplete restoration, the
-outcome separates restored, held, unvalidated and unresolved releases for
-item 7, an unvalidated release is reported only for the exact remaining owned
-tag, and the raw gate status remains available in the diagnostics. Option A
-loses the distinctions, and Option C breaks a stated acceptance criterion.
-
-#### Answer to Q03: option B (with reason why it must be accepted as the answer)
-
-Option B: it gives every release outcome a status and an outcome that do not
-collide, keeps status 3 for every incomplete restoration, never claims more
-than the remaining state proves, and leaves ordinary builds unchanged.
-
-User decision: confirmed: Option B, a normalized release status with a
-machine-readable outcome, as recommended. Recorded on 2026-12-14 during the
-explanation of the undecided questions after the round 3 convergence: with Q01
-A, the held rows of the table do not arise; the raw gate status stays in the
-diagnostics and ordinary builds keep it.
-
-### Q04: What ordinary builds and snapshots do while a release transaction is pending
-
-Question description: an interrupted release, or a red release kept under Q01
-B or C, keeps its transaction record until `post`, `recover` or `crel`
-finishes it. The requirement forbids a competing release transaction, but
-does not say whether an ordinary `b`, which also runs `pre`, or a `snapshot`
-may run meanwhile, and what they report.
-
-#### BBQ for Q04
-
-A kitchen has a dish half plated on the pass, waiting for the chef's
-decision. A cook asks whether they may use the stove for staff lunch, or start
-the next course. Lunch does not touch the plate, but the next course would
-push it aside. In this picture: the half-plated dish is the pending release
-transaction, staff lunch is an ordinary build, the next course is a snapshot
-transition, and the chef's decision is `post`, `recover` or `crel`.
-
-#### Options for Q04
-
-- Option A: refuse every build and snapshot until the transaction is
-  finished.
-  - pro: nothing can disturb the pending state.
-  - con: blocks everyday builds, for example while the user investigates a
-    failure.
-- Option B: allow an ordinary build on the current files, with one warning
-  naming the pending transaction and the command that finishes it. Its
-  handoff and its `post` never consume, validate or recover the pending
-  release, even with inherited variables. Refuse a release or snapshot
-  transition until the transaction is finished.
-  - pro: the user can keep building and testing while deciding.
-  - pro: no version or tag mutation can race the pending recovery.
-  - con: when a red release is kept (Q01 B or C), the files are in release
-    form, so the ordinary build shows that unfinished release's version.
-- Option C: allow everything, with a warning.
-  - pro: no blocking at all.
-  - con: a snapshot commit on top of the release commit defeats the ownership
-    checks of the later recovery.
-
-#### Recommended option for Q04 (with arguments for this choice)
-
-Option B: ordinary builds stay useful while the pending state is protected
-from any mutation and from any accidental validation. Option A is safer than
-needed, and Option C lets a snapshot commit turn a clean recovery into a
-manual one.
-
-#### Answer to Q04: option B (with reason why it must be accepted as the answer)
-
-Option B: it matches the requirement's durable gate result and
-ownership-checked recovery, keeps the user productive, and shows the pending
-transaction on every build until it is finished.
-
-User decision: confirmed: Option B, ordinary builds run with a warning while
-release and snapshot transitions are refused, as recommended. Recorded on
-2026-12-14 during the explanation of the undecided questions after the round 3
-convergence: with Q01 A, a pending transaction arises only after an
-interruption or an incomplete restoration.
-
-Reconciliation confirmed by the user on 2026-12-15 after the round 4 review:
-the last sentence above describes where Q01 A leaves pending transactions; it
-is not an exemption. A release stays pending while it needs finalization,
-recovery or conflict resolution, including after a reported finalization
-failure that follows a green gate: an unchanged owned tag with a managed
-index mismatch (Q03 status 1, outcome `unvalidated`) or a replaced tag
-(status 1, outcome `unresolved`). Both keep the conflicting state and give the
-applicable retry or manual recovery instructions of step 7. Until the release
-is resolved, ordinary builds warn and stay isolated, a further release and
-every snapshot entry (`snapshot`, `uver` and `b snap`) are refused, and the
-confirmed cleanup excludes its evidence. A completed transaction whose files
-are kept only for the confirmed cleanup blocks nothing.
-
-### Q05: Whether a release may run from a modified tooling checkout
-
-Question description: the trailer records
-`git -C <llm-shared> describe --tags --long --dirty --always`, so a consumer
-release made with local edits in the llm-shared checkout records a `-dirty`
-value, and the exact tooling content cannot be found again. `--dirty` also
-misses untracked files, so a new, uncommitted tooling file that the engine
-executes leaves no trace in the trailer at all. The requirement keeps the
-tooling unchanged during the run and checks compatibility, but does not say
-whether a tooling checkout that is modified when a consumer release starts is
-accepted. llm-shared's own release follows decision 32 in every option: its
-project is its tooling, and its preflight already requires a clean tree.
-
-#### BBQ for Q05
-
-A notary stamps each contract with the serial number of the stamp used. If the
-stamp was hand-modified that morning, the serial number no longer says what
-was printed; if an extra, unregistered stamp was slipped into the drawer, the
-serial number does not even hint at it. The office can refuse modified stamps,
-accept them and write "modified" next to the number, or accept them only when
-the client signs that they know. In this picture: the stamp is the llm-shared
-checkout, the serial number is the `Release tooling:` trailer, the hand
-modification is an uncommitted tooling edit, the unregistered stamp is an
-untracked file the engine executes, "modified" is the `-dirty` suffix, and the
-client's signature is an explicit opt-in.
-
-#### Options for Q05
-
-- Option A: refuse a consumer release when the tooling checkout is modified.
-  - pro: every release names tooling that exists as a commit.
-  - con: blocks a maintainer who tests a tooling fix on a consumer release.
-- Option B: accept it with a warning; the trailer shows what `describe`
-  reports.
-  - pro: no friction.
-  - con: the provenance becomes unverifiable without anyone deciding so, and
-    untracked executable inputs stay invisible.
-- Option C: a modified checkout means any tracked or staged difference from
-  its commit, or any untracked file among the tooling's executable inputs.
-  Refuse it by default. Accept tracked or staged modifications only with an
-  explicit opt-in (an interactive confirmation or an explicit option in the
-  non-interactive form); the trailer then shows `-dirty`, and the release
-  report says so. Refuse untracked executable inputs even with the opt-in,
-  since the trailer cannot represent them. The opt-in covers the state at the
-  start only: any change during the run still prevents validation.
-  - pro: truthful provenance by default, with a deliberate escape hatch that
-    never covers what the trailer cannot show.
-  - con: one more option to document.
-
-#### Recommended option for Q05 (with arguments for this choice)
-
-Option C: decision 8 wants truthful, checkable provenance, which a silent
-`-dirty` release undermines, while a maintainer sometimes needs to release
-with a tooling fix in progress. The opt-in keeps both, refuses the inputs no
-trailer can represent, and never excuses drift during the run.
-
-#### Answer to Q05: option C (with reason why it must be accepted as the answer)
-
-Option C: provenance stays checkable unless someone explicitly accepts a
-recorded `-dirty` state, and nothing the trailer cannot show is ever released.
-
-User decision: confirmed: Option C, a modified tooling checkout is refused
-unless explicitly opted in, as recommended. Recorded on 2026-12-14 during the
-explanation of the undecided questions after the round 3 convergence: tracked
-or staged edits need the explicit opt-in and record `-dirty`, untracked
-executable inputs are always refused, and the opt-in covers the starting state
-only.
-
-### Q06: How the unrelated-dirty opt-in is expressed
-
-Question description: release readiness requires a clean tree apart from
-configured non-release artifacts; "an explicit dirty-policy opt-in may allow
-unrelated user changes" when they can be preserved, and non-interactive mode
-never prompts for or silently enables it. The requirement does not say
-whether an interactive release asks about unrelated changes or requires the
-same explicit option as the non-interactive form.
-
-#### BBQ for Q06
-
-A moving crew finds boxes in the hallway that are not part of the move. The
-crew can ask the owner on the spot whether to work around them, or require a
-note on the work order saying "boxes in the hallway are fine". The note never
-covers the furniture being moved. In this picture: the boxes are unrelated
-dirty files, the move is the release, the furniture is the managed release
-files, asking on the spot is an interactive prompt, and the note on the work
-order is an explicit dirty-policy option.
-
-#### Options for Q06
-
-- Option A: an interactive release lists the unrelated changes and asks
-  whether to continue while preserving them; the non-interactive form needs
-  the explicit option.
-  - pro: no rerun for a person at the console.
-  - con: two ways to give the same consent, and a prompt inside `pre`.
-- Option B: the explicit option only, in both forms: without it, the release
-  refuses before mutation, listing the unrelated changes and naming the
-  option. The option never covers managed release files; it preserves
-  unrelated staged and unstaged content separately (the index entry and the
-  worktree file each keep their own state); and it never waives the tooling
-  checks of Q05 or the main-only rule.
-  - pro: one behavior in both modes, and no prompt inside `pre`.
-  - pro: after `/prepare-release`, whose final gate requires a clean tree,
-    the option is rarely needed.
-  - con: an interactive user reruns the command with the option.
-
-#### Recommended option for Q06 (with arguments for this choice)
-
-Option B: the consent is the same in both modes, the build-time `pre` keeps
-fewer prompts, its limits are explicit, and the usual path through
-`/prepare-release` reaches the release with a clean tree anyway.
-
-#### Answer to Q06: option B (with reason why it must be accepted as the answer)
-
-Option B: an explicit, uniform and bounded opt-in is easier to test and to
-audit, and its refusal message tells the user exactly how to give it.
-
-User decision: confirmed: Option B, one explicit option in both modes, as
-recommended. Recorded on 2026-12-14 during the explanation of the undecided
-questions after the round 3 convergence: without it, the release refuses and
-lists the unrelated changes; it never covers managed files and never waives
-the tooling or main-only checks.
-
-### Q07: The subjects of the release and snapshot commits
-
-Question description: umbrella step 3 writes the release commit as
-`chore(release): set new 'vX.Y.Z'`. The legacy subjects are longer:
-`chore(release): set new 'vX.Y.Z' from previous release 'vA.B.C'` for a
-release, and
-`chore(release): prepare for new 'X.Y.Z-SNAPSHOT' from previous release 'A.B.C'`
-for the next snapshot. For example, llm-shared's `v0.14.0` commit, made by the
-legacy tooling, reads
-`chore(release): set new 'v0.14.0' from previous release 'v0.13.0'`; item 8 is
-llm-shared's own cutover. The requirement gives no subject for the snapshot
-commit. Options A and B concern the subject line only; option C keeps A's
-subject and adds the previous release to the commit body. Otherwise, whatever
-body a commit carries is unaffected.
-
-#### BBQ for Q07
-
-A logbook has one line per voyage. The old captain wrote "arrived at Lisbon
-from Porto"; the new standing orders say to write only "arrived at Lisbon".
-Readers of the old lines search for "from", and a first voyage has no port of
-departure. In this picture: the logbook is the Git history, a voyage line is a
-release or snapshot commit subject, "from Porto" is the previous release
-suffix, the standing orders are umbrella step 3, the readers are people and
-scripts that search the history, and the first voyage is a project with no
-eligible stable release.
-
-#### Options for Q07
-
-- Option A (umbrella step 3): `chore(release): set new 'vX.Y.Z'` for a
-  release, and the matching short subject
-  `chore(release): prepare for new 'X.Y.Z-SNAPSHOT'` for a snapshot.
-  - pro: follows the umbrella's explicit subject, with no previous release to
-    compute.
-  - con: history changes shape at the cutover.
-- Option B (departs from umbrella step 3): keep the legacy subjects, where the
-  previous release is the last eligible stable release chosen by the shared
-  selector (never a snapshot marker), and omit the suffix when there is none.
-  - pro: history keeps one shape, and the suffix becomes correct for snapshot
-    markers.
-  - con: changes the umbrella's explicit subject, and the subject depends on
-    the selector.
-- Option C (departs from umbrella step 3): the short subject, with the
-  previous release named in the commit body.
-  - pro: short subjects, and the information is kept.
-  - con: moves the suffix into a body the umbrella does not mention, a third
-    shape in history.
-
-#### Recommended option for Q07 (with arguments for this choice)
-
-Option A (revised after the round 1 review; the first proposal was B): the
-umbrella fixes the release subject explicitly, and the snapshot subject
-follows the same short shape. Continuity with the legacy history is the only
-argument for B, and the user can still choose it as a documented departure.
-
-#### Answer to Q07: option A (with reason why it must be accepted as the answer)
-
-Option A: it applies umbrella step 3 as written, needs no computed suffix, and
-gives the snapshot commit a matching subject.
-
-User decision: confirmed: Option A, the short release and snapshot subjects,
-as recommended. Recorded on 2026-12-14 during the explanation of the undecided
-questions after the round 3 convergence: `chore(release): set new 'vX.Y.Z'`
-and `chore(release): prepare for new 'X.Y.Z-SNAPSHOT'`.
-
-### Q08: From which states the next-snapshot transition may start
-
-Question description: the next snapshot is "a separate transition after a
-valid release", choosing patch, minor or major, or an explicit higher
-`X.Y.Z-SNAPSHOT`, and snapshot operations stay available on every branch. The
-requirement does not say whether `snapshot` may also raise an existing
-snapshot to a higher one, what it requires of the release tag when it starts
-from a release-form version, which releases the target is compared with on a
-branch other than `main`, and what happens when the target's version is
-already reserved by a stable tag.
-
-#### BBQ for Q08
-
-A library renumbers its next edition only after the current edition is printed
-and approved. Can a librarian bump a draft edition from "draft 2" to
-"draft 3"? What if the current edition was printed but never approved, or never
-printed at all, or if the new number was already used by another edition? In
-this picture: an edition is a version, printed and approved is a valid release
-tag, a draft edition is an `X.Y.Z-SNAPSHOT`, a used number is a version
-reserved by an existing stable tag, and bumping the number is the `snapshot`
-transition.
-
-#### Options for Q08
-
-- Option A: only from a release-form `X.Y.Z` with a matching eligible tag.
-  - pro: the strictest reading of "after a valid release".
-  - con: no way to raise a snapshot whose planned scope grew, for example from
-    a patch to a minor version.
-- Option B: two starting states. From a release-form `X.Y.Z`, a matching
-  eligible tag (`vX.Y.Z` or `X.Y.Z`, valid or historical) must be reachable
-  from the current branch, and the transition is refused when that tag is
-  missing, unvalidated or ambiguous; this tag requirement applies to the
-  release-form starting state only. From an existing `X.Y.Z-SNAPSHOT`, the
-  transition raises it to a higher snapshot. Every start is refused while a
-  transaction is pending. The target must be higher
-  than the current version and than every eligible stable release reachable
-  from the current HEAD, on `main` or not, and it is refused when its
-  `X.Y.Z` is already reserved by an existing tag of either stable spelling.
-  - pro: covers the growing-scope case and my-project's snapshot workflow,
-    keeps unfinished releases protected, and reuses decision 33's uniqueness
-    rule.
-  - con: a slightly larger set of states to test.
-- Option C: from any state, as long as the target is higher than the current
-  version.
-  - pro: no checks to explain.
-  - con: allows a snapshot on top of an unvalidated release, hiding it.
-
-#### Recommended option for Q08 (with arguments for this choice)
-
-Option B, if raising an existing snapshot is approved: it keeps the rule that
-a release must be valid before moving on, allows the real case of a snapshot
-whose scope grows, defines the comparison set on every branch and refuses a
-target whose version a stable tag already reserves.
-
-#### Answer to Q08: option B (with reason why it must be accepted as the answer)
-
-Option B: every allowed starting state is either a finished release or a
-snapshot, every refused state is one whose recovery or validation is still
-open, and no target can collide with a reserved version.
-
-User decision: confirmed: Option B, from a release form with a matching
-eligible tag or from a lower snapshot, as recommended. Recorded on 2026-12-14
-during the explanation of the undecided questions after the round 3
-convergence: raising an existing snapshot is approved; the target must be
-higher than every eligible release reachable from HEAD and not reserved under
-either stable spelling.
-
-### Q09: Who enforces "the gate re-runs at most the last failed tests"
-
-Question description: the user rule of 2026-11-08 says `brel` never triggers
-the application test suite: the gate builds the release and re-runs at most
-the last failed tests. The gate, though, is the consuming project's own
-command (pytest, npm, Maven), which the engine never replaces. The requirement
-lists the rule as an acceptance criterion without saying whether the engine
-enforces it or the consuming `build.bat` contract carries it.
-
-#### BBQ for Q09
-
-A race organizer says runners must not take a shortcut, but the course belongs
-to each town. The organizer can publish the rule, test it on a sample course
-and give towns a course map, or try to watch every runner in every town. In
-this picture: the shortcut rule is "at most the last failed tests", the course
-of each town is a consuming project's gate, the sample course is a
-representative gate in item 5's tests, and the course map is item 6's setup
-template.
-
-#### Options for Q09
-
-- Option A: a documented contract of the consuming `build.bat`. Item 5
-  verifies the invocation with a representative consuming gate in its tests;
-  the setup template (item 6) and llm-shared's own cutover (item 8) meet it
-  later. The engine does not inspect the gate command.
-  - pro: honest about what the engine can know, with no false assurance.
-  - con: a consumer can still write a full-suite gate.
-- Option B: the engine checks the gate command or its duration and refuses or
-  warns on a full suite.
-  - pro: catches some violations.
-  - con: command or duration heuristics cannot prove which tests a pytest,
-    npm or Maven gate selects, so the check would be unreliable.
-
-#### Recommended option for Q09 (with arguments for this choice)
-
-Option A: gate selection belongs to the consumer, so the rule belongs to the
-contract the consumer follows, verified by item 5 on a representative gate and
-installed by the items that own the template and the cutover.
-
-#### Answer to Q09: option A (with reason why it must be accepted as the answer)
-
-Option A: it keeps the acceptance criterion testable within item 5 without
-promising a detection the engine cannot make.
-
-User decision: confirmed: Option A, a documented consuming `build.bat`
-contract, as recommended. Recorded on 2026-12-14 during the explanation of the
-undecided questions after the round 3 convergence: item 5 verifies it with a
-representative consumer gate; item 6's template and item 8's cutover meet it.
-
-### Q10: Whether this item applies the offered tooling update or only stops
-
-Question description: when `..\llm-shared` is older than the project's
-`[tooling] minimum-version`, the inherited table says `brel` "offers the
-concrete tooling update, resumes after a successful approved update and
-recheck". Decision 37 says setup and upgrade reuse llm-shared's setup process,
-and that process is item 6, which comes after this item. The requirement does
-not say whether item 5 applies the update or only stops with the command.
-
-#### BBQ for Q10
-
-A delivery van checks its software version before leaving. If it is too old,
-the driver can update it at the depot, but the depot's update station is built
-next month. Until then, the van can only refuse to leave and print which
-update to install. In this picture: the van is a release run, the software
-version is the llm-shared checkout's version, "too old" is below
-`[tooling] minimum-version`, the update station is item 6's setup and upgrade
-process, and printing the update is the stop with the exact command.
-
-#### Options for Q10
-
-- Option A: item 5 stops before any mutation, naming the installed and
-  required versions and the exact update to apply. The table's "offers the
-  concrete tooling update, resumes after a successful approved update and
-  recheck" is labeled as the eventual item 6 behavior.
-  - pro: no dependency on an item that is not built yet, and no second
-    installer.
-  - pro: the release still never mutates with incompatible tooling.
-  - con: until item 6, the user applies the update by hand and reruns.
-- Option B: item 5 applies the approved update itself, then rechecks and
-  resumes.
-  - pro: the full table behavior from the first delivery.
-  - con: builds a second upgrade path beside item 6's, against decision 37.
-
-#### Recommended option for Q10 (with arguments for this choice)
-
-Option A: the umbrella order puts the upgrade process in item 6, and decision
-37 wants one setup and upgrade path; stopping with the exact update keeps the
-safety property now and leaves the convenience to its owner.
-
-#### Answer to Q10: option A (with reason why it must be accepted as the answer)
-
-Option A: it respects the item order and decision 37, and no release ever runs
-on tooling older than the project declares.
-
-User decision: confirmed: Option A, item 5 stops with the exact update, as
-recommended. Recorded on 2026-12-14 during the explanation of the undecided
-questions after the round 3 convergence: the table's offer-and-resume is
-labeled as item 6 behavior.
-
-### Q11: Which changes during the gate prevent validation
-
-Question description: finalization confirms that HEAD, the managed files and
-the tag still identify the prepared release, and "unexpected gate edits to
-release files prevent validation". The requirement does not list every
-identity element that must hold, nor say what happens with other tracked
-changes, untracked files, or unrelated changes already present before the
-release under the Q06 opt-in.
-
-#### BBQ for Q11
-
-An inspector seals a shipping container after checking its contents. Before
-signing the certificate, they check the seal, the container's number and its
-contents. If the dock workers moved crates around elsewhere on the dock
-meanwhile, the certificate need not be refused, but the inspector notes it;
-crates that were already there before the inspection are not the workers'
-doing. In this picture: the container is the release commit on its branch, the
-seal is the exact tag, its contents are the managed release files and their
-index entries, the certificate is the `[valid]` marker, crates moved elsewhere
-are gate changes to other tracked files, and the crates already there are the
-unrelated changes kept under the Q06 opt-in.
-
-#### Options for Q11
-
-- Option A: validation requires the original branch with HEAD on the release
-  commit, the exact tag object, the managed bytes and their index entries,
-  and the executing tooling identity. Any difference there prevents
-  validation, including a switch to another branch at the same commit, a
-  staged-only edit of a managed file, or an engine edit during llm-shared's
-  own release. Other tracked differences relative to the gate's entry are
-  reported as a warning and preserved; unrelated changes already present
-  under the Q06 opt-in are not attributed to the gate; other untracked files
-  are ignored, while untracked executable inputs of the tooling still count
-  under the tooling identity (Q05).
-  - pro: the release identity is fully checked, while harmless build outputs
-    do not fail a release.
-  - pro: the user sees every tracked change the gate made.
-  - con: a longer list of checks to test.
-- Option B: any tracked change during the gate prevents validation.
-  - pro: the strictest proof that the gate tested exactly the release commit.
-  - con: fails releases whose build regenerates a tracked file.
-- Option C: check only HEAD, the tag and the managed working files, and ignore
-  everything else silently.
-  - pro: no noise.
-  - con: a branch switch or a staged-only managed edit could pass, and the
-    user is never told that the build changed their tree.
-
-#### Recommended option for Q11 (with arguments for this choice)
-
-Option A (amended after the round 1 review): the release identity covers the
-branch, the commit, the tag, the managed bytes and index entries and the
-executing tooling, so all of them decide validity, while a warning keeps every
-other tracked change by the gate visible. Option B makes benign build behavior
-fatal, and Option C lets identity changes through.
-
-#### Answer to Q11: option A (with reason why it must be accepted as the answer)
-
-Option A: it validates exactly the prepared release and its tooling, and adds
-the visibility the user needs to notice a gate that edits the tree.
-
-User decision: confirmed: Option A, the release identity decides validity and
-other tracked gate changes only warn, as recommended. Recorded on 2026-12-15
-during the explanation of the undecided questions after the round 3
-convergence: the original branch with HEAD on the release commit, the exact
-tag object, the managed bytes and their index entries, and the executing
-tooling identity must hold; other tracked changes since the gate's entry are
-reported as a warning and preserved; unrelated changes kept under the Q06
-option are not attributed to the gate; other untracked files are ignored,
-while untracked executable inputs of the tooling still count (Q05).
-
-### Q12: How a snapshot transition handles dirty files and failures
-
-Question description: the next snapshot raises `version.txt` and every source
-to the new `X.Y.Z-SNAPSHOT` in one commit, on any branch. The requirement
-states its dirty policy and its failure handling for releases only. It does
-not say whether a snapshot refuses dirty managed files, whether unrelated
-work needs an opt-in, what happens when a source write or the snapshot commit
-fails, and what an interruption leaves behind.
-
-#### BBQ for Q12
-
-A sign painter repaints the opening hours on every door of a shop at once. If
-the paint runs out halfway, some doors show the new hours and some the old.
-The painter can scrape the new paint off the doors already done, or leave the
-job half done with a note. Posters taped on the doors by the staff must stay
-where they are either way. In this picture: the doors are the version sources
-and lock entries, the new hours are the `X.Y.Z-SNAPSHOT` value, the paint
-running out is a failed write or commit, scraping off is restoring the owned
-changes, the note is the kept evidence that `recover` reads, and the staff's
-posters are unrelated user changes.
-
-#### Options for Q12
-
-- Option A: refuse dirty managed paths before mutation; preserve unrelated
-  work and staging without an opt-in, since a snapshot creates no tag. If a
-  write or the snapshot commit fails, restore the owned source, lock and
-  index changes to their baseline. On an interruption or a conflict, keep the
-  evidence and name the recovery path, as for a release. A successful snapshot
-  commits only the intended changes.
-  - pro: sources never stay half raised once the restoration succeeds (an
-    incomplete restoration keeps the evidence and reports it), and work in
-    progress on a branch is not blocked.
-  - con: the snapshot policy differs from the release policy on unrelated
-    changes.
-- Option B: refuse dirty managed paths, but leave a failed transition partly
-  applied for an explicit `recover`.
-  - pro: the user can inspect the failed state.
-  - con: sources and lock entries stay inconsistent until the recovery runs.
-- Option C: as A, but unrelated changes need the same explicit option as a
-  release (Q06).
-  - pro: one dirty policy for every transition.
-  - con: stricter than needed for a commit that creates no tag, and it blocks
-    routine snapshots on a working branch.
-
-#### Recommended option for Q12 (with arguments for this choice)
-
-Option A: it applies the release transaction's ownership and restoration rules
-to the snapshot, so no source stays half raised once the restoration
-succeeds, while unrelated work stays untouched without an opt-in because no
-release or tag is at stake.
-
-#### Answer to Q12: option A (with reason why it must be accepted as the answer)
-
-Option A: the snapshot either commits exactly the intended change or puts back
-what it wrote, reports an incomplete restoration with its evidence, keeps
-evidence on conflict, and never touches unrelated work.
-
-User decision: confirmed: Option A, a snapshot refuses dirty managed paths,
-keeps unrelated work without an opt-in and restores what it wrote on failure,
-as recommended. Recorded on 2026-12-15 during the explanation of the
-undecided questions after the round 3 convergence: unrelated staged and
-unstaged work stays as it was and outside the snapshot commit; a failed write
-or commit restores the owned source, lock and index changes to their
-baseline, and an incomplete restoration keeps the evidence and reports it; an
-interruption or a conflict keeps the evidence and names the recovery path;
-the Q06 option stays release-only.
-
-### Q13: What the legacy build arguments mean once the tooling is present
-
-Question description: the legacy `t_build.bat` accepts `rel`, `snap`,
-`rel_title "..."` and `prj_error`, and `pre` still hands back `PRJ_REL_TITLE`
-and `build_must_fail`. The requirement defines `rel` only. It does not say what
-`build.bat snap` does when the tooling is present, what a mix such as `rel snap`
-means, whether `rel_title` can still set or change a release title now that
-the prepared `version.txt` carries it, or what `prj_error` does. The
-missing-tooling branch already refuses release and snapshot requests found
-among all arguments.
-
-#### BBQ for Q13
-
-A restaurant replaces its paper order slips with tablets. Old slips had boxes
-for "take away", "add to tomorrow's menu" and "rename the dish", and a box
-the staff used to test the alarm. The new system must decide which boxes still
-mean something, which are refused with a pointer to the right screen, and what
-to do with a slip that ticks two boxes that contradict each other. In this
-picture: the slip is the `build.bat` argument list, "take away" is `rel`, "add
-to tomorrow's menu" is `snap`, "rename the dish" is `rel_title`, the alarm test
-is `prj_error`, and the right screen is the separate `snapshot` or `uver`
-command.
-
-#### Options for Q13
-
-- Option A: `snap` is refused before any mutation, naming the separate
-  `snapshot` command and the `uver` alias; `rel` together with `snap` is
-  refused as contradictory before any mutation; `rel_title` is refused,
-  naming `version.txt` as the only source of the release title, which
-  `PRJ_REL_TITLE` then carries; `prj_error` stays a deliberate gate failure
-  (`build_must_fail`), useful to rehearse recovery. The missing-tooling branch
-  applies the same intent checks.
-  - pro: one way to run each transition, and the prepared notes stay
-    authoritative.
-  - pro: keeps the one legacy word that serves testing.
-  - con: users of `build.bat snap` learn a new command.
-- Option B: `snap` runs the separate snapshot transition, then the ordinary
-  build; `rel_title` overrides the prepared title.
-  - pro: legacy commands keep working.
-  - con: a snapshot through the build gate mixes two transitions, and a title
-    override departs from the prepared notes being authoritative.
-- Option C: refuse every legacy word except `rel`, `prj_error` included.
-  - pro: the smallest argument surface.
-  - con: loses the deliberate failure that rehearses recovery.
-
-#### Recommended option for Q13 (with arguments for this choice)
-
-Option A: the requirement keeps the snapshot a separate transition and the
-title in `version.txt`, so `snap` and `rel_title` are refused with the right
-pointer, contradictions stop before any mutation, and `prj_error` keeps its
-testing role.
-
-#### Answer to Q13: option A (with reason why it must be accepted as the answer)
-
-Option A: every legacy word gets a defined meaning or a refusal that names its
-replacement, with no path that bypasses the separate snapshot or the prepared
-notes.
-
-User decision: confirmed: Option A amended to keep `b snap`, chosen by the
-user after asking whether `b snap` could stay. Recorded on 2026-12-15 during
-the explanation of the undecided questions after the round 3 convergence:
-`build.bat snap` runs the same snapshot transition as `snapshot` and `uver`
-(the Q04, Q08 and Q12 rules included) and ends with the snapshot's own status
-without running the gate; the `build.bat` contract gains the documented
-element through which `pre` makes it skip the gate; `snap` takes the same
-level choice (prompted in a console, required in the non-interactive form,
-its spelling left to the design); `snap` together with `rel`, `prj_error` or
-project build arguments is refused as contradictory before any mutation;
-`rel_title` is refused, naming `version.txt` as the only title source;
-`prj_error` stays a deliberate gate failure (`build_must_fail`); the
-missing-tooling branch still refuses `snap`. The variant where `b snap` runs
-the snapshot and then an ordinary build, as the legacy `t_build.bat` does, was
-declined: one exit status would carry two meanings.
+| Q01 | Every failure, a `pre` failure after its first write or a red gate, restores the owned state at once, interactive or not (the inherited umbrella step 6); the evidence files still wait for the confirmed cleanup. No failed release reserves a version or blocks the next one once restored | Release transaction step 6; Release status and outcome; Release engine files | Asking before rolling back a red gate (B: the kept tag reserves the version and blocks the next release); never recovering inside `pre` or `post` (C: partial writes left on `main`) |
+| Q02 | An ordinary build prints a counting line and never asks; a non-interactive release lists its files by path; an interactive release or a separate cleanup action deletes exactly the displayed files on confirmation, skipping changed or new files and never listing a pending release's evidence; item 7 passes a confirmation bound to a listing it showed | Release lifecycle commands; Release engine files and their confirmed cleanup | Asking after every build (noisy); dropping ordinary-build handoffs without a go-ahead (against the confirmed rule) |
+| Q03 | A release reports a normalized status (0 validated, 1 failure without incomplete restoration, 2 invalid input, 3 incomplete restoration) and a machine-readable outcome; the raw gate status stays in the diagnostics and ordinary builds keep it. Item 7 acts on the outcome without parsing messages | Release status and outcome; Consuming build.bat contract | One status 2 for every `pre` or `post` failure (outcomes indistinguishable); the raw gate status (a green gate with a failed finalization would exit 0) |
+| Q04 | Ordinary builds run with a warning while a release is pending and never touch it; further releases and every snapshot entry are refused. Reconciled after round 4: every unfinished release is pending, including after a finalization failure that follows a green gate, and its evidence stays out of the cleanup | Builds and snapshots while a release is pending; Release transaction step 7 | Refusing every build (blocks investigation); allowing everything with a warning (a snapshot commit defeats the recovery's ownership checks); reading the Q01 A note as an exemption for green-gate finalization failures (rejected in the reconciliation) |
+| Q05 | A modified tooling checkout is refused unless explicitly opted in for tracked or staged edits, which records `-dirty`; untracked executable inputs are always refused; the opt-in covers the starting state only | Release tooling trailer | Refusing every modification (blocks a maintainer testing a tooling fix); accepting with a warning (unverifiable provenance, untracked inputs invisible) |
+| Q06 | One explicit unrelated-dirty option, the same in both modes; without it the release refuses, listing the changes and naming the option; it never covers managed files and never waives the tooling or main-only checks | Release transaction step 2 | An interactive prompt plus an option (two ways to consent, a prompt inside `pre`) |
+| Q07 | Short subjects: `chore(release): set new 'vX.Y.Z'` and `chore(release): prepare for new 'X.Y.Z-SNAPSHOT'`, following umbrella step 3 with no computed suffix | Current version read and next snapshot transition; Release mutation only on main | The legacy subjects with a previous-release suffix; the short subject with the previous release in the body |
+| Q08 | A snapshot starts from a release form with a matching eligible reachable tag, or raises a lower snapshot; the target is above every eligible reachable release and not reserved by either stable spelling; every start is refused while a release is pending | Current version read and next snapshot transition | Only from a valid release (no way to widen a snapshot's scope); from any state (hides an unvalidated release) |
+| Q09 | The last-failed gate rule is a documented `build.bat` contract: item 5 verifies it on a representative consuming gate, item 6's template and item 8's cutover meet it; the engine does not inspect the gate | Consuming build.bat contract; acceptance criteria | Engine heuristics on the gate command or its duration (unreliable) |
+| Q10 | When the tooling checkout is older than the project expects, item 5 stops before mutation, naming the installed and required versions and the exact update; offer and resume are item 6 behavior | Consuming build.bat contract table; gap item 4 | Applying the update in item 5 (a second upgrade path against decision 37) |
+| Q11 | Validation requires the original branch with HEAD on the release commit, the exact tag object, the managed bytes and index entries, and the executing tooling; other tracked gate changes warn and stay; Q06 changes are not attributed to the gate; untracked files are ignored except the tooling's executable inputs | Release transaction step 5; Release status and outcome | Any tracked change fails validation (a regenerated tracked file fails every release); checking only HEAD, the tag and working files (branch switches and staged-only edits pass silently) |
+| Q12 | A snapshot refuses dirty managed paths, keeps unrelated work without an option and outside its commit, restores what it wrote when a write or the commit fails, reports an incomplete restoration with its evidence, and keeps the evidence after an interruption or a conflict | Current version read and next snapshot transition | Leaving a failed snapshot half applied for `recover` (mixed versions); requiring the Q06 option (blocks routine snapshots on a working branch) |
+| Q13 | Option A amended by the user to keep `b snap`: `build.bat snap` runs the same snapshot transition as `snapshot` and `uver` and ends with its status, without the gate or `post`; `snap` with `rel`, `prj_error` or build arguments and any `rel_title` are refused; `prj_error` stays a deliberate gate failure | Legacy build arguments once the tooling is present; Consuming build.bat contract; Alias semantics; Release lifecycle commands | Option A as written (`snap` refused, naming `snapshot` and `uver`); Option B (`snap` running the snapshot then an ordinary build, as the legacy `t_build.bat` does, so one status carries two meanings; `rel_title` overriding the prepared title); Option C (refusing `prj_error`, which rehearses recovery) |
