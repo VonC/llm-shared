@@ -293,7 +293,14 @@ reconciled:
 4. Append a `resume` milestone to an existing applicable journal and refresh
    its handoff. Record the prompt or note paths, reconciled state and next
    action; never record session secrets. Leave the saved prompt unchanged.
-5. Briefly state the recovered objective, any material changes since pause,
+5. By default, include a short list in the user-facing response of the actions
+   taken in the previous session or workday being resumed. Identify the session
+   or date covered. Use the reconciled prompt or notes to say what was done
+   and what resulted, including decisions or proposals still awaiting review.
+   If the record is incomplete, describe only the actions it supports.
+   Give this recap in addition to any specific instructions the user left for
+   resumption, such as repeating a proposal in full for discussion.
+   Briefly state the recovered objective, any material changes since pause,
    and the next action. Continue the authorized task in the same turn, following
    the prompt's reconciled continuation. The response after the opening status
    must carry out that work and report its results, or explain a concrete blocker
