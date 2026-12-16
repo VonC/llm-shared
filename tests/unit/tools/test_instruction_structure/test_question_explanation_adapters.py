@@ -124,14 +124,14 @@ def test_every_explanation_ends_with_a_native_choice() -> None:
     for required in (
         "(../rules/interactive_menu.md)",
         "`AskUserQuestion`",
-        "`request_user_input` in Codex (Plan mode, or Default mode with its\nfeature on)",
+        "`request_user_input` in Codex (Plan mode, or Default mode with its feature on)",
         "`(Recommended)`",
         "Without a blocking choice, as in Codex Default mode",
         "report the question as `blocked` first",
         "A typed reply",
         "report `working` before recording the answer",
     ):
-        assert required in section
+        assert required in " ".join(section.split())
     resume = instruction.split("- `awaiting-user-decision`:", 1)[1].split("\n- ", 1)[0]
     assert "ask the choice again" in resume
     assert "`blocked` report" in resume
@@ -140,11 +140,50 @@ def test_every_explanation_ends_with_a_native_choice() -> None:
     for required in (
         "Do not write this section as text",
         "`rules/interactive_menu.md`",
-        "as `blocked` to the\nterminal",
+        "as `blocked` to the terminal",
         "`(Recommended)`",
         "Never pre-record the recommended option",
     ):
-        assert required in decision
+        assert required in " ".join(decision.split())
+
+
+def test_explanation_checks_the_decision_before_opening_the_picker() -> None:
+    """A complete explanation must compare outcomes on a shared example before offering a choice."""
+    instruction = (ROOT / "instructions" / f"{SKILL}.md").read_text(encoding="utf-8")
+    step = instruction.split("2. Explain it with", 1)[1].split("\n4. ", 1)[0]
+    order = _ordered(" ".join(step.split()), "same concrete case", "each option", "3. Save", "actual choice")
+    assert order == sorted(order)
+    template = (ROOT / "templates/question-explanation.template.md").read_text(encoding="utf-8")
+    example = template.split("### Example", 1)[1].split("### BBQ explanation", 1)[0]
+    assert "each option" in example
+    assert "how to verify" in " ".join(example.split())
+
+
+def test_unanswered_picker_preserves_the_explanation_in_the_final_message() -> None:
+    """Both fallback routes must include the complete explanation before the numbered choices."""
+    instruction = (ROOT / "instructions" / f"{SKILL}.md").read_text(encoding="utf-8")
+    section = instruction.split("## Ask for the decision as a choice", 1)[1].split("\n## ", 1)[0]
+    fallback = " ".join(section.split()).split("Without a blocking choice", 1)[1]
+    order = _ordered(fallback, "picker returns no answer", "final message", "full explanation", "numbered choices")
+    assert order == sorted(order)
+    template = (ROOT / "templates/question-explanation.template.md").read_text(encoding="utf-8")
+    prompt = " ".join(template.split("## Decision prompt", 1)[1].split())
+    assert "picker returns no answer" in prompt
+    assert "full explanation" in prompt
+
+
+def test_delivery_requires_evidence_and_resume_recovers_missing_explanations() -> None:
+    """A draft, intermediate message or empty picker cannot pre-confirm delivery."""
+    instruction = (ROOT / "instructions" / f"{SKILL}.md").read_text(encoding="utf-8")
+    step = " ".join(instruction.split("3. Save `awaiting-user-decision`", 1)[1].split("\n4. ", 1)[0].split())
+    assert "`Explanation delivered: no`" in step
+    assert "only after a complete explanation has been sent" in step
+    assert "delivery evidence" in step
+    state = (ROOT / "templates/question-explanation-state.template.md").read_text(encoding="utf-8")
+    assert "- Delivery evidence:" in state
+    resume = " ".join(instruction.split("- `awaiting-user-decision`:", 1)[1].split("\n- ", 1)[0].split())
+    assert "missing delivery evidence" in resume
+    assert "repeat the full explanation" in resume
 
 
 def _ordered(text: str, *markers: str) -> list[int]:

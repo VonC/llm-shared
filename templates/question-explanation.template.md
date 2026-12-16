@@ -84,7 +84,10 @@ the question involves none.}
 
 ### Example
 
-{A realistic scenario showing the consequences of the choice.}
+{Follow one realistic case from today's behavior through each option. Name
+the relevant inputs, steps and observable result, a failure the reader might
+encounter and how to verify the result. For a plan, show the current files
+and settings alongside the proposed changes.}
 
 ### BBQ explanation
 
@@ -115,9 +118,10 @@ the steps before and after it.}
 
 Do not write this section as text. End the turn with the host's blocking
 choice, following the instruction's "Ask for the decision as a choice" section
-and `rules/interactive_menu.md`. Without one, as in Codex Default mode, end
-with the numbered chat list after reporting the question as `blocked` to the
-terminal.
+and `rules/interactive_menu.md`. If no picker is available or the picker
+returns no answer and the question is still pending, give the full explanation
+in the final message followed by numbered choices. First report the question
+as `blocked` to the terminal.
 
 - Question text: `{question-id}/{last-question-id} {percentage}%: {question title}`,
   then the decision asked, so it stands alone.

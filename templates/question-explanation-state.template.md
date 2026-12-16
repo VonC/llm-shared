@@ -19,7 +19,8 @@ review protocol artifact. Replace all placeholders; never save capabilities.
 - Fixed endpoint Total and last question ID: {position, ID}
 - Ordered batch question IDs: {IDs from I to Total}
 - Current question: {ID or none}
-- Explanation delivered: {yes / no}
+- Explanation delivered: {no until verified / yes}
+- Delivery evidence: {none, or identify the complete user-facing message by question ID and turn}
 - Explicit decision recorded for current question: {yes / no, document line}
 - Next and last undecided: {IDs or none, from latest full scan}
 - Follow-up review authority: {user selection/invocation and date, exact scope}

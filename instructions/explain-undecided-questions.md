@@ -6,6 +6,10 @@ It is the requestor's human discussion phase after specification convergence.
 Do not take a reviewer role, consolidate, stage, or commit through this skill.
 Preserve every existing question ID, option, recommendation, and explanation.
 
+**Give the full explanation before asking for a decision.** The brevity rule
+applies only to menu entries. Whenever a turn ends waiting for a choice,
+the final message must stand on its own even if the host hides earlier messages.
+
 ## Enter or resume the discussion
 
 Read [the shell rules](../rules/run_commands.md). Resolve `<LLM_SHARED_DIR>`
@@ -137,8 +141,9 @@ Write it in plain language, as these parts in this order:
   choice lands in the plan or rollout, such as step 4 of 7, with the steps
   before and after it.
 
-Keep each part short for a small topic: a few sentences, a few walkthrough
-steps. The picture places the decision; it does not widen what is decided.
+Scale the detail to what the reader needs to evaluate the consequences.
+Even a choice between two folders can change which checks run and which files
+ship. Trace those effects before recommending a location.
 
 ## Explain one question and record one decision
 
@@ -171,8 +176,21 @@ percentage. Skip already decided questions without changing `I` or renumbering.
    recommendation, effects on other questions, and where the choice lands.
    Keep the decision within the document's scope; its context comes from the
    umbrella, the draft and the effort's other documents too.
-3. Save `awaiting-user-decision`, the question ID, and whether the explanation
-   was delivered. Then end the turn with an actual choice, as
+   Before asking for a choice, check the explanation against the template. Walk
+   the same concrete case through each option. Show what happens today, what
+   changes, what can go wrong and how the reader could verify the outcome.
+   For a plan, use the actual files and settings that control the behavior.
+   Distinguish observed behavior from planned changes. If the reader would
+   still have to ask what a term means or why the options differ, fill that
+   gap before asking. An explain-more entry cannot replace this comparison.
+3. Save `awaiting-user-decision` and the question ID. Start each question with
+   `Explanation delivered: no` and no delivery evidence. Set it to `yes` only
+   after a complete explanation has been sent and you can cite the message
+   in the note as delivery evidence. A draft, intermediate commentary alone
+   or a picker call cannot establish delivery. If the final message ends the
+   turn, verify it from conversation history on the next turn. Keep the
+   decision independent of delivery status and honor explicit replies.
+   Present the explanation and end with an actual choice, as
    [ask for the decision](#ask-for-the-decision-as-a-choice) describes, and
    wait for its answer. Do not answer on their behalf or advance because they
    asked for more explanation. A question about a notion follows
@@ -255,10 +273,14 @@ feature on), or an IDE picker.
 - Make the question text stand alone, since the dialog can hide the
   explanation: repeat the progress line and question title, such as
   `Q60/Q73 13%: <title>`, and the decision asked.
-- Without a blocking choice, as in Codex Default mode, end with the numbered
-  chat list of the same entries, and report the question as `blocked` first,
-  as interactive_menu.md describes for a decision no picker holds. Its `--msg`
-  is the question text's first line, such as `Q60/Q73 13%: <title>`.
+- Without a blocking choice, as in Codex Default mode with the feature off,
+  or if a picker returns no answer and the decision is still pending, report
+  the question as `blocked` first, following `interactive_menu.md`. Its
+  `--msg` is the question text's first line, such as `Q60/Q73 13%: <title>`.
+  In the final message give the full explanation from the context table
+  through the consequences and plan step, then the numbered choices.
+  Repeat the explanation even if it appeared in an earlier progress message.
+  Never leave the reader with just a menu or a link.
 
 A typed reply, in the free-text entry or in chat, still counts. Read it as a
 choice, an amendment or a request for more explanation. Never take the
@@ -317,10 +339,11 @@ question context again, recomposes the big picture from its sources, and
 reconciles:
 
 - `explaining`: explain the first still-undecided question using saved `I`.
-- `awaiting-user-decision`: restore the pending question; retain any delivered
-  explanation and continue its clarification or answer rather than skipping it.
-  The previous session's choice died with it: ask the choice again, with the
-  `blocked` report when no blocking choice holds it.
+- `awaiting-user-decision`: first check for an explicit reply, clarification
+  request or hold. For a still pending question with missing delivery evidence
+  or an incomplete explanation, repeat the full explanation before asking.
+  A saved `yes` alone is insufficient. If a decision is still needed, ask the choice again,
+  with the `blocked` report when no blocking choice holds it.
 - `follow-up-review-required`: initiate the authorized replacement review.
 - `follow-up-review-in-progress`: resume that round through review ownership.
 - `reviewed`: use the current convergence gate, without launching a duplicate.

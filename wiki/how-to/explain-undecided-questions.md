@@ -42,13 +42,19 @@ result will be used and a flow diagram, both marking the step this question
 concerns. Every question gets this picture, so you can read any one of them
 on its own. The explanation then covers the behavior, a realistic example, an
 analogy, the options and tradeoffs, a recommendation, effects on related
-questions, and the plan step where the choice lands.
+questions, and the plan step where the choice lands. You can compare the
+same example under each option, including what might fail and how to check
+the result. For a plan, the example identifies the relevant files and settings.
+
 It ends with a choice your host presents, such as a Claude Code question
 dialog, so the agent shows as waiting for you rather than done. Codex uses
-its blocking picker when the current turn provides one. Otherwise it lists
-the options and reports a `blocked` status to your terminal, which tuios and
-Windows Terminal show. Pick an
-option, or type your qualifications or a clarification request. When you ask
+its blocking picker when the current turn provides one. If there is no picker
+or it closes without an answer, the question stays open. The final message
+includes the full explanation followed by numbered choices, even if your host
+collapsed the earlier messages. The agent reports a `blocked` status to your
+terminal, which tuios and Windows Terminal show.
+
+Pick an option, or type your qualifications or a clarification request. When you ask
 what a notion means, the agent explains it, then introduces it in the umbrella
 draft, the topic draft and the effort's documents up to the one under review,
 and explains it again, in more detail, in every later question that involves
