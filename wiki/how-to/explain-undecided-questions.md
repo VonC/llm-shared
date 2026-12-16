@@ -40,11 +40,14 @@ where it sits and its status, it describes the bigger picture: the umbrella's
 goal when there is one, then the topic's purpose, a walkthrough of how the
 result will be used and a flow diagram, both marking the step this question
 concerns. Every question gets this picture, so you can read any one of them
-on its own. The explanation then covers the behavior, a realistic example, an
-analogy, the options and tradeoffs, a recommendation, effects on related
-questions, and the plan step where the choice lands. You can compare the
-same example under each option, including what might fail and how to check
-the result. For a plan, the example identifies the relevant files and settings.
+on its own.
+
+The **Example** section shows what happens today and why a decision is needed.
+It follows the same case through each option, including what might fail and
+how to check the result. For a plan, it identifies the relevant files and
+settings. **BBQ explanation** comes immediately next and maps a familiar
+analogy to that case. The agent then compares tradeoffs, recommends an option
+and explains the effects on related questions and the plan step involved.
 
 It ends with a choice your host presents, such as a Claude Code question
 dialog, so the agent shows as waiting for you rather than done. Codex uses

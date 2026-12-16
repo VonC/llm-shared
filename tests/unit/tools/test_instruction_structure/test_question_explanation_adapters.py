@@ -159,6 +159,20 @@ def test_explanation_checks_the_decision_before_opening_the_picker() -> None:
     assert "how to verify" in " ".join(example.split())
 
 
+def test_example_explains_the_need_for_a_decision_immediately_before_bbq() -> None:
+    """Keep the concrete problem visible under its own heading before the analogy."""
+    instruction = (ROOT / "instructions" / f"{SKILL}.md").read_text(encoding="utf-8")
+    step = instruction.split("2. Explain it with", 1)[1].split("3. Save", 1)[0]
+    assert "`### Example` immediately before `### BBQ explanation`" in " ".join(step.split())
+    template = (ROOT / "templates/question-explanation.template.md").read_text(encoding="utf-8")
+    headings = re.findall(r"^#{1,6} .+$", template, re.MULTILINE)
+    assert headings.count("### Example") == headings.count("### BBQ explanation") == 1
+    assert headings[headings.index("### Example") + 1] == "### BBQ explanation"
+    example = template.split("\n### Example\n", 1)[1].split("\n### BBQ explanation\n", 1)[0]
+    order = _ordered(" ".join(example.split()), "why this question needs a decision", "each option")
+    assert order == sorted(order)
+
+
 def test_unanswered_picker_preserves_the_explanation_in_the_final_message() -> None:
     """Both fallback routes must include the complete explanation before the numbered choices."""
     instruction = (ROOT / "instructions" / f"{SKILL}.md").read_text(encoding="utf-8")

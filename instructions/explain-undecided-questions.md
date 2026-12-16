@@ -172,13 +172,19 @@ percentage. Skip already decided questions without changing `I` or renumbering.
    current undecided count, then its status, then
    the big picture with this question's step marked, as
    [composed above](#compose-the-big-picture-shown-before-every-question),
-   then concrete behavior, realistic example, options and tradeoffs,
+   then concrete behavior, a realistic example, an analogy, options and tradeoffs,
    recommendation, effects on other questions, and where the choice lands.
    Keep the decision within the document's scope; its context comes from the
    umbrella, the draft and the effort's other documents too.
-   Before asking for a choice, check the explanation against the template. Walk
-   the same concrete case through each option. Show what happens today, what
-   changes, what can go wrong and how the reader could verify the outcome.
+   In every full explanation, show the exact heading `### Example` immediately
+   before `### BBQ explanation`. Keep both headings unnumbered. Examples in
+   the walkthrough or option descriptions cannot replace the Example section.
+   Start that section with a realistic trigger and what the reader would
+   observe under the current behavior. Explain why this question needs a
+   decision before comparing solutions. Walk the same concrete case through
+   each option, including what changes, what can go wrong and how to verify it.
+   Use the BBQ section to explain that case by analogy and map its parts back
+   to the case. Check both headings and their order before asking for a choice.
    For a plan, use the actual files and settings that control the behavior.
    Distinguish observed behavior from planned changes. If the reader would
    still have to ask what a term means or why the options differ, fill that

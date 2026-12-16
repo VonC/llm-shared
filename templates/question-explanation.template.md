@@ -2,7 +2,8 @@
 
 Render one question at a time. The instruction owns the fixed batch start and
 percentage; the scanner supplies question identities and decision evidence.
-Replace placeholders, and omit an analogy only when it would not clarify.
+Replace placeholders. Keep the Example and BBQ explanation sections together
+in every full explanation. Preserve their exact headings without numbering.
 
 ## Where this question sits
 
@@ -84,15 +85,16 @@ the question involves none.}
 
 ### Example
 
-{Follow one realistic case from today's behavior through each option. Name
-the relevant inputs, steps and observable result, a failure the reader might
-encounter and how to verify the result. For a plan, show the current files
-and settings alongside the proposed changes.}
+{Give one realistic input or event. Show what happens today and the problem
+or uncertainty the reader encounters. State why this question needs a decision.
+Then follow the same case through each option, including the observable result,
+what could fail and how to verify the result. For a plan, show the current
+files and settings alongside the proposed changes.}
 
 ### BBQ explanation
 
-{A short analogy. Close with an explicit mapping from each analogy element
-to the real concept; do not make the user infer the correspondence.}
+{Give a short analogy for the example above. Map each part of the analogy
+to its counterpart in the example.}
 
 | Option | Resulting behavior | Advantages | Drawbacks |
 | --- | --- | --- | --- |
