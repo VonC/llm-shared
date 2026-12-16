@@ -64,6 +64,20 @@ def _tracked_text(root: Path, path: str, *, index: bool) -> str | None:
     return content.stdout
 
 
+def _validation_subject_steps(head_text: str, staged_text: str) -> list[str]:
+    """Keep independent completions and reopenings whose owner is not completing."""
+    head_steps = parse_validation_steps(head_text)
+    verified = {step.number for step in head_steps if step.verified}
+    reopened = {step.number: step.reopened_for for step in head_steps if step.reopened_for}
+    completed = [
+        step.number for step in parse_validation_steps(staged_text)
+        if step.verified and step.number not in verified
+    ]
+    # Only an independent completion can own another step's validation.
+    owners = set(completed).difference(reopened)
+    return [number for number in completed if reopened.get(number) not in owners]
+
+
 def completed_validation_subject_requirements(
     root: Path,
     paths: tuple[str, ...],
@@ -78,19 +92,13 @@ def completed_validation_subject_requirements(
         if staged_text is None:
             continue
         head_text = _tracked_text(root, path, index=False) or ""
-        head_steps = {step.number: step.verified for step in parse_validation_steps(head_text)}
-        for step in parse_validation_steps(staged_text):
-            if not step.verified or head_steps.get(step.number, False):
-                continue
-            requirements.append(
-                CommitPlanSubjectRequirement(
-                    path=PurePosixPath(path.replace("\\", "/")).as_posix(),
-                    subject=(
-                        f"docs({match.group('slug')}): "
-                        f"record step {step.number} validation"
-                    ),
-                ),
+        requirements.extend(
+            CommitPlanSubjectRequirement(
+                path=PurePosixPath(path.replace("\\", "/")).as_posix(),
+                subject=f"docs({match.group('slug')}): record step {number} validation",
             )
+            for number in _validation_subject_steps(head_text, staged_text)
+        )
     return tuple(requirements)
 
 

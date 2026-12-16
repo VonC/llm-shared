@@ -71,7 +71,9 @@ if TYPE_CHECKING:
 # captured id is the \d+(?:\.\d+)*[A-Za-z]* token, so a sub-step written either as
 # a lettered suffix (4A) or a dotted segment (1.1) is kept whole and never read as
 # the bare parent number (Q42).
-ANALYSIS_RE = re.compile(r"analysis of step\s+(\d+(?:\.\d+)*[A-Za-z]*)", re.IGNORECASE)
+_STEP_ID = r"\d+(?:\.\d+)*[A-Za-z]*"
+ANALYSIS_RE = re.compile(rf"analysis of step\s+({_STEP_ID})", re.IGNORECASE)
+_REOPENED_RE = re.compile(rf"^Reopened for Step\s+({_STEP_ID})(?:\.(?=\s|$)|$)", re.IGNORECASE)
 # The template's status heading; it outranks a same-id summary heading such as
 # implementation-check.md's "## Analysis of Step x Implementation".
 STATE_HEADING_RE = re.compile(r"implementation state", re.IGNORECASE)
@@ -105,11 +107,13 @@ class PlanStep:
         not_implemented: Whether its status line starts with ``No`` (Q46), distinct
             from a placeholder status (neither ``Yes`` nor ``No``) that leaves both
             flags False and keeps the plain implement body.
+        reopened_for: The step explicitly named in the prior reopening status.
     """
 
     number: str
     verified: bool
     not_implemented: bool = False
+    reopened_for: str | None = None
 
 
 @dataclass(frozen=True)
@@ -161,23 +165,6 @@ def _first_status_line(lines: list[str], start: int) -> str | None:
     return lines[cursor] if cursor < len(lines) else None
 
 
-def _status_is_yes(lines: list[str], start: int) -> bool:
-    """Return whether the first non-empty line from ``start`` begins with Yes."""
-    line = _first_status_line(lines, start)
-    return line is not None and STATUS_YES_RE.match(line) is not None
-
-
-def _status_is_no(lines: list[str], start: int) -> bool:
-    """Return whether the first non-empty line from ``start`` begins with No (Q46).
-
-    A leading ``No`` with a word boundary marks the step not implemented; a
-    ``No``-prefixed word such as ``Not started`` does not, so it stays a
-    placeholder that keeps the plain implement body.
-    """
-    line = _first_status_line(lines, start)
-    return line is not None and STATUS_NO_RE.match(line) is not None
-
-
 def parse_validation_steps(text: str) -> list[PlanStep]:
     """Return the plan steps parsed from the validation plan text (Q15).
 
@@ -199,10 +186,13 @@ def parse_validation_steps(text: str) -> list[PlanStep]:
         is_state = STATE_HEADING_RE.search(line) is not None
         if number in found and (number in from_state or not is_state):
             continue
+        status = (_first_status_line(lines, index + 1) or "").strip()
+        reopened = _REOPENED_RE.match(status)
         found[number] = PlanStep(
             number=number,
-            verified=_status_is_yes(lines, index + 1),
-            not_implemented=_status_is_no(lines, index + 1),
+            verified=STATUS_YES_RE.match(status) is not None,
+            not_implemented=STATUS_NO_RE.match(status) is not None,
+            reopened_for=reopened.group(1) if reopened else None,
         )
         if is_state:
             from_state.add(number)

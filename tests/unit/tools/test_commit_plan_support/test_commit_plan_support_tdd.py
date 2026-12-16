@@ -233,6 +233,48 @@ def test_validation_without_new_yes_has_no_subject_requirement(
     ) == ()
 
 
+@pytest.mark.parametrize(
+    ("owner_before", "owner_after", "expected"),
+    [
+        ("Not started.", "Yes.", ["2", "4.1b"]),
+        ("Not started.", "No.", ["1", "2", "3"]),
+        ("Yes.", "Yes.", ["1", "2", "3"]),
+        ("Reopened for Step 1.", "Yes.", ["1", "2", "3", "4.1b"]),
+    ],
+)
+def test_reopened_steps_share_only_their_newly_completed_owner_subject(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    owner_before: str,
+    owner_after: str,
+    expected: list[str],
+) -> None:
+    """Two reopened steps may share a validation commit with their explicit owner."""
+    path = "docs/plan.v1.0.topic.validation.md"
+
+    def plan(statuses: list[str]) -> str:
+        return "".join(
+            f"### Analysis of Step {number} implementation state\n\n{status}\n"
+            for number, status in zip(("1", "2", "3", "4.1b"), statuses, strict=True)
+        )
+
+    reopened = "Reopened for Step 4.1b. Amend timing criteria."
+    _return_git_outputs(
+        monkeypatch,
+        {
+            ("ls-files", "--stage", "--", path): "index entry\n",
+            ("show", f":{path}"): plan(["Yes.", "Yes.", "Yes.", owner_after]),
+            ("ls-tree", "--name-only", "HEAD", "--", path): f"{path}\n",
+            ("show", f"HEAD:{path}"): plan([reopened, "No.", reopened, owner_before]),
+        },
+    )
+
+    requirements = commit_plan_support.completed_validation_subject_requirements(tmp_path, (path,))
+    assert [item.subject for item in requirements] == [
+        f"docs(topic): record step {number} validation" for number in expected
+    ]
+
+
 def test_deleted_validation_plan_has_no_completion_requirement(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
