@@ -2041,6 +2041,10 @@ implementation mechanisms to the child designs.
   - Unfinished umbrellas merge items back and hand off the next pending item,
     with no tag. Exhausted umbrella/standalone integration requires the exact
     proposed merge confirmation; allow stopping on develop for other umbrellas.
+  - A merge-back into an umbrella with unfinished items never stops on the
+    target version: Step 3's "no new release version can be derived" stop
+    applies only to a run that goes on to release files or a tag, never to an
+    item that Step 7A hands off without a tag.
   - Confirm the complete merge to main and its release consequence separately.
     After that merge, automatically continue through preparation/readiness and
     the consuming release gate/tag. A fresh on-main run keeps explicit tag intent;
