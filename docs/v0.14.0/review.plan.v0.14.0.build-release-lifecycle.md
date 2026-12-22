@@ -818,7 +818,7 @@ Requested changes:
 
 Finish the single-result check in “Launcher channel for the handoff path” and its Step 10 and 14 native cases.
 
-1. The runtime file note specifies a.release-handoff.<id>.bat. The example uses %%~nF, which removes the extension. An existing a.release-handoff.abcdefgh.cmd passes the prefix and nonempty-id tests and reaches CALL. A completion check afterwards is too late to prevent that call. Require an existing regular file with the full handoff name, including the .bat extension and a valid id, before CALL. Test the wrong extension with the correct stem and an existing file in both expansion modes.
+1. The runtime file note specifies `a.release-handoff.<id>.bat`. The example uses %%~nF, which removes the extension. An existing a.release-handoff.abcdefgh.cmd passes the prefix and nonempty-id tests and reaches CALL. A completion check afterwards is too late to prevent that call. Require an existing regular file with the full handoff name, including the .bat extension and a valid id, before CALL. Test the wrong extension with the correct stem and an existing file in both expansion modes.
 2. FOR /F ignores empty lines and, by default, lines beginning with a semicolon. A valid path accompanied by either line still passes the example despite the stated exactly-one-line contract. Check the physical output before any line filtering in both the handoff and alias root channels. Allow the normal line terminator. Include a valid line plus an extra blank line and a valid line plus a semicolon-leading diagnostic. Assert no handoff or build call, failure status, cleanup and preserved recovery evidence where applicable.
 
 ### Writer instructions for plan build-release-lifecycle round 3
@@ -1551,11 +1551,11 @@ Umbrella draft, "Engine and launchers":
 
 Umbrella draft, first acceptance criterion of item 6:
 
-  - Inspect the consuming build, preserve its gate, its status and the build
-    arguments that item 5 supports, and install its argument check and the
-    correct pre/post calls, including all-argument missing-tooling handling.
-    Generate/merge .release.ini with pin, minimum, mode/archive policy and
-    participating roots; preserve existing project settings/comments.
+- Inspect the consuming build, preserve its gate, its status and the build
+  arguments that item 5 supports, and install its argument check and the
+  correct pre/post calls, including all-argument missing-tooling handling.
+  Generate/merge .release.ini with pin, minimum, mode/archive policy and
+  participating roots; preserve existing project settings/comments.
 
 Requirement, and the same sentences in the topic draft:
 
