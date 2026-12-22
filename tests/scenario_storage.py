@@ -254,6 +254,14 @@ class ScenarioStorage:
         except OSError:
             return False
 
+    def observed(self, path: Any, *, follow: bool = True) -> tuple[str, int] | None:
+        """Return the kind and identity of an entry, or None where a native probe answers no: missing, or a link cycle."""
+        try:
+            entry = self._entry(path, follow=follow)
+        except OSError:
+            return None
+        return entry.kind, entry.st_ino
+
     def isfile(self, path: Any) -> bool:
         """Recognize a regular file."""
         return self._kind(path, "file")

@@ -227,6 +227,7 @@
     "runtest",
     "runtestloop",
     "rwst",
+    "samefile",
     "sdist",
     "sers",
     "sessionfinish",
