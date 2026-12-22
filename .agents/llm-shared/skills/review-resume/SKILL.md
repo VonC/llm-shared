@@ -1,7 +1,7 @@
 ---
 name: review-resume
 description: Resume an interrupted review through its typed migration, status, and role workflow.
-llm_nature: codex
+llm_nature: unknown
 ---
 
-Read and follow [the canonical instruction](../../../../instructions/review-resume.md)
+# Read and follow [the canonical instruction](../../../../instructions/review-resume.md)

@@ -83,14 +83,14 @@ def test_codex_plugin_redirects_every_instruction(instruction_name: str) -> None
         f"[`instructions/{instruction_name}`]"
         f"(../../../instructions/{instruction_name}).\n"
     )
-    assert skill.rstrip().endswith(skill_redirect)
+    assert skill.split("---\n", 2)[2].strip().removeprefix("# ") == skill_redirect
     assert (plugin / "skills" / skill_name / "../../../../instructions" / instruction_name).is_file()
     assert (plugin / "instructions" / "../../../instructions" / instruction_name).is_file()
     packaged_body = packaged
     if packaged.startswith("---\n"):
-        assert LlmNatureDetector.adapter_nature(packaged) is LlmNature.CODEX
+        assert LlmNatureDetector.adapter_nature(packaged) is LlmNature.UNKNOWN
         packaged_body = packaged.split("---\n", 2)[2].lstrip("\n")
-    assert packaged_body == packaged_redirect
+    assert packaged_body in {packaged_redirect, "# " + packaged_redirect.removesuffix(".\n") + "\n"}
     assert packaged.encode("utf-8") != source
 
 

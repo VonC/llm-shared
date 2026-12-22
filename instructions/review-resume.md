@@ -34,8 +34,10 @@ an exchange, role, or next action from filenames or prose.
 
 Only after a ready recheck, run `resume-inspect`. Supply the invoked adapter's
 schema-validated `llm_nature` as `--trusted-host-hint` when it names a known
-host; omit the hint for `unknown` and use host detection. Do not infer a model
-from its protocol role. Supply `--role requestor` or `--role reviewer` only
+host. Shared adapters under `.agents/` declare `unknown` because several hosts
+can load the same file. For `unknown`, omit the hint on both `resume-inspect`
+and `claim` so each command detects the host from its environment. Do not infer
+a model from its protocol role. Supply `--role requestor` or `--role reviewer` only
 when the user selected that role.
 
 With `--role reviewer` and no selected document, inspection returns only

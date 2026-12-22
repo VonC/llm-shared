@@ -12,9 +12,13 @@ files, and tools it needs. **LLM-specific scaffolding** supplies the discovery
 metadata and redirects the host to those shared instructions; the workflow
 body stays in one place.
 
+On Windows, agents that discover user skills in `%USERPROFILE%\.agents\skills`
+can share one link to `.agents/llm-shared/skills/` in the clone. These
+adapters leave host identification to the agent running the workflow.
+
 | LLM / host | Current compatibility |
 | --- | --- |
-| OpenAI ChatGPT/Codex | Supported user skills: `%USERPROFILE%\.agents\skills` links to the skill adapters in `.agents/llm-shared/` |
+| OpenAI ChatGPT/Codex | Reads the [shared user skills](wiki/how-to/link-the-skills-into-codex.md) as `$llm-shared:<skill>` |
 | Anthropic Claude Code | Supported skills in `.claude/skills/` |
 | Google Gemini through Antigravity | Supported workflows in `.agent/workflows/` |
 | GitHub Copilot | Supported skills, prompts, and agent adapters in `.github/` |

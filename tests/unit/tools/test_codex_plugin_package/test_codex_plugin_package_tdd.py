@@ -86,7 +86,8 @@ def test_main_validate_reports_the_skill_count(
         (f"name: sample\ndescription: {'x' * 1025}\n", "at most 1024 characters"),
         ("name: sample\ndescription: x\nextra: y\n", "unexpected front matter key 'extra'"),
         ("name: sample\ndescription: x\nmetadata: flat\n", "metadata must be a mapping"),
-        ("name: sample\ndescription: x\nllm_nature: claude\n", "llm_nature must be codex"),
+        (_DEFAULT_HEADER + "llm_nature: claude\n", "llm_nature must be unknown"),
+        (_DEFAULT_HEADER + "llm_nature: codex\n", "llm_nature must be unknown"),
         ("name: sample\nname: sample\ndescription: x\n", "duplicate front matter key 'name'"),
         ("name sample\ndescription: x\n", "unsupported front matter line"),
         ("  indented: x\nname: sample\ndescription: x\n", "unsupported front matter line"),
@@ -118,7 +119,7 @@ def test_supported_front_matter_forms_are_accepted(tmp_path: Path) -> None:
     header = (
         "name: sample\n"
         "description: 'It''s the sample workflow.'\n"
-        "llm_nature: codex\n"
+        "llm_nature: unknown\n"
         "metadata:\n"
         '  owner: "VonC"\n'
         "  tier: core\n"

@@ -40,6 +40,12 @@ def _redirect_body(adapter: Path) -> str:
     return content
 
 
+def _is_redirect(adapter: Path, expected: str) -> bool:
+    """Accept the sole redirect as a sentence or a Markdown heading."""
+    body = _redirect_body(adapter).rstrip()
+    return body in {expected, f"# {expected.removesuffix('.')}"}
+
+
 def _instruction_errors(adapter_root: Path, canonical: Path) -> list[str]:
     """Check the compatibility redirect and the skill wrapper of one instruction."""
     errors: list[str] = []
@@ -48,11 +54,11 @@ def _instruction_errors(adapter_root: Path, canonical: Path) -> list[str]:
     instruction_url = _relative_url(packaged_instruction, canonical)
     expected_instruction = (
         "Read and follow the canonical instruction at "
-        f"[`instructions/{name}`]({instruction_url}).\n"
+        f"[`instructions/{name}`]({instruction_url})."
     )
     if not packaged_instruction.is_file():
         errors.append(f"missing instruction redirect: {packaged_instruction}")
-    elif _redirect_body(packaged_instruction) != expected_instruction:
+    elif not _is_redirect(packaged_instruction, expected_instruction):
         errors.append(
             f"wrong clone-relative redirect: {packaged_instruction} "
             f"(expected {instruction_url})",
@@ -61,12 +67,10 @@ def _instruction_errors(adapter_root: Path, canonical: Path) -> list[str]:
     skill_name = canonical.stem.replace("_", "-")
     packaged_skill = adapter_root / "skills" / skill_name / "SKILL.md"
     skill_url = _relative_url(packaged_skill, canonical)
-    expected_suffix = f"Read and follow [the canonical instruction]({skill_url})"
+    expected_skill = f"Read and follow [the canonical instruction]({skill_url})"
     if not packaged_skill.is_file():
         errors.append(f"missing skill redirect: {packaged_skill}")
-    elif not packaged_skill.read_text(encoding="utf-8").rstrip().endswith(
-        expected_suffix,
-    ):
+    elif not _is_redirect(packaged_skill, expected_skill):
         errors.append(
             f"wrong clone-relative redirect: {packaged_skill} "
             f"(expected {skill_url})",

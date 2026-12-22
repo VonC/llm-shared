@@ -21,7 +21,7 @@ _REDIRECT_KIND_COUNT = 3
 _PACKAGE = Path(".agents") / "llm-shared"
 
 
-@pytest.mark.parametrize("frontmatter", ["", "---\nllm_nature: codex\n---\n\n"])
+@pytest.mark.parametrize("frontmatter", ["", "---\nllm_nature: unknown\n---\n\n"])
 def test_main_accepts_clone_relative_redirects(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
@@ -60,7 +60,7 @@ def test_metadata_does_not_hide_invalid_redirects(
     damage: str,
 ) -> None:
     """Metadata cannot make a cache link, forked body or unclosed header valid."""
-    clone = write_clone(tmp_path / "clone", frontmatter="---\nllm_nature: codex\n---\n\n")
+    clone = write_clone(tmp_path / "clone", frontmatter="---\nllm_nature: unknown\n---\n\n")
     adapter = clone / _PACKAGE / relative_path
     content = adapter.read_text(encoding="utf-8")
     if damage == "cache-link":
@@ -75,6 +75,19 @@ def test_metadata_does_not_hide_invalid_redirects(
 
     assert len(errors) == 1
     assert str(adapter) in errors[0]
+
+
+def test_skill_cannot_prepend_workflow_text_to_a_valid_link(tmp_path: Path) -> None:
+    """A correct final link must not hide a second instruction body."""
+    clone = write_clone(tmp_path / "clone")
+    skill = clone / _PACKAGE / "skills/sample/SKILL.md"
+    content = skill.read_text(encoding="utf-8").replace("Read and follow", "Run a local workflow.\nRead and follow")
+    skill.write_text(content, encoding="utf-8")
+
+    errors = codex_plugin_redirects.validate_redirects(clone)
+
+    assert len(errors) == 1
+    assert str(skill) in errors[0]
 
 
 @pytest.mark.parametrize("write_wrong", [False, True])

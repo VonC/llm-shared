@@ -166,7 +166,8 @@ instruction files are read only when a skill actually runs.
 - **Underscores or extra frontmatter keys**: Codex skill names refuse `_` (the
   wrapper for `fix_slow_test.md` is named `fix-slow-test`), and the `llmup`
   validator rejects keys beyond `name`, `description`, a `metadata` mapping and
-  the `llm_nature: codex` adapter hint.
+  the optional `llm_nature: unknown` field. Other agents can read the same
+  folder, so a shared skill cannot declare a specific host.
 - **Copied wrappers**: a copy in `%USERPROFILE%\.agents\skills` or
   `%USERPROFILE%\.codex\skills` goes stale and misses every new skill; keep the
   link.

@@ -1,8 +1,8 @@
-r"""Validate the llm-shared Codex skill package.
+r"""Validate the shared skill wrappers and their Codex manifest.
 
 ``validate`` checks the manifest and every ``skills/<name>/SKILL.md`` wrapper:
 no BOM, closed front matter limited to ``name``, ``description``, a
-``metadata`` mapping and the ``llm_nature: codex`` adapter hint. It uses the
+``metadata`` mapping and an optional ``llm_nature: unknown`` field. It uses the
 standard library only, so ``llmup`` runs it with the llm-shared Python,
 without PyYAML or an isolated ``uv`` environment, and it never writes.
 
@@ -121,8 +121,8 @@ def _optional_problems(fields: dict[str, object]) -> list[str]:
     problems = [f"unexpected front matter key {key!r}" for key in sorted(set(fields) - _SKILL_KEYS)]
     if not isinstance(fields.get("metadata", {}), dict):
         problems.append("metadata must be a mapping")
-    if fields.get("llm_nature", "codex") != "codex":
-        problems.append("llm_nature must be codex in the Codex plugin")
+    if "llm_nature" in fields and fields["llm_nature"] != "unknown":
+        problems.append("llm_nature must be unknown in shared skills")
     return problems
 
 

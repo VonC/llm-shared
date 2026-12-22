@@ -49,10 +49,9 @@ To integrate another host, follow
 ├─ CLAUDE.md                 redirect to rules/chat.md
 └─ skills/<skill>/SKILL.md   mirrors .github/skills/
 AGENTS.md                    the Codex channel: run_commands pointer + groundhog section
-.agents/llm-shared/          ChatGPT Codex skill package, linked from
-│                            %USERPROFILE%\.agents\skills
+.agents/llm-shared/          shared skills and Codex discovery metadata
 ├─ .codex-plugin/plugin.json manifest; its name gives the llm-shared: prefix
-├─ skills/<skill>/SKILL.md   BOM-less wrappers with discovery metadata
+├─ skills/<skill>/SKILL.md   host-neutral wrappers linked from %USERPROFILE%\.agents\skills
 ├─ instructions/             compatibility redirects to root instructions/
 └─ rules/                    compatibility redirect to root rules/
 .agent/workflows/<skill>.md  Google Antigravity workflow wrappers,

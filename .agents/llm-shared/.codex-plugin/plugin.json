@@ -2,7 +2,7 @@
   "version": "0.1.0",
   "name": "llm-shared",
   "skills": "./skills/",
-  "description": "Shared local Codex skills and branch-aware release workflows.",
+  "description": "Shared local skills and branch-aware release workflows.",
   "author": {
     "name": "VonC"
   },
@@ -13,7 +13,7 @@
       "Skills"
     ],
     "longDescription": "Local shared workflows for commit grouping, planning, implementation, review, documentation, and release preparation.",
-    "shortDescription": "Shared local Codex skills and workflows",
+    "shortDescription": "Shared local skills and workflows",
     "defaultPrompt": [
       "Group commit messages",
       "Implement a plan step",

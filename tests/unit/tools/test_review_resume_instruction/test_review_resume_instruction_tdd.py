@@ -17,14 +17,22 @@ import pytest
 from tools import prompt_workflow_skill as skill
 from tools.llm_nature import InvalidLlmNatureError, LlmNature, LlmNatureDetector
 from tools.prompt_workflow_models import Topic
+from tools.review_exchange_models import ArtifactState, ReviewRole
+from tools.review_resume import (
+    ResumeDecisionOutcome,
+    ResumeExchange,
+    ReviewResumeService,
+)
 
 _ROOT = Path(__file__).resolve().parents[4]
+_SHARED_SKILL = ".agents/llm-shared/skills/review-resume/SKILL.md"
 _ADAPTERS = (
     (".agent/workflows/review-resume.md", LlmNature.GEMINI),
-    (".agents/llm-shared/instructions/review-resume.md", LlmNature.CODEX),
-    (".agents/llm-shared/skills/review-resume/SKILL.md", LlmNature.CODEX),
+    (".agents/llm-shared/instructions/review-resume.md", LlmNature.UNKNOWN),
+    (_SHARED_SKILL, LlmNature.UNKNOWN),
     (".claude/skills/review-resume/SKILL.md", LlmNature.CLAUDE),
     (".github/skills/review-resume/SKILL.md", LlmNature.UNKNOWN),
+    (".grok/commands/review-resume.md", LlmNature.UNKNOWN),
 )
 
 
@@ -40,6 +48,33 @@ def test_provider_is_a_validated_direct_pointer(path: str, nature: LlmNature) ->
     assert "ownership" not in body
     assert "../.agents" not in body
     assert "../.claude" not in body
+
+
+@pytest.mark.parametrize(("environment", "role"), [
+    ({"CODEX_THREAD_ID": "thread"}, ReviewRole.REQUESTOR),
+    ({"CLAUDECODE": "1"}, ReviewRole.REVIEWER),
+    ({}, None),
+    ({"CODEX_THREAD_ID": "thread", "CLAUDECODE": "1"}, None),
+])
+def test_shared_skill_selects_only_the_detected_host_role(
+    environment: dict[str, str], role: ReviewRole | None,
+) -> None:
+    """The same installed skill can resume either side of one exchange."""
+    detector = LlmNatureDetector()
+    nature = detector.adapter_nature((_ROOT / _SHARED_SKILL).read_text(encoding="utf-8"))
+    hint = None if nature is LlmNature.UNKNOWN else nature
+    host = detector.detect(environment, trusted_hint=hint).nature
+    exchange = ResumeExchange(ArtifactState.REQUEST_PENDING, LlmNature.CODEX, LlmNature.CLAUDE)
+    service = ReviewResumeService()
+    decision = service.decide(host, (exchange,))
+    assert decision.role is role
+    if role is None:
+        assert decision.outcome is ResumeDecisionOutcome.ROLE_SELECTION_REQUIRED
+    else:
+        assert decision.outcome is ResumeDecisionOutcome.READY
+        other = ReviewRole.REQUESTOR if role is ReviewRole.REVIEWER else ReviewRole.REVIEWER
+        conflict = service.decide(host, (exchange,), forced_role=other)
+        assert conflict.outcome is ResumeDecisionOutcome.CONFIRMATION_REQUIRED
 
 
 @pytest.mark.parametrize("metadata", [
