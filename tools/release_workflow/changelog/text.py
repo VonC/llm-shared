@@ -171,6 +171,10 @@ class FenceTracker:
         inside: list[bool] = []
         opened: tuple[int, bytes] | None = None
         for index, line in enumerate(lines):
+            if opened is None and b"```" not in line and b"~~~" not in line:
+                # Most lines hold no run a fence could open with: no pattern to match.
+                inside.append(False)
+                continue
             text = strip_ending(line)
             if opened is None:
                 run = _opening(text)
