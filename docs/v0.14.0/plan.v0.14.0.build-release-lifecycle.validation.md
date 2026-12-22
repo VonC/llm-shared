@@ -49,9 +49,14 @@ Performance check section.
 
 ### Analysis of Step 1 implementation state
 
-Not started. Step 1 is not implemented because `bootstrap.py` still puts the
-whole tooling root at the front of Python's import path, and no inventory of the
-executable inputs exists.
+Yes. Step 1 has been fully implemented.
+
+The bootstrap registers only the `tools` package from its exact file, binds the
+two shared review modules before the engine is imported and no longer touches
+the import path. The inventory names every executable input, and one test case
+per file checks it against the sources. Code review round 1 found three ways a
+new dependency could escape that check and a quadratic directory filter; each
+is repaired with its own cases (see "Code review round 1 repairs" below).
 
 ### Goal for Step 1
 
@@ -67,27 +72,128 @@ every executable input, proven complete by a test.
 
 ### What was implemented for Step 1
 
-_(empty — no check has taken place yet.)_.
+- **Bootstrap**: `register_tools` loads `tools/__init__.py` by exact path, which
+  leaves `tools` as the only search location of its submodules. `load_engine`
+  then binds the review modules, except for the download worker, and imports the
+  engine module of the entry kind. The insertion of the root in `sys.path` is
+  gone; `rg -n 'sys.path.insert' tools/release_workflow` finds nothing. `_load`
+  serves both the private helpers and the package.
+- **Binding**: `bind_review_modules` checks that both sources exist, loads
+  `review_exchange_models` then `review_artifact_configuration` from their exact
+  files, registers them on the `tools` package and checks each origin. A missing
+  source gives status 2 and names the file, 69 for `gcliff`, before either
+  module runs and without a fallback to bytecode.
+- **Inventory**: `inventory` lists the engine's package with its data files, and
+  the six fixed files outside it. A folder that cannot be listed is an error,
+  and a linked folder is listed by its own name, since the walk does not enter
+  it. `alternatives` names the package folders and extension modules Python
+  would load before either review source.
+- **Closure checks**: each Python input is one case. Its `tools` imports stay in
+  the inventory. Every other way to load a module or locate a file is declared
+  use by use, with its whole expression: loaders, `__file__`, the paths derived
+  from it, the tooling root and the `tools` package object. The checks found one
+  reference beyond the files named in the plan: `review_exchange_models.py`
+  locates `.review-exchange.ini` from its own path. It is declared, since the
+  engine takes only the error class and the artifact-home reader, and neither
+  opens that file. The names `tools/__init__.py` re-exports on demand have their
+  own list of allowed imports.
+- **Code review round 1 repairs**: a loader under another name, a lazy attribute
+  of the `tools` package and a second read derived from a declared path are now
+  refused, each seeded in a copy of a real input; so are a loader or the package
+  named in a string, a wildcard import, a path under another name, a read below
+  the tooling root and a declared read changed in place. The inventory looks
+  linked folders up in a set, with regular and linked siblings in its case.
+- **Limit of the closure checks**: they follow names, not values. A path passed
+  to a function under another parameter name is seen where it is handed over,
+  not where it is read.
+- **Files beyond the plan's list**: `memory_imports.py` lets Python's import
+  system read the in-memory scratch files, without which the shadow tests would
+  pass for lack of a shadow; `conftest.py` restores the `tools` registration in
+  `bootstrap_state`. `test_changelog_history_acceptance_tdd.py` was already
+  close to the CPU limit, at the same cost before and after this step, and
+  stopped the gate on a busy machine: its cases now start from authored states,
+  which new cases hold byte for byte to a real revision and a real move.
+- **CPU cost of whole changelog commands**: the same limit stopped a later gate
+  in cases this step does not touch, so their shared cost is lower. In
+  `changelog/text.py` the fence tracker skips a line without three backticks or
+  tildes, which no fence can open on. The simulated file system
+  (`tests/memory_filesystem.py`, `tests/scenario_storage.py`) answers the common
+  path probes directly, and two cases in `tests/unit/test_scenario_storage.py`
+  hold those answers to the native route.
+- **Transcript correction**: one file name in the round 3 answer of
+  `review.plan.v0.14.0.build-release-lifecycle.md` is now a code span, as the
+  user authorized, because the Markdown check read `<id>` as HTML.
+- **Validation evidence**: the shipped launchers ran with a temporary
+  `argparse.py` at the root of this checkout, which never executed. The native
+  record was refreshed at milestone `final`: 16 checks of 16 passed.
+- **Line counts** for `bootstrap.py` and `executable_inputs.py` are 310 and 128.
+  The longest staged Python file is `tests/scenario_storage.py` at 416 lines.
+  All staged Python files remain below the 650-line ceiling.
 
 ### New types or classes introduced for Step 1
 
-_(empty — no check has taken place yet.)_.
+- `ExecutableInputs`: the root and the relative paths of one checkout's
+  executable inputs; Step 4 fingerprints them.
+- `InputsModule`: the bootstrap's typed view of the binding helper.
+- `memory_imports`, `sourceless` and `import_state`: test support for the import
+  system and for restoring what a bootstrap run registers.
 
 ### Architecture check for Step 1
 
-_(empty — no check has taken place yet.)_.
+- **Bootstrap boundary**: `executable_inputs.py` imports the standard library
+  only, so the bootstrap loads it by exact path before `tools` is trusted.
+- **Boundary direction** stays intact. The lazy imports in `artifacts.py`
+  return the bound modules. The changelog optimization stays within the text
+  parser and adds no dependency.
+- **Two exact loaders**: the bootstrap needs one before any other module exists,
+  and the binding needs one that never considers bytecode without a source.
+
+No, there is nothing that needs to be addressed.
 
 ### Performance check for Step 1
 
-_(empty — no check has taken place yet.)_.
+- **Inventory**: O(n) in the entries of the engine's package. Linked folders are
+  looked up in a set, so no directory is filtered in quadratic time.
+- **Binding and alternatives**: a constant number of file checks and two module
+  loads per run.
+- **Test budget**: the simulated tooling holds short sources that hand over the
+  loaded review modules, which removed about 35 ms per simulated run.
+
+No, there is no performance issue that needs to be addressed.
 
 ### Unit test coverage check for Step 1
 
-_(empty — no check has taken place yet.)_.
+- **`executable_inputs.py`**: every function and branch is exercised by
+  `test_executable_inputs/`: missing and failing sources, a module that replaces
+  itself, a linked folder, an unlisted folder, and each kind of alternative.
+- **`bootstrap.py`**: the new functions are exercised by
+  `test_bootstrap_isolation_tdd.py` for a release, `gcliff` and the worker, with
+  a missing and a failing package file; the refused load specification keeps its
+  case in `test_bootstrap_tdd.py`.
+- **Fence tracking** in `changelog/text.py` is exercised by
+  `test_changelog_text_tdd.py` and `test_changelog_text_pbt.py` with plain
+  lines, both fence characters and matching and mismatched closers.
+- **Scenario probes** in `tests/memory_filesystem.py` and
+  `tests/scenario_storage.py` are compared with the stat route in
+  `tests/unit/test_scenario_storage.py`, including a replaced `Path.stat`.
+- **Scope of the evidence** comes from `pyproject.toml`. The writer reports
+  100% line coverage for the measured `tools` sources in the whole-suite speed
+  run. Static review found references for the helpers outside that scope in
+  fixtures, launcher simulations, the native catalog and collected tests.
+
+No, there is no unit-tested class below 100% that needs completing for Step 1.
+No top-level symbol outside the measured scope appears unreferenced.
 
 ### Feature integrity for Step 1
 
-_(empty — no check has taken place yet.)_.
+- **Existing commands**: every entry kind keeps its module, arguments and
+  statuses; the existing bootstrap, launcher, artifact and download worker cases
+  pass unchanged.
+- **Diagnostics**: a missing review source is a new readiness failure, with the
+  existing message and remedy.
+- **Intentional change**: a module placed at the tooling root no longer loads.
+
+No existing feature or reporting capability appears impaired.
 
 ---
 
