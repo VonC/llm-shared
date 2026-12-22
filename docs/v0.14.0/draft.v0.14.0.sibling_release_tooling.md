@@ -277,6 +277,17 @@ directory changes, separate shells, subprocesses and linked worktrees.
   The launcher calls then deletes it. Values and arguments must survive spaces,
   quotes, `%`, `!`, `&` and other batch metacharacters without executing notes
   or titles as commands; failure produces no partially usable handoff.
+  Item 5 replaces two points of this bullet, by its requirement and by the
+  decisions Q06 and Q10 of its plan (2026-12-22):
+  - Supported build arguments keep their order, grouping and values. A list
+    holding `&`, `|`, `<`, `>`, `^`, `%` or `!`, inside quotes too, or an
+    unpaired or literal quote, is refused with status 2 before anything is
+    forwarded. Accepted titles and the other handoff values still survive every
+    batch metacharacter. A title or an argument list is refused before any write
+    when the longer of its two encoded forms exceeds 7000 UTF-16 code units.
+  - The launcher deletes only its own temporary capture files, on every exit.
+    The published handoff stays in the project artifact home until a confirmed
+    cleanup finds it eligible, since it is evidence of the release.
 
 ### Supported platforms and runtime readiness
 
@@ -1974,7 +1985,8 @@ implementation mechanisms to the child designs.
 - Ownership: setup/migration/update helper, skill and LLM adapters, config/build
   templates, direct launchers and proposed llmup alias. Follow adapter rules.
 - Acceptance criteria:
-  - Inspect the consuming build, preserve its gate/arguments/status and install
+  - Inspect the consuming build, preserve its gate, its status and the build
+    arguments that item 5 supports, and install its argument check and the
     correct pre/post calls, including all-argument missing-tooling handling.
     Generate/merge .release.ini with pin, minimum, mode/archive policy and
     participating roots; preserve existing project settings/comments.
