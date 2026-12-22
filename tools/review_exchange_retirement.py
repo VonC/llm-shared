@@ -45,6 +45,18 @@ def _stopped_code_review(observation: ExchangeObservation) -> CoordinationRecord
     return record
 
 
+def _escalation_prefix(store: ReviewExchangeStore, record: CoordinationRecord) -> bytes:
+    """Verify the stopped transcript and exclude any partial retirement entry."""
+    paths = store.paths
+    if any(path.exists() for path in (paths.request, paths.answer, paths.tombstone)):
+        raise ReviewExchangeError("cannot retire outstanding review artifacts")
+    prefix = paths.transcript.read_bytes()[:record.transcript_offset]
+    footer = rf"<!-- review-entry-id: escalation-round-{record.round_number}(?:-\d+)? -->"
+    if not re.search(footer + r"\s*\Z", prefix.decode("utf-8")):
+        raise ReviewExchangeError("transcript must end with the stopped escalation")
+    return prefix
+
+
 def prepare_retirement(
     store: ReviewExchangeStore,
     observation: ExchangeObservation,
@@ -56,15 +68,10 @@ def prepare_retirement(
     if not summary.strip():
         raise ReviewExchangeError("retirement summary must be non-empty")
     record = _stopped_code_review(observation)
-    paths = store.paths
-    if any(path.exists() for path in (paths.request, paths.answer, paths.tombstone)):
-        raise ReviewExchangeError("cannot retire outstanding review artifacts")
-    prefix = paths.transcript.read_bytes()[:record.transcript_offset]
-    footer = rf"<!-- review-entry-id: escalation-round-{record.round_number}(?:-\d+)? -->"
-    if not re.search(footer + r"\s*\Z", prefix.decode("utf-8")):
-        raise ReviewExchangeError("transcript must end with the stopped escalation")
+    prefix = _escalation_prefix(store, record)
     entry_id = f"human-retirement-{escalation_sha256.lower()}-{sha256(prefix).hexdigest()}"
     if record.incomplete_transition is None:
+        paths = store.paths
         if sha256(paths.coordination.read_bytes()).hexdigest() != escalation_sha256.lower():
             raise ReviewExchangeError("escalation changed before retirement")
         if record.bound_scope_fingerprint and bound_scope_payload(paths, record) == "missing":

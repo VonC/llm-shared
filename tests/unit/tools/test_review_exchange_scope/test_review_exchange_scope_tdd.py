@@ -206,6 +206,9 @@ def test_retirement_retry_preserves_history(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A failed scope archive can resume only the same decision and exact transcript."""
+    def interrupt_archive(**_: object) -> None:
+        pytest.fail("interrupted")
+
     core, store, context, clock = published_scope
     core.publish_answer(_answer(context, clock, 1), "Rework.")
     core.consume_answer(reviewed_work_changed=False)
@@ -218,7 +221,7 @@ def test_retirement_retry_preserves_history(
         core.retire_escalation("Superseded.", digest)
     transcript.write_bytes(before)
     with monkeypatch.context() as patch:
-        patch.setattr(core, "_resolve_live_evidence", lambda **_: pytest.fail("interrupted"))
+        patch.setattr(core, "_resolve_live_evidence", interrupt_archive)
         with pytest.raises(pytest.fail.Exception, match="interrupted"):
             core.retire_escalation("Superseded.", digest)
     appended = transcript.read_bytes()
