@@ -20,6 +20,7 @@ from tools.review_exchange_ownership import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
+    from pathlib import Path
 
     from tools.review_exchange_human import ConfirmationDecision, ResolutionResult
     from tools.review_exchange_models import Actor, ArtifactState
@@ -96,6 +97,8 @@ class CorePort(Protocol):
     def cancel(self, reason: str) -> CoordinationRecord: ...
 
     def resolve_escalation(self, summary: str, *, archive: bool) -> ResolutionResult: ...
+
+    def retire_escalation(self, summary: str, escalation_sha256: str) -> tuple[Path, ...]: ...
 
     def complete(self) -> bool: ...
 

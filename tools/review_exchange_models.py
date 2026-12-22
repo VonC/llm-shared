@@ -100,6 +100,7 @@ class IncompleteTransitionKind(StrEnum):
     HUMAN_COMPLETION = "human-completion"
     HUMAN_RECLAIM = "human-reclaim"
     HUMAN_RESOLUTION = "human-resolution"
+    HUMAN_RETIREMENT = "human-retirement"
 
 
 class ArtifactState(StrEnum):

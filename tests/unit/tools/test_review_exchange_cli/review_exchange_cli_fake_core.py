@@ -167,6 +167,11 @@ class FakeCore:
         archived = (Path("a.review-archive.test.md"),) if archive else ()
         return ResolutionResult(self.record, archived)
 
+    def retire_escalation(self, summary: str, escalation_sha256: str) -> tuple[Path, ...]:
+        """Record a human retirement bound to one exact escalation."""
+        self._call("retire_escalation", summary, escalation_sha256)
+        return (Path("a.review-archive.test.md"),)
+
     def complete(self) -> bool:
         """Record owning-action completion."""
         self._call("complete")

@@ -27,6 +27,7 @@ from tools.review_exchange_models import (
     ReviewRole,
 )
 from tools.review_exchange_models_coordination import CoordinationRecord
+from tools.review_exchange_retirement import prepare_retirement
 from tools.review_exchange_scope import archive_scope_capture, remove_scope_capture
 from tools.review_exchange_store import TranscriptEntry
 
@@ -318,6 +319,19 @@ class ReviewExchangeHumanMixin(ABC):
         if shape not in {(True, False, False), (False, False, False)}:
             raise ReviewExchangeError("forced reclaim requires one intact escalated round")
         return Actor.REVIEWER
+
+    def retire_escalation(self, summary: str, escalation_sha256: str) -> tuple[Path, ...]:
+        """Archive a human-stopped code exchange without claiming a new actor or round."""
+        with self.store.transition_lock():
+            record, entry = prepare_retirement(
+                self.store, self.classify(), summary, escalation_sha256, self._timestamp(),
+            )
+            transition = IncompleteTransitionKind.HUMAN_RETIREMENT
+            marked = self._mark_transition(record, transition, entry.entry_id)
+            self.store.append_transcript_once(
+                marked, transition=transition, entry=entry, clear_marker=False,
+            )
+            return self._resolve_live_evidence(archive=True)
 
     def resolve_escalation(
         self,

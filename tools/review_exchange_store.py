@@ -62,6 +62,7 @@ _TRANSCRIPT_OUTCOMES: Final[frozenset[str]] = frozenset(
         "human-completion",
         "human-reclaim",
         "human-resolution",
+        "human-retirement",
     },
 )
 _ENTRY_FOOTER_PREFIX: Final[str] = "<!-- review-entry-id:"
@@ -344,6 +345,8 @@ class ReviewExchangeStore:
             raise ReviewExchangeError("transcript repair marker has no byte offset")
         rendered = self._render_transcript_entry(marked, entry).encode("utf-8")
         suffix = self._read_suffix(self.paths.transcript, offset)
+        if transition is IncompleteTransitionKind.HUMAN_RETIREMENT and not rendered.startswith(suffix):
+            raise ReviewExchangeError("unexpected transcript suffix during retirement")
         if suffix != rendered:
             self._truncate_transcript(offset)
             try:

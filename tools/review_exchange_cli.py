@@ -373,6 +373,9 @@ def _dispatch_recovery(
     if args.operation == "cancel":
         runtime.core.cancel(summary)
         return OperationResult("cancelled")
+    if args.operation == "retire":
+        paths = runtime.core.retire_escalation(summary, args.escalation_sha256)
+        return OperationResult("retired", extra={"archived_paths": [path.as_posix() for path in paths]})
     resolution = runtime.core.resolve_escalation(
         summary,
         archive=args.operation == "archive",
@@ -422,6 +425,7 @@ _HANDLERS: dict[str, OperationHandler] = {
     "cancel": _dispatch_recovery,
     "resolve": _dispatch_recovery,
     "archive": _dispatch_recovery,
+    "retire": _dispatch_recovery,
     "confirm": _dispatch_confirm,
 }
 

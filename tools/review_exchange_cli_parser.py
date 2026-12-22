@@ -40,7 +40,7 @@ _PROTOCOL_OPERATIONS = (
     "activate", "status", "start", "continue", "pickup", "complete", "reclaim",
     "publish-request", "publish-answer", "amend-request", "repair-request-transcript",
     "wait-request", "wait-answer", "consume-answer", "escalate", "cancel",
-    "resolve", "archive", "confirm",
+    "resolve", "archive", "retire", "confirm",
 )
 _RESUME_OPERATIONS = (
     "migration-check", "migrate-artifacts", "resume-inspect", "claim", "wait-any-request",
@@ -122,8 +122,10 @@ def _add_protocol_arguments(command: JsonArgumentParser, name: str) -> None:
         command.add_argument("--summary-file", required=True)
         if name != "publish-answer":
             command.add_argument("--scope-capture-file")
-    elif name in {"repair-request-transcript", "escalate", "cancel", "resolve", "archive"}:
+    elif name in {"repair-request-transcript", "escalate", "cancel", "resolve", "archive", "retire"}:
         command.add_argument("--summary-file", required=True)
+        if name == "retire":
+            command.add_argument("--escalation-sha256", required=True)
     elif name in {"wait-request", "wait-answer"}:
         command.add_argument("--timeout-seconds", type=positive_int)
         command.add_argument("--poll-interval", type=positive_float, default=1.0)

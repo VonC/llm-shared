@@ -235,6 +235,7 @@ def _assert_inputs_retained(content: Path, summary: Path, guidance: Path) -> Non
         ("cancel", ["--summary-file", "SUMMARY"], "cancel"),
         ("resolve", ["--summary-file", "SUMMARY"], "resolve_escalation"),
         ("archive", ["--summary-file", "SUMMARY"], "resolve_escalation"),
+        ("retire", ["--summary-file", "SUMMARY", "--escalation-sha256", "a" * 64], "retire_escalation"),
         ("complete", [], "complete"),
     ],
 )

@@ -354,6 +354,19 @@ evidence. Record that decision in an ignored home-local summary file, then call
 `archive --summary-file <path>` to preserve it under derived archive names.
 Both operations start a fresh round. Do not resume the interrupted transition.
 
+When a human explicitly retires a superseded code review, keep its findings
+and transcript. Verify the exact step, round, escalation and scope with
+`status`. Only a stopped escalation awaiting the human with no outstanding
+request, answer or tombstone is eligible. Save the human decision in an
+ignored home-local summary and compute SHA-256 over the exact coordination
+file bytes. Use the same context with
+`retire --summary-file <path> --escalation-sha256 <hex>`.
+The command appends the decision, archives the scope and coordination and
+leaves the identity idle. It grants no convergence, step completion or commit
+authority. Verify the archives and transcript before starting another step.
+For an interrupted retirement retry with the original digest and summary.
+Never use retirement to bypass an active exchange or a convergence choice.
+
 ## Result and exit contract for review requestors
 
 Every invocation writes exactly one final JSON object to standard output with

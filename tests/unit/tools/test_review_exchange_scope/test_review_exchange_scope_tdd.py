@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from hashlib import sha256
 from typing import TYPE_CHECKING
 
 import pytest
@@ -25,6 +26,7 @@ from tools.review_artifact_registry import (
 )
 from tools.review_exchange_models import (
     Actor,
+    ArtifactState,
     CoordinationStatus,
     ReviewDisposition,
     ReviewExchangeError,
@@ -147,6 +149,89 @@ def test_resolution_retires_scope(published_scope: tuple[ReviewExchangeCore, Rev
     else:
         assert archived == []
     assert not store.paths.scope.exists()
+
+
+def test_retire_consumed_escalation(
+    published_scope: tuple[ReviewExchangeCore, ReviewExchangeStore, ReviewContext, FakeTime],
+) -> None:
+    """A human retirement preserves findings and releases the identity for another step."""
+    core, store, context, clock = published_scope
+    paths = store.paths
+    core.publish_answer(_answer(context, clock, 1), "Rework.")
+    core.consume_answer(reviewed_work_changed=False)
+    core.escalate("Checkpoint only.", ReviewRole.REQUESTOR)
+    before = paths.transcript.read_bytes()
+    scope = paths.scope.read_bytes()
+    digest = sha256(paths.coordination.read_bytes()).hexdigest()
+    core.present_ownership(None)
+    with pytest.raises(ReviewExchangeError, match="changed"):
+        core.retire_escalation("Superseded.", "0" * 64)
+    with pytest.raises(ReviewExchangeError, match="non-empty"):
+        core.retire_escalation(" ", digest)
+    paths.scope.unlink()
+    with pytest.raises(ReviewExchangeError, match="bound scope"):
+        core.retire_escalation("Superseded.", digest)
+    paths.scope.write_bytes(scope)
+    assert paths.transcript.read_bytes() == before
+    archives = core.retire_escalation("Superseded.", digest)
+    assert [path.read_bytes() for path in archives if path.suffix == ".json"] == [scope]
+    assert any("Checkpoint only." in path.read_text(encoding="utf-8") for path in archives)
+    assert core.classify().state is ArtifactState.IDLE
+    assert not paths.scope.exists()
+    assert paths.transcript.read_bytes().startswith(before)
+    assert "Outcome: human-retirement" in paths.transcript.read_text(encoding="utf-8")
+    with pytest.raises(ReviewExchangeError, match="escalated"):
+        core.retire_escalation("Superseded.", digest)
+    later, _, _, _ = _harness(paths.project_root, implementation_step="9a")
+    assert later.start().round_number == 1
+
+
+def test_retirement_refuses_live_work(
+    published_scope: tuple[ReviewExchangeCore, ReviewExchangeStore, ReviewContext, FakeTime],
+) -> None:
+    """Only stopped code reviews with no outstanding artifacts can be retired."""
+    core, store, _, _ = published_scope
+    for stopped in (False, True):
+        if stopped:
+            core.escalate("Pending request.", ReviewRole.REQUESTOR)
+        before = store.paths.coordination.read_bytes()
+        with pytest.raises(ReviewExchangeError, match=r"escalated|outstanding"):
+            core.retire_escalation("Superseded.", sha256(before).hexdigest())
+        assert store.paths.coordination.read_bytes() == before
+        assert store.paths.request.exists()
+
+
+def test_retirement_retry_preserves_history(
+    published_scope: tuple[ReviewExchangeCore, ReviewExchangeStore, ReviewContext, FakeTime],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A failed scope archive can resume only the same decision and exact transcript."""
+    core, store, context, clock = published_scope
+    core.publish_answer(_answer(context, clock, 1), "Rework.")
+    core.consume_answer(reviewed_work_changed=False)
+    core.escalate("Checkpoint only.", ReviewRole.REQUESTOR)
+    digest = sha256(store.paths.coordination.read_bytes()).hexdigest()
+    transcript = store.paths.transcript
+    before = transcript.read_bytes()
+    transcript.write_bytes(b"Truncated.")
+    with pytest.raises(ReviewExchangeError, match="transcript"):
+        core.retire_escalation("Superseded.", digest)
+    transcript.write_bytes(before)
+    with monkeypatch.context() as patch:
+        patch.setattr(core, "_resolve_live_evidence", lambda **_: pytest.fail("interrupted"))
+        with pytest.raises(pytest.fail.Exception, match="interrupted"):
+            core.retire_escalation("Superseded.", digest)
+    appended = transcript.read_bytes()
+    with pytest.raises(ReviewExchangeError, match="differs"):
+        core.retire_escalation("Another decision.", digest)
+    transcript.write_bytes(appended + b"Unrelated.")
+    with pytest.raises(ReviewExchangeError, match="suffix"):
+        core.retire_escalation("Superseded.", digest)
+    assert transcript.read_bytes() == appended + b"Unrelated."
+    transcript.write_bytes(appended[:-8])
+    clock.sleep(60)
+    core.retire_escalation("Superseded.", digest)
+    assert transcript.read_bytes() == appended
 
 
 def _assert_refused_without_mutation(core: ReviewExchangeCore, markdown: str, capture: str | None) -> None:

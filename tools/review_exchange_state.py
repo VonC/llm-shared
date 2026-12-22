@@ -138,6 +138,7 @@ def _classify_marker(
         IncompleteTransitionKind.HUMAN_COMPLETION: shape == (False, False, False),
         IncompleteTransitionKind.HUMAN_RECLAIM: True,
         IncompleteTransitionKind.HUMAN_RESOLUTION: True,
+        IncompleteTransitionKind.HUMAN_RETIREMENT: shape == (False, False, False),
     }[marker]
     if not valid:
         return _decision(
