@@ -76,6 +76,9 @@ the launcher check takes its run only once its own pipe names that client, so
 the guarded reuse probe is never observed in its place; a run that never opens
 the pipe (`NotReadyError`, a `TimeoutError`) is recorded `timed-out`.
 
+Step 1 of v0.14.0 build-release-lifecycle adds `executable_inputs.py`, which
+the bootstrap loads, to the sources of every check that goes through it.
+
 The record holds each check's outcome, expected and observed observations,
 bound, duration and the LF-normalized SHA-256 of the sources it exercises,
 plus the commit, the Windows build and the architecture. It is written with
@@ -144,11 +147,12 @@ _CLIFF = f"{_RELEASE}/git_cliff"
 _CHILD = (f"{_RELEASE}/windows_native.py", f"{_RELEASE}/windows_child.py", f"{_RELEASE}/windows_process.py",
           "tests/unit/tools/release_workflow/git_cliff_native_checks.py", "tests/unit/tools/release_workflow/git_cliff_native_probes.py")
 _GUARD = (*_CHILD, f"{_RELEASE}/windows_guard.py")
-_WORKER = (*_CHILD, f"{_RELEASE}/bootstrap.py", f"{_CLIFF}/download_worker.py", f"{_CLIFF}/network.py", f"{_CLIFF}/cache.py")
+_BOOTSTRAP = (f"{_RELEASE}/bootstrap.py", f"{_RELEASE}/executable_inputs.py")
+_WORKER = (*_CHILD, *_BOOTSTRAP, f"{_CLIFF}/download_worker.py", f"{_CLIFF}/network.py", f"{_CLIFF}/cache.py")
 _LOCK = (*_CHILD, "tests/unit/tools/release_workflow/git_cliff_native_service.py", f"{_CLIFF}/cache.py", f"{_CLIFF}/cache_lock.py")
 _SERVICE = (*_LOCK, f"{_RELEASE}/windows_guard.py", f"{_CLIFF}/provisioning.py", f"{_CLIFF}/installation.py", f"{_CLIFF}/invocation.py",
             f"{_CLIFF}/messages.py")
-_SERVICE_WORKER = (*_SERVICE, f"{_RELEASE}/bootstrap.py", f"{_CLIFF}/download_worker.py", f"{_CLIFF}/network.py")
+_SERVICE_WORKER = (*_SERVICE, *_BOOTSTRAP, f"{_CLIFF}/download_worker.py", f"{_CLIFF}/network.py")
 _GCLIFF = (*_SERVICE_WORKER, f"{_CLIFF}/archive.py", f"{_CLIFF}/manifest.py", f"{_CLIFF}/launcher.py", f"{_RELEASE}/invocation.py",
            f"{_RELEASE}/git.py", f"{_RELEASE}/paths.py", "bin/gcliff.bat", "tests/unit/tools/release_workflow/git_cliff_native_launcher.py",
            "tests/unit/tools/release_workflow/git_cliff_native_ownership.py")

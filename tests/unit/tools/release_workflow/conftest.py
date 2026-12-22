@@ -7,11 +7,14 @@ facts; the transition mutex is uncontended, as in the lock contract tests.
 Step 6 of v0.14.0 git-cliff-provisioning: `GitExecutionContext._execute` takes
 the input bytes of `run` as `stream`, so the `read_only_git` stand-in accepts
 them too; no composition case feeds Git an input stream.
+
+Step 1 of v0.14.0 build-release-lifecycle: `bootstrap_state` restores the
+`tools` package and the bound review modules instead of the import path, which
+the bootstrap no longer changes.
 """
 
 from __future__ import annotations
 
-import sys
 from contextlib import nullcontext
 from typing import TYPE_CHECKING
 
@@ -32,6 +35,7 @@ from tests.unit.tools.release_workflow.launcher_simulation import (
     ToolingSimulation,
     tooling,
 )
+from tests.unit.tools.release_workflow.memory_imports import import_state
 from tests.unit.tools.release_workflow.test_support import prepared_runtime
 from tools.release_workflow import operation_lock
 from tools.release_workflow.git import GitExecutionContext
@@ -46,17 +50,9 @@ if TYPE_CHECKING:
 
 @pytest.fixture
 def bootstrap_state() -> Iterator[None]:
-    """Restore bytecode, import path and private helper state after each check."""
-    bytecode = sys.dont_write_bytecode
-    search_path = list(sys.path)
-    private = {name: module for name, module in sys.modules.items() if name.startswith("_release_bootstrap_")}
-    yield
-    sys.dont_write_bytecode = bytecode
-    sys.path[:] = search_path
-    for name in list(sys.modules):
-        if name.startswith("_release_bootstrap_"):
-            del sys.modules[name]
-    sys.modules.update(private)
+    """Restore the bytecode setting, the `tools` registration and the private helpers after each check."""
+    with import_state():
+        yield
 
 
 @pytest.fixture

@@ -1,0 +1,3 @@
+"""Executable inputs verification."""
+
+# eof

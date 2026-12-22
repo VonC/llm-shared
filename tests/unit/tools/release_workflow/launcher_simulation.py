@@ -19,6 +19,15 @@ class, such as the one of a freshly imported release package.
 Step 13 of v0.14.0 changelog-management routes the three observations the
 changelog commands add, `head_commit`, `commit_graph` and `path_status`, to
 the sandbox as well, so a `changelog` run through `cli.main` starts no Git.
+
+Step 1 of v0.14.0 build-release-lifecycle: each run registers the selected
+tooling's own `tools` package and binds its two review modules, which the import
+system reads from the scenario storage; `import_state` restores the registration
+after the run, in place of the import path the bootstrap no longer changes.
+Running the two production sources again would take a third of a test's CPU
+budget per run, so the tooling holds short sources that hand over the public
+names of the modules already loaded, with the same classes; the binding itself
+is real, and `test_executable_inputs` binds the production sources.
 """
 
 from __future__ import annotations
@@ -26,19 +35,26 @@ from __future__ import annotations
 import functools
 import io
 import json
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass, replace
+from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.unit.tools.release_workflow.memory_imports import (
+    import_state,
+    memory_imports,
+)
 from tests.unit.tools.release_workflow.test_support import (
     ENV,
     metadata,
     prepared_runtime,
 )
+from tools import review_artifact_configuration, review_exchange_models
 from tools.release_workflow import bootstrap, cli
 from tools.release_workflow.git import GitExecutionContext
 from tools.release_workflow.git_cliff import launcher as gcliff
@@ -47,7 +63,6 @@ from tools.release_workflow.runtime_identity import RuntimeIdentity
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
-    from pathlib import Path
 
     from tests.unit.tools.release_workflow.repository_simulation import GitSandbox
     from tools.release_workflow.git import (
@@ -60,6 +75,11 @@ if TYPE_CHECKING:
     from tools.release_workflow.invocation import InvocationContext
 
 _LAUNCHER = "tools.release_workflow.git_cliff.launcher"
+_CHECKOUT = Path(__file__).resolve().parents[4]
+PRODUCTION: dict[str, dict[str, object]] = {
+    module.__name__: {name: value for name, value in vars(module).items() if not name.startswith("__")}
+    for module in (review_exchange_models, review_artifact_configuration)}
+_HANDOVER = f"from {__name__} import PRODUCTION\n\nglobals().update(PRODUCTION[__name__])\n"
 
 
 def probe(context: InvocationContext) -> OperationResult:
@@ -172,13 +192,10 @@ class ToolingSimulation:
         # Load genuine standalone helper classes before substituting the selected
         # checkout path. In particular the private identity remains a distinct
         # class, so dispatch must normalize it without rereading the record.
-        bytecode = sys.dont_write_bytecode
-        private = {key: value for key, value in sys.modules.items() if key.startswith("_release_bootstrap_")}
         output, errors = io.BytesIO(), io.BytesIO()
         stdout, stderr = io.TextIOWrapper(output, encoding="utf-8"), io.TextIOWrapper(errors, encoding="utf-8")
         stdin = io.TextIOWrapper(io.BytesIO(payload), encoding="utf-8", newline="")
         source = dict(sandbox.environment if environment is None else environment)
-        search_path = list(sys.path)
 
         def dispatch(args: list[str], *, entry_kind: str, original_cwd: Path,
                      tooling_root: Path, runtime: bootstrap.Identity) -> int:
@@ -199,8 +216,9 @@ class ToolingSimulation:
             return SimpleNamespace(main=dispatch)
 
         try:
-            helpers = {name: bootstrap.helper(name) for name in ("runtime_identity", "markers", "readiness")}
-            with pytest.MonkeyPatch.context() as patch:
+            with import_state(), pytest.MonkeyPatch.context() as patch:
+                helpers = {name: bootstrap.helper(name) for name in ("runtime_identity", "markers", "readiness", "executable_inputs")}
+                memory_imports(patch)
                 patch.chdir(cwd)
                 patch.setattr(sys, "executable", str(self.identity.executable))
                 patch.setattr(sys, "prefix", str(self.identity.prefix))
@@ -218,24 +236,21 @@ class ToolingSimulation:
             stderr.flush()
             return subprocess.CompletedProcess(list(arguments), code, output.getvalue(), errors.getvalue())
         finally:
-            sys.path[:] = search_path
-            sys.dont_write_bytecode = bytecode
-            for key in list(sys.modules):
-                if key.startswith("_release_bootstrap_"):
-                    del sys.modules[key]
-            sys.modules.update(private)
             stdout.close()
             stderr.close()
             stdin.close()
 
 
 def tooling(root: Path) -> ToolingSimulation:
-    """Prepare only record/readiness data; no production source tree is copied."""
+    """Prepare record and readiness data with the three files the bootstrap loads by exact path; no engine source is copied."""
     prepared_runtime(root)
     metadata(root)
     engine = root / "tools/release_workflow/cli.py"
     engine.parent.mkdir(parents=True)
     engine.write_text("# Engine availability fixture; dispatch uses production Python.\n", encoding="utf-8")
+    shutil.copyfile(_CHECKOUT / "tools/__init__.py", root / "tools/__init__.py")
+    for name in PRODUCTION:
+        (root / f"{name.replace('.', '/')}.py").write_text(_HANDOVER, encoding="utf-8")
     identity = RuntimeIdentity(root.resolve(), "venvs/prepared")
     (root / "venvs/release-runtime.v1.txt").write_text(identity.serialize(), encoding="utf-8", newline="\n")
     return ToolingSimulation(root.resolve(), identity)
