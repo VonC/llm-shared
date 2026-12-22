@@ -28,10 +28,16 @@ runs `changelog` through the shipped handler over the fake starter.
   local time; equal instants in different offsets take the naming alias's
   day; an annotated alias beside a ref gives every field, with a notice
   unless both are one tag object.
+
+Step 1 of v0.14.0 build-release-lifecycle: a case that only starts from a
+recorded baseline gets that state from `_recorded`, written without a command
+run; `test_the_recorded_state_is_what_a_revision_writes` holds it to the bytes
+of a real revision, and each of those cases runs one command fewer.
 """
 
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -58,8 +64,10 @@ from tests.unit.tools.release_workflow.changelog_support import (
     RELEASES,
     PlanningProject,
     archive_ini,
+    archive_text,
     released,
     released_sections,
+    root_text,
     unreleased,
 )
 from tests.unit.tools.release_workflow.changelog_transition_support import (
@@ -72,7 +80,16 @@ from tests.unit.tools.release_workflow.changelog_transition_support import (
 from tests.unit.tools.release_workflow.version_support import ENGINE_TRAILER
 from tools.release_workflow.changelog.inputs import HEADER_FILE
 from tools.release_workflow.changelog.placement import ROOT
-from tools.release_workflow.changelog.provenance import RECORD
+from tools.release_workflow.changelog.provenance import (
+    RECORD,
+    ArchiveEntry,
+    ProvenanceRecord,
+    SectionBaseline,
+    encode,
+    normalized_sha256,
+    read_record,
+)
+from tools.release_workflow.sources.model import VersionToken
 
 if TYPE_CHECKING:
     from tests.unit.tools.release_workflow.acceptance_support import LockFacts
@@ -94,6 +111,8 @@ _NOTED_BODY = "First paragraph.\n\n- one\n\nLast paragraph.\n\n### Features\n\n-
 _NOTED = replace(STANDARD, files=files(unreleased(TARGET), released("0.0.24", body=_NOTED_BODY), released("0.0.23")))
 _NOTED_LINES = "23:26"
 _RECORDED_LIST = "### Features (v0.0.24)\n- one\n"
+_TWO_GROUPS = Run(output("### Old", "- old", "", "### Features", "- one"))
+_RECORDED_GROUPS = "### Old (v0.0.24)\n- old\n\n### Features (v0.0.24)\n- one\n"
 _QUOTED_NOTES = "The list before the parser change:\n\n" + _RECORDED_LIST + "\n"
 _EDITORIAL = "### 🚀 Features\n\n- docs: highlights\n\n"
 
@@ -122,6 +141,44 @@ def _revised(sandbox: GitSandbox, lock_facts: LockFacts, recorded: Run | None = 
     return commands
 
 
+def _recorded(sandbox: GitSandbox, lock_facts: LockFacts, *, project: PlanningProject = STANDARD,
+              recorded: str = _RECORDED_LIST) -> Commands:
+    """Write the state `_revised` leaves: v0.0.24's list replaced by the recorded one in the root, its baseline recorded."""
+    commands = replace(_commands(sandbox, lock_facts, project), confirm=_yes)
+    path = commands.root / ROOT
+    before, heading, rest = path.read_bytes().partition(b"## [v0.0.24]")
+    body, following, after = rest.partition(b"## [v0.0.23]")
+    notes, _list, separator = body.partition(b"### Features\n\n- feat: share the stopwatch\n")
+    listed = recorded.encode()
+    span = heading + notes + listed + separator
+    path.write_bytes(before + span + following + after)
+    baseline = SectionBaseline(VersionToken.parse("0.0.24"), normalized_sha256(span), (heading + notes).count(b"\n"), listed.count(b"\n"),
+                               hashlib.sha256(listed).hexdigest())
+    (commands.root / RECORD).parent.mkdir(exist_ok=True)
+    (commands.root / RECORD).write_bytes(encode(ProvenanceRecord((), (baseline,))))
+    return commands
+
+
+def _moved(sandbox: GitSandbox, lock_facts: LockFacts) -> Commands:
+    """Write the state a repartition leaves of the recorded one: v0.0.24 and v0.0.23 in their archive, as they were."""
+    commands = _recorded(sandbox, lock_facts, project=_TAGGED_HEAD)
+    path = commands.root / ROOT
+    before, heading, moved = path.read_text(encoding="utf-8").partition("## [v0.0.24]")
+    latest = before[before.index("## [v0.0.25]"):]
+    path.write_text(root_text([latest], [OLD]), encoding="utf-8", newline="")
+    archive = archive_text(OLD, [heading + moved]).encode()
+    (commands.root / OLD.file).write_bytes(archive)
+    record = commands.root / RECORD
+    record.write_bytes(encode(replace(read_record(record.read_bytes()), archives=(ArchiveEntry(OLD.file, normalized_sha256(archive)),))))
+    (commands.root / _RELEASE_INI).write_text(_ARCHIVED_INI, encoding="utf-8")
+    return commands
+
+
+def _state(commands: Commands) -> list[bytes]:
+    """Read the changelog files and the evidence record."""
+    return [(commands.root / name).read_bytes() for name in (ROOT, OLD.file, RECORD)]
+
+
 def _again(commands: Commands, rendered: Run, *, console: bool = False) -> CommandRun:
     """Revise v0.0.24 once more over a new rendering: a preview, or a yes at the prompt."""
     return replace(commands, starter=FakeStarter(default=rendered)).run("changelog", "v0.0.24", console=console)
@@ -133,6 +190,21 @@ def _edit(commands: Commands, old: str, new: str) -> None:
     content = path.read_bytes()
     assert content.count(old.encode()) == 1
     path.write_bytes(content.replace(old.encode(), new.encode()))
+
+
+@pytest.mark.parametrize("case", [
+    (STANDARD, _LINES, None, _RECORDED_LIST), (_TAGGED_HEAD, _LINES, None, _RECORDED_LIST), (_NOTED, _NOTED_LINES, None, _RECORDED_LIST),
+    (STANDARD, _LINES, _TWO_GROUPS, _RECORDED_GROUPS),
+], ids=["standard", "tagged-head", "noted", "two-groups"])
+def test_the_recorded_state_is_what_a_revision_writes(case: tuple[PlanningProject, str, Run | None, str], git_sandbox: GitSandbox,
+                                                      lock_facts: LockFacts) -> None:
+    """The authored starting state and a real revision give the same root and the same evidence, byte for byte."""
+    project, lines, rendered, recorded = case
+    commands = _recorded(git_sandbox, lock_facts, project=project, recorded=recorded)
+    authored = [(commands.root / name).read_bytes() for name in (ROOT, RECORD)]
+    (commands.root / RECORD).unlink()
+    revised = _revised(git_sandbox, lock_facts, rendered, project=project, lines=lines)
+    assert [(revised.root / name).read_bytes() for name in (ROOT, RECORD)] == authored
 
 
 def test_a_legacy_section_without_baseline_proposes_lines(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:
@@ -173,22 +245,30 @@ def test_an_unchanged_section_with_blank_lines_matches_its_baseline(git_sandbox:
 
 def test_a_bullet_also_in_the_notes_is_replaced_only_in_the_list(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:
     """Row: `- one` both in the notes and in the recorded list: only the list at the recorded offset is replaced."""
-    commands = _revised(git_sandbox, lock_facts, project=_NOTED, lines=_NOTED_LINES)
+    commands = _recorded(git_sandbox, lock_facts, project=_NOTED)
     run = _again(commands, Run(output("### Features", "- changed")), console=True)
     root = (commands.root / ROOT).read_text(encoding="utf-8")
     assert (run.status, root.count("\n- one\n"), "First paragraph.\n\n- one\n\nLast paragraph." in root) == (0, 1, True)
     assert "### Features (v0.0.24)\n- changed\n" in root
 
 
-def test_a_byte_preserving_move_keeps_the_recorded_offset(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:
-    """Row: revised in the root, then moved to an archive as it is: the next revision replaces the list there.
+def test_a_byte_preserving_move_keeps_the_recorded_baseline(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:
+    """Row, first half: revised in the root, then moved to an archive as it is: the section's bytes and its baseline are kept.
 
-    HEAD carries `v0.0.25`, so no run renders an unreleased section: only the two revisions render, which keeps the
-    three runs inside the CPU budget.
+    HEAD carries `v0.0.25`, so no run renders an unreleased section. The next case revises from the state checked here.
     """
-    commands = _revised(git_sandbox, lock_facts, project=_TAGGED_HEAD)
+    commands = _moved(git_sandbox, lock_facts)
+    authored = _state(commands)
+    commands = _recorded(git_sandbox, lock_facts, project=_TAGGED_HEAD)
+    (commands.root / OLD.file).unlink()
     (commands.root / _RELEASE_INI).write_text(_ARCHIVED_INI, encoding="utf-8")
     assert commands.run("changelog", console=True).status == 0
+    assert _state(commands) == authored
+
+
+def test_a_revision_after_a_move_replaces_the_list_in_the_archive(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:
+    """Row, second half: the next revision finds the list at its recorded offset in the archive and replaces it there."""
+    commands = _moved(git_sandbox, lock_facts)
     run = _again(commands, Run(output("### Features", "- changed")), console=True)
     archive = (commands.root / OLD.file).read_text(encoding="utf-8")
     assert (run.status, "### Features (v0.0.24)\n- changed\n" in archive, "- one" in archive) == (0, True, False)
@@ -196,7 +276,7 @@ def test_a_byte_preserving_move_keeps_the_recorded_offset(git_sandbox: GitSandbo
 
 def test_an_old_list_quoted_in_the_notes_shows_both_candidates(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:
     """Row: the old list quoted in the notes, then the real bullet edited: status 2, both passages kept, two ranges shown."""
-    commands = _revised(git_sandbox, lock_facts)
+    commands = _recorded(git_sandbox, lock_facts)
     _edit(commands, _RECORDED_LIST, _QUOTED_NOTES + _RECORDED_LIST.replace("- one", "- one, edited"))
     before = tree(commands.root)
     run = _again(commands, Run(output("### Features", "- changed")))
@@ -206,7 +286,7 @@ def test_an_old_list_quoted_in_the_notes_shows_both_candidates(git_sandbox: GitS
 
 def test_an_editorial_heading_above_the_list_moves_it_to_the_named_lines(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:
     """Row: an editorial `### 🚀 Features` above the list: status 2 with both ranges; naming the shifted list revises it."""
-    commands = _revised(git_sandbox, lock_facts)
+    commands = _recorded(git_sandbox, lock_facts)
     _edit(commands, "### Features (v0.0.24)", _EDITORIAL + "### Features (v0.0.24)")
     changed = Run(output("### Features", "- changed"))
     refused = _again(commands, changed)
@@ -219,7 +299,7 @@ def test_an_editorial_heading_above_the_list_moves_it_to_the_named_lines(git_san
 
 def test_a_parser_change_replaces_only_the_recorded_region(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:
     """Row: a recorded baseline and a changed rendering: previewed, then written by `--accept`; a new baseline recorded."""
-    commands = replace(_revised(git_sandbox, lock_facts), starter=FakeStarter(default=Run(output("### Features", "- changed"))))
+    commands = replace(_recorded(git_sandbox, lock_facts), starter=FakeStarter(default=Run(output("### Features", "- changed"))))
     assert commands.run("changelog", "v0.0.24").status == _EXECUTION
     run = commands.run("changelog", "v0.0.24", "--accept")
     assert (run.status, run.out.splitlines()[:2]) == (0, [f"replaced {ROOT}", f"replaced {RECORD}"])
@@ -228,7 +308,7 @@ def test_a_parser_change_replaces_only_the_recorded_region(git_sandbox: GitSandb
 
 def test_a_renamed_group_replaces_the_region_holding_both_groups(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:
     """Row: groups `Old` and `Features` recorded, `Old` renamed `New` with a changed bullet: `Old` goes, `New` comes."""
-    commands = _revised(git_sandbox, lock_facts, Run(output("### Old", "- old", "", "### Features", "- one")))
+    commands = _recorded(git_sandbox, lock_facts, recorded=_RECORDED_GROUPS)
     run = _again(commands, Run(output("### New", "- new", "", "### Features", "- one")), console=True)
     root = (commands.root / ROOT).read_text(encoding="utf-8")
     assert (run.status, "### Old" in root, "- old" in root, "### New" in root) == (0, False, False, True)
@@ -236,7 +316,7 @@ def test_a_renamed_group_replaces_the_region_holding_both_groups(git_sandbox: Gi
 
 def test_an_editorial_bullet_inside_the_list_fails_with_candidates(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:
     """Row: an editorial bullet added inside the recorded list: status 2, the section changed; bytes kept."""
-    commands = _revised(git_sandbox, lock_facts)
+    commands = _recorded(git_sandbox, lock_facts)
     path = commands.root / ROOT
     path.write_bytes(path.read_bytes().replace(b"- one\n", b"- one\n- an editorial bullet\n", 1))
     before = tree(commands.root)
@@ -246,7 +326,7 @@ def test_an_editorial_bullet_inside_the_list_fails_with_candidates(git_sandbox: 
 
 def test_an_empty_rendering_removes_the_recorded_list(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:
     """Row: an empty fresh rendering, confirmed at the prompt: the recorded list is removed."""
-    commands = _revised(git_sandbox, lock_facts)
+    commands = _recorded(git_sandbox, lock_facts)
     run = _again(commands, Run(output()), console=True)
     assert (run.status, "- one" in (commands.root / ROOT).read_text(encoding="utf-8")) == (0, False)
 
