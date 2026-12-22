@@ -132,9 +132,15 @@ reintroduce a batch `set /p` or a toolchain prompt downstream.
 engine writes escaped `set` lines to a unique transaction-specific handoff
 batch file in the project artifact home (default `.reviews`, configurable).
 The launcher calls it; it is deleted only through the confirmed cleanup of
-"Temporary files of the release lifecycle". Values and arguments must survive spaces,
-quotes, `%`, `!`, `&` and other batch metacharacters without executing notes
-or titles as commands; failure produces no partially usable handoff.
+"Temporary files of the release lifecycle".
+Titles and the other values survive spaces, quotes, `%`, `!`, `&` and other batch
+metacharacters without executing notes or titles as commands. Supported build
+arguments keep their order, grouping and values; a list holding `&`, `|`, `<`,
+`>`, `^`, `%` or `!`, inside quotes too, or an unpaired or literal quote, is
+refused with status 2 before anything is forwarded. A title or an argument list
+is refused before any write when the longer of its two encoded forms exceeds
+7000 UTF-16 code units (plan decisions Q06 and Q10, 2026-12-22). A failure
+produces no partially usable handoff.
 
 Alias semantics are explicit: `b` runs the ordinary consuming build; both
 `br` and `brel` run its `rel` lifecycle (the inspected legacy aliases already
