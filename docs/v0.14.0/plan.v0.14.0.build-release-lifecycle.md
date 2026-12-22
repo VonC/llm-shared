@@ -186,8 +186,8 @@ The design leaves these mechanics to the plan. Evidence is of two kinds:
   sources. "Milestones of the lifecycle native record" says which step owes
   which.
 
-The user decided Q01 to Q10 on 2026-12-22. Each decision is the answer this plan
-already followed, so no step changes.
+The rules below apply decisions Q02, Q03, Q06 and Q10 of the
+[implementation decisions](#implementation-decisions-for-v0140-build-release-lifecycle).
 
 ### Owner idiom of a consuming build
 
@@ -292,7 +292,7 @@ goto release_arguments_refused
   file itself loses nothing. A later `%name%` on a command line that passes
   8191 characters does lose it: the command was dropped or failed, once
   without any message.
-- **Limit** (Q10): a title or argument list whose encoded value exceeds 7000
+- **Limit** (plan decision Q10): a title or argument list whose encoded value exceeds 7000
   UTF-16 code units is refused with status 2; exactly 7000 passes. The unit is
   that of `cmd`, and the count runs over the encoded value alone, without
   `@set name=`. The two expansion modes can encode a value differently; the
@@ -436,7 +436,7 @@ git fetch --no-tags --no-prune --no-recurse-submodules --no-write-fetch-head
 
 ### Milestones of the lifecycle native record
 
-This schedule follows the user's decision on Q03. Each milestone includes the
+This schedule applies plan decision Q03. Each milestone includes the
 earlier ones, and a later edit of a recorded file makes the record stale.
 
 | Step | Milestone | Checks added |
@@ -1079,7 +1079,9 @@ Expected outcome:
 - A satisfied minimum passes; an unsatisfied one stops or warns by the design's
   command table.
 - `gcliff` in a project below the minimum refuses with status 2, since its pin
-  is a domain declaration it cannot trust.
+  is a domain declaration it cannot trust. It refuses before any provisioning
+  and without a fetch, names both versions or says that the tooling's is
+  unknown, and says what to update. Its use outside a project is unchanged.
 
 Step framing:
 
@@ -1132,6 +1134,9 @@ Step framing:
   self-release refusing any difference in the inputs.
 - Template: an edit of `templates/changelog-fixes.template.toml` alone refuses a
   self-release and shows as a tooling difference for a consumer.
+- `gcliff`: a satisfied minimum uses the pin; an unsatisfied and an unknown one
+  give status 2 with the versions named, no provisioning and no fetch; outside a
+  project no minimum applies.
 - Command classes: every shipped handler has one declared class; a warning
   command reads no domain declaration.
 - Options: each new option is refused by every handler that does not declare it,
@@ -2640,467 +2645,27 @@ last, so no person reaches an unfinished command by habit.
 | The acceptance matrix makes one test file too large | Step 14 groups it in six files with a split rule |
 | An interrupted effort leaves commands half available on the umbrella branch | Each command ships with its own refusals; nothing reaches `main` before all umbrella items |
 
-## Open questions for the v0.14.0 build-release-lifecycle implementation plan
-
-### Q01: Does restoration come before the commands that need it, as fourteen steps?
-
-The plan has fourteen steps. The checked restoration and `recover` (Step 7) are
-built before anything can write a release (Step 9), so they are first tested on
-transaction records made by test builders, not on a release the engine really
-prepared. The other order delivers a working release earlier, with its undo code
-arriving later.
-
-#### BBQ for Q01
-
-Before the first big fire, you can install the hose, or you can light the fire
-and connect the hose while the sausages cook. In this picture: the hose is the
-checked restoration of Step 7, the big fire is the release preparation of Step 9,
-and practising the hose on a garden candle is testing it on records made by a
-builder.
-
-#### Options for Q01
-
-- Option A: keep the fourteen steps, restoration before preparation
-  - pro: no commit of the branch holds code that writes a release it cannot undo
-  - pro: a failed `pre` can call the restoration from its first version
-  - con: Step 7 is proved on built records until Step 9 produces real ones
-  - con: `rel` stays refused until Step 11 and `snap` until Step 12, since no caller may start what cannot be finished
-- Option B: preparation first, restoration after it
-  - pro: restoration is tested at once on what preparation really writes
-  - con: the preparation step ships without the failure behavior the design requires, so its own acceptance cases stay open
-- Option C: merge restoration and preparation into one step
-  - pro: both halves are proved on each other from the start
-  - con: one step with about 3000 lines of code and tests is hard to review
-
-#### Recommended option for Q01 (with arguments for this choice)
-
-Option A: the undo code is a requirement of preparation, not an addition to it,
-and Step 9's failure tests run the same restoration on real prepared state two
-steps later. Merging makes the largest step twice as large.
-
-#### Answer to Q01: option A (the undo code exists before anything needs undoing)
-
-Option A: it should be accepted because every step then ends in a state that
-meets the design for what it ships, and a disagreement between built and real
-records is caught by the failure matrix of Step 9.
-
-User decision: confirmed — Option A: keep the fourteen steps, restoration before
-preparation.
-
-Decided on 2026-12-22. The user chose the recommended option, without a comment.
-
-### Q02: How does the inventory cover the rules template read outside the engine package?
-
-The design's list of executable inputs, the files whose change means that the
-engine itself changed, holds the engine package, `tools/__init__.py`, the two
-review modules and the two launchers. While writing the plan, one more file was
-found: `changelog/inputs.py:58` reads
-`templates/changelog-fixes.template.toml`, the starter rules file that
-`fixes init` copies into a project. The design asks the plan to prove that the
-set covers the engine's data files.
-
-#### BBQ for Q02
-
-The guest list of the kitchen names every cook, but one spice jar is kept in the
-garage. You can add the garage jar to the list, move the jar into the kitchen, or
-say that it does not matter. In this picture: the kitchen is the package
-`tools/release_workflow`, the jar is the rules template, the garage is the
-`templates` folder, and the guest list is the inventory of executable inputs.
-
-#### Options for Q02
-
-- Option A: add the template to the inventory by its exact path
-  - pro: no file moves, and the closure test fails if another outside file appears
-  - pro: llm-shared's own release refuses an uncommitted edit of it
-  - con: the inventory holds one path the design's prose does not list
-- Option B: move the template into the package and update its readers and pages
-  - pro: the design's list becomes complete as written
-  - con: it moves a file delivered by item 4, outside the folder that documents every template
-- Option C: leave it out, since a tracked edit is already compared at `post`
-  - pro: nothing to do
-  - con: during llm-shared's own release an edited template counts as unrelated work, and the coverage proof has an exception
-
-#### Recommended option for Q02 (with arguments for this choice)
-
-Option A: the design's rule is coverage, proved by the plan; its prose list is
-what was known then. One exact path keeps the rule without moving a delivered
-file.
-
-#### Answer to Q02: option A (one exact path completes the coverage proof)
-
-Option A: it should be accepted because the design requires the proof to cover
-data files and gives that proof to the plan, and because it changes nothing for
-consumers.
-
-User decision: confirmed — Option A: add the template to the inventory by its
-exact path.
-
-Decided on 2026-12-22. The user chose the recommended option, without a comment.
-
-### Q03: When are the batch, signing and interruption mechanics proved on the final code?
-
-The unit tests start no process. The real behavior of `cmd`, Git and the signing
-programs is proved by a recorder: a script started by hand, whose committed
-result file a test then validates. It could be created in Step 14, although the
-launcher and the build owner are written in Step 10. Most mechanics were observed
-in scratch scripts while planning, never with the engine's own code; SSH signing,
-Ctrl+C, the race between two worktrees and the typed alias were not.
-
-#### BBQ for Q03
-
-You tried the new grill once in the shop. You can test it again at home when it
-is mounted, or on the day of the party with every guest present. In this picture:
-the shop trial is the scratch scripts of this planning session, the test at home
-is a first recording at Step 10, and the party is Step 14.
-
-#### Options for Q03
-
-- Option A: one recorder in Step 14
-  - pro: one recording, on the final sources
-  - con: a launcher fault found there sends work back through four finished steps
-- Option B: create the recorder in Step 10 with the launcher and owner scenarios, extend it in Steps 11 and 12, refresh the record in Step 13, and record the full set in Step 14
-  - pro: a launcher or ownership fault shows in the step that wrote it
-  - pro: it follows item 3, whose recorder grew by milestones
-  - con: the recorder runs again in several steps, alone each time
-- Option C: scratch checks by hand at Step 10, the recorder in Step 14
-  - pro: early feedback without early recorder code
-  - con: nothing durable shows what was checked
-
-#### Recommended option for Q03 (with arguments for this choice)
-
-Option B: the launcher, the build owner and the handoff are the parts the
-simulation can say least about, and Steps 11 to 13 build on them. Item 3 already
-uses cumulative milestones, so the pattern and its validator exist.
-
-#### Answer to Q03: option B (find launcher faults in the step that writes the launcher)
-
-Option B: it should be accepted because it moves the discovery of the most
-likely surprises four steps earlier. The plan's "Milestones of the lifecycle native record"
-follows this answer; another choice moves those files back to Step 14.
-
-User decision: confirmed — Option B: create the recorder in Step 10 with the
-launcher and owner scenarios, extend it in Steps 11 and 12, refresh the record
-in Step 13, and record the full set in Step 14.
-
-Decided on 2026-12-22. The user chose the recommended option, without a comment.
-
-### Q04: What does `gcliff` do in a project whose tooling is below the declared minimum?
-
-`gcliff` runs git-cliff with the version that the project's `.release.ini` may
-pin. Today any `minimum-version` line makes it fail, because the comparison does
-not exist yet. The design's table of commands below the minimum does not name
-`gcliff`; its general rule says that a read that needs a domain declaration
-reports that it cannot trust it. The plan applies that rule and refuses with
-status 2.
-
-#### BBQ for Q04
-
-A recipe says "needs an oven from 2026", and yours is older. You can decline to
-bake, bake with your usual settings after a warning, or follow the recipe and
-hope. In this picture: the oven's year is the tooling version, the recipe is
-`.release.ini`, the usual settings are the default git-cliff version, and baking
-is running `gcliff`.
-
-#### Options for Q04
-
-- Option A: refuse with status 2 before any provisioning, naming both versions, or saying that the tooling's is unknown, with no fetch
-  - pro: it follows the design's rule and keeps today's status in that case
-  - con: a person who only wants to render something must update the tooling first
-- Option B: warn, ignore the pin and run the default version
-  - pro: the command stays usable
-  - con: it silently renders with another version than the project asked for
-- Option C: warn and use the pin anyway
-  - pro: usually the wanted version
-  - con: it trusts a declaration the design says not to trust
-
-#### Recommended option for Q04 (with arguments for this choice)
-
-Option A: `gcliff` cannot do its work without the pin, so the design's rule gives
-the answer, and running outside a project still works for ad hoc use.
-
-#### Answer to Q04: option A (the pin is a declaration the older tooling cannot trust)
-
-Option A: it should be accepted because it adds no new behavior: the case that
-fails today still fails, with a message that now says what to update, and every
-satisfied minimum starts to work.
-
-User decision: confirmed — Option A: refuse with status 2 before any
-provisioning, naming both versions, or saying that the tooling version is
-unknown, with no fetch.
-
-Decided on 2026-12-22. The user chose the recommended option, without a comment.
-
-### Q05: How long may a command wait for the repository mutex?
-
-The repository mutex is a Windows lock shared by all worktrees of one repository;
-it makes "check that the tag is free, then create it" one uninterrupted act. The
-existing per-project mutex waits one second. The repository one can also be held
-during a tag fetch over the network, which takes longer. The plan waits up to 60
-seconds, then reports contention with status 1.
-
-#### BBQ for Q05
-
-One pair of tongs for two grills. Your neighbor usually needs them for a second,
-but sometimes walks to the shop with them. How long do you wait before saying
-"tongs taken"? In this picture: the tongs are the repository mutex, the two
-grills are two linked worktrees, and the walk to the shop is the tooling tag
-fetch.
-
-#### Options for Q05
-
-- Option A: wait up to 60 seconds, with one line on stderr only when the lock is really taken
-  - pro: an ordinary fetch in the other worktree ends within that time
-  - pro: the person sees why nothing moves
-  - con: a fetch stuck on the network costs a minute before the message
-- Option B: keep one second everywhere
-  - pro: immediate answer
-  - con: any fetch in another worktree makes a release or a snapshot fail
-- Option C: wait without a bound
-  - pro: no false contention
-  - con: a stuck fetch blocks every other worktree silently
-
-#### Recommended option for Q05 (with arguments for this choice)
-
-Option A: a failure after `pre` has written files costs a whole restoration, so
-waiting is cheaper than failing, but an unlimited wait hides a problem.
-
-#### Answer to Q05: option A (a bounded, visible wait costs less than a needless restoration)
-
-Option A: it should be accepted because the critical sections other than the
-fetch last milliseconds, so the bound matters only for the fetch. A timeout
-before the first write is contention, status 1; one during a restoration leaves
-it incomplete, status 3, and says so.
-
-User decision: confirmed — Option A: wait up to 60 seconds, with one line on
-stderr only when the lock is really taken.
-
-Decided on 2026-12-22. The user chose the recommended option, without a comment.
-
-### Q06: Which build arguments are accepted, and how are the others kept from running?
-
-Every build runs in its own command processor, so `build.bat` has to repeat its
-arguments. If someone types `build.bat a^&b`, the first processor removes the
-caret; a line that repeats the list then sees a bare `&`, and `cmd` runs `b` as a
-second command. The first version of this question proposed to document that
-limit; the review of round 1 refused it, since it permits an unintended command.
-A scratch test found a line that prints the list without running it, so it can be
-checked as text first.
-
-#### BBQ for Q06
-
-A note on the fridge says "salt & burn the house". A helper who acts on each word
-is dangerous; one who first reads the note as text can hand it back. In this
-picture: the note is the argument list, the ampersand is the `&` operator, the
-hasty helper is a batch line that repeats `%*`, and the careful helper is the
-`rem` line that only prints it.
-
-#### Options for Q06
-
-- Option A: check the list as text first, go on only when that check succeeded on the complete list, and refuse any `& | < > ^ % !`, inside quotes too, with status 2
-  - pro: nothing in the list can start a command, and ordinary arguments such as `-k "x y"` arrive unchanged
-  - pro: a check that fails or cannot run refuses the build, so it never lets a list through unread
-  - pro: it agrees with item 1, which refuses `% ^ !` and a literal quote; quotes that only group words, as in `"x y"`, stay allowed
-  - con: a filter that needs one of these characters cannot be passed on the command line, nor a list that is only `/?`
-- Option B: the same check, plus an option naming a file of build arguments for the refused characters
-  - pro: every argument has a way in
-  - con: it adds an option the design does not have, so the design must be amended first
-- Option C: accept these characters inside quotes only
-  - pro: `"a&b"` works
-  - con: any later line that repeats the list outside its quotes can still run part of it
-
-#### Recommended option for Q06 (with arguments for this choice)
-
-Option A: it closes the hole with a rule a person can remember. The design's own
-examples need none of these characters, and Option B stays possible later without
-changing Option A.
-
-#### Answer to Q06: option A (refuse the text before anything can run it)
-
-Option A: it should be accepted because safety no longer depends on how each
-`build.bat` quotes its own lines, and the design's `b -k "x y"` still arrives
-unchanged.
-
-User decision: confirmed — Option A: check the list as text first, go on only
-when that check succeeded on the complete list, and refuse any `& | < > ^ % !`,
-inside quotes too, with status 2.
-
-Decided on 2026-12-22. The user chose the recommended option, without a comment.
-
-### Q07: How does the recorder prove Ctrl+C at a prompt?
-
-The design's acceptance cases need a direct `build.bat rel` interrupted at its
-prompt, then `crel` from that same prompt. Killing a process is easy to script;
-Ctrl+C is not the same event: Windows sends it to every process of the console,
-and `cmd` may ask whether to terminate the batch job.
-
-#### BBQ for Q07
-
-To test the alarm you can cut the power, press the real button with a mechanical
-finger, or ask someone to press it and write down what happened. In this picture:
-cutting the power is killing the process, the button is Ctrl+C in a real console,
-the mechanical finger is a scripted pseudo console, and the written note is a
-manual observation.
-
-#### Options for Q07
-
-- Option A: script it in a Windows pseudo console: start a prompt there, type the command, wait until the gate says it runs, send the Ctrl+C character, answer the question, then type `crel` and check the restored state
-  - pro: repeatable and recorded like every other check, with the same prompt before and after
-  - con: about a hundred lines of console code in the recorder
-- Option B: send a console control event to the process group
-  - pro: less code
-  - con: it reaches a group, not a prompt, and does not show that the prompt stays usable
-- Option C: a person does it by hand and the result is entered in the record
-  - pro: no code
-  - con: it is not repeatable, and it needs that person at each new recording
-
-#### Recommended option for Q07 (with arguments for this choice)
-
-Option A: only it reproduces the design's sentence, "from that prompt", and the
-recording then needs nobody at the keyboard. A pseudo console also keeps the
-event away from the console that runs the recorder.
-
-#### Answer to Q07: option A (a scripted prompt reproduces the exact scenario)
-
-Option A: it should be accepted because the interruption is one of the main
-reasons for the dedicated build owner, so its proof must be repeatable each time
-a launcher changes.
-
-User decision: confirmed — Option A: script it in a Windows pseudo console, from
-the prompt before the interruption to the restored state after `crel`.
-
-Decided on 2026-12-22. The user chose the recommended option, without a comment.
-
-### Q08: Which keys do the native signing checks use?
-
-The recorder must show a release commit signed with SSH, one signed with OpenPGP,
-and an OpenPGP passphrase that is not cached failing without a question. It could
-use the developer's own keys and agents, or create its own.
-
-#### BBQ for Q08
-
-To test a new lock you can use your own house key, or cut a cheap key that opens
-only the test door. In this picture: the house key is the developer's signing key
-and agent, the cheap key is one generated for the check, and the test door is the
-temporary repository.
-
-#### Options for Q08
-
-- Option A: generate throwaway keys in temporary homes, with their own agents, and remove them at the end
-  - pro: it never touches the developer's keys, agent or configuration
-  - con: the machine needs `ssh-keygen`, `ssh-agent` and `gpg`; a missing one is reported, not skipped
-  - pro: the uncached passphrase case is under the recorder's control
-  - con: setting up the temporary agents adds code and a few seconds
-- Option B: use the developer's configured key
-  - pro: it proves the real daily setup
-  - con: it can open a passphrase window, and the record depends on one person's machine
-- Option C: replace the signing programs with stand-ins
-  - pro: fast and simple
-  - con: it proves only that Git calls a program
-
-#### Recommended option for Q08 (with arguments for this choice)
-
-Option A: a scratch run during planning already did this for OpenPGP: a
-temporary home, a key with a passphrase, a failure without a question, then a
-signature once it was cached.
-
-#### Answer to Q08: option A (own keys, own agents, nothing of the developer touched)
-
-Option A: it should be accepted because the record stays reproducible and free of
-personal data. The temporary home needs a short path, since the agent's socket
-path is limited in length, and Git's own `gpg` is used.
-
-User decision: confirmed — Option A: generate throwaway keys in temporary homes,
-with their own agents, and remove them at the end.
-
-Decided on 2026-12-22. The user chose the recommended option, without a comment.
-
-### Q09: Does every acceptance row of the design get its own end-to-end case?
-
-The design lists more than 200 acceptance rows. The plan runs each engine row through
-`cli.main`, the engine's command entry, in six test files, besides the unit tests
-of each step. Many rows are variants of one refusal and are already checked
-where that refusal is implemented.
-
-#### BBQ for Q09
-
-For a big party you can taste every dish at the table again, taste one dish per
-course, or trust the kitchen. In this picture: the dishes are the acceptance
-rows, the table is `cli.main`, the courses are the criteria AC1 to AC16, and the
-kitchen is the unit tests of each step.
-
-#### Options for Q09
-
-- Option A: every row the engine can answer through `cli.main`, variants grouped as parameters of one test; console, launcher and missing-engine rows as named native checks
-  - pro: the design's table can be checked line by line, as item 4 did
-  - pro: it catches a refusal that works alone but is reached in the wrong order
-  - con: about 2600 lines of acceptance tests and a longer test run
-- Option B: one or two rows per criterion end to end, the others by unit tests
-  - pro: a much smaller Step 14
-  - con: order and wiring faults between two correct parts can pass
-- Option C: only the native record as end-to-end proof
-  - pro: real processes only
-  - con: too slow for all the failure and concurrency rows
-
-#### Recommended option for Q09 (with arguments for this choice)
-
-Option A: most of the design's rules are about order and combination, such as
-which refusal comes before a fetch, and that is visible only from the command
-entry. Rows that need no engine or a real console stay with the native record.
-
-#### Answer to Q09: option A (the rules are about order, which only the full command shows)
-
-Option A: it should be accepted because it keeps the acceptance table as the one
-checklist of the item, and grouping variants as parameters keeps each file under
-its line budget, with the split rule of Step 14 as a reserve.
-
-User decision: confirmed — Option A: every row the engine can answer through
-`cli.main`, variants grouped as parameters of one test; console, launcher and
-missing-engine rows as named native checks.
-
-Decided on 2026-12-22. The user chose the recommended option, without a comment.
-
-### Q10: What happens to a title or an argument list too long for a batch line?
-
-The handoff file gives the title and the build arguments to `build.bat`. In a
-scratch test, `cmd` read lines of 40000 characters from that file. But when a
-build then writes `%project_title%` or `%build_params%` in one of its own lines
-and that line passes 8191 characters, `cmd` drops or refuses it, once without any
-message. The approved design sets no limit.
-
-#### BBQ for Q10
-
-The delivery van carries a table of any length, but the front door takes eight
-feet. You can refuse longer tables at the shop, saw off the end, or build another
-door. In this picture: the van is the handoff file, the table is the title or the
-argument list, the front door is one line of `build.bat`, and the other door is a
-separate way to transport long values.
-
-#### Options for Q10
-
-- Option A: refuse, before any write, a value that exceeds 7000 UTF-16 code units in the longer of its two encoded forms: the arguments of every build, and the title in an ordinary build, a release and a snapshot, `uver` included
-  - pro: nothing is lost silently, and about 1000 characters remain for the gate's own command
-  - con: the number is a margin each consuming build must respect, not a guarantee for a build whose own line is very long
-  - con: a project whose title is that long cannot build until someone shortens it
-- Option B: cut the value and warn
-  - pro: the build goes on
-  - con: the gate could run other tests than the ones asked for
-- Option C: pass long values through a file each build reads
-  - pro: no limit
-  - con: every consuming `build.bat` needs new code, and the design's handoff changes
-
-#### Recommended option for Q10 (with arguments for this choice)
-
-Option A: no real title or argument list comes near 7000 characters, so a clear
-refusal costs nothing and the other two change what a build receives.
-
-#### Answer to Q10: option A (refuse early instead of losing text)
-
-Option A: it should be accepted because the refusal comes before any change, names
-the value and its length, and leaves the design's handoff as it is.
-
-User decision: confirmed — Option A: refuse, before any write, a value that
-exceeds 7000 UTF-16 code units in the longer of its two encoded forms, for the
-arguments of every build and the title in an ordinary build, a release and a
-snapshot, `uver` included.
-
-Decided on 2026-12-22. The user chose the recommended option, without a comment.
+## Implementation decisions for v0.14.0 build-release-lifecycle
+
+The user decided each question after an explanation on 2026-12-22, always
+choosing the recommended option and adding no qualification. Independent review
+round 6 found the ten decisions consistent with each other and with the design,
+and asked for two corrections of the umbrella draft. Round 7 confirmed them,
+with no missing question. The question blocks are kept in the commit
+`docs(plan): record pre-consolidation questions`.
+
+The numbers below are the plan's own. A `Qxx` in the design link of a step names
+a decision of the design.
+
+| Question | Decision | Integrated in | Rejected alternatives |
+| --- | --- | --- | --- |
+| Q01 | Fourteen steps, with the checked restoration (Step 7) before release preparation (Step 9). The undo code is part of preparing a release, so no commit holds code that writes a release it cannot undo; `rel` stays refused until Step 11 and `snap` until Step 12 | Numbered steps; Planning risk pass and rollout order; Steps 7, 9, 10, 11 and 12 | Preparation first (B: ships without its required failure behavior); one merged step (C: about 3000 lines, hard to review) |
+| Q02 | The inventory of executable inputs holds `templates/changelog-fixes.template.toml` by its exact path, since the design asks the plan to prove full coverage; a closure test refuses any other outside file | Closed set of executable inputs; Steps 1, 4 and 11 | Moving the template into the package (B: moves a file item 4 delivered); leaving it out (C: an edited template passes as unrelated work) |
+| Q03 | The native recorder starts in Step 10, grows in Steps 11 and 12, is recorded again in Step 13 and is complete in Step 14, so a launcher fault shows in the step that wrote it | Milestones of the lifecycle native record; Shared execution command checklist; Steps 10 to 14 | One recorder in Step 14 (A: a fault reopens four finished steps); scratch checks by hand first (C: nothing durable) |
+| Q04 | `gcliff` below the declared minimum refuses with status 2 before any provisioning or fetch, naming both versions or an unknown one, because older tooling cannot trust the pin | Step 4 | Running the default version after a warning (B: renders with another version than asked); using the pin after a warning (C: trusts an untrusted declaration) |
+| Q05 | A command waits up to 60 seconds for the repository mutex, with one line on stderr only on real contention; a timeout is status 1 before the first write and status 3 during a restoration | Steps 2 and 7; Planning risk pass and rollout order | One second (B: any fetch in another worktree fails a release); no bound (C: a stuck fetch blocks every worktree) |
+| Q06 | The build argument list is checked as text before any line repeats it, goes on only after one complete, safe result, and is refused with status 2 when it holds an operator or expansion character, inside quotes too; grouping quotes stay allowed | Supported build arguments; Steps 5, 10 and 14 | The same check with an argument file (B: an option the design does not have); accepting the characters inside quotes (C: a later line can still run part of the list) |
+| Q07 | Ctrl+C is proved in a scripted Windows pseudo console: one prompt starts the release, is interrupted while the gate runs, then runs `crel`, and the restored state is compared with the baseline | Step 14, interruption scenario; Milestones of the lifecycle native record | A control event sent to the process group (B: does not show that the prompt survives); a manual check (C: not repeatable) |
+| Q08 | The signing checks use throwaway keys, homes and agents, verify each signature and clean up on errors; a missing signing program is reported, never skipped | Step 14, signing scenarios | The developer's key (B: depends on one machine, can open a passphrase window); stand-in programs (C: prove only that Git calls a program) |
+| Q09 | Every acceptance row the engine can answer runs through `cli.main`, variants grouped as parameters; console, launcher and missing-engine rows are named native checks, and a test refuses a row with neither | Acceptance ownership map; Step 14 | One or two rows for each criterion (B: order faults can pass); the native record alone (C: too slow for the failure rows) |
+| Q10 | A title or argument list is refused with status 2 before any write when the longer of its two encoded forms exceeds 7000 UTF-16 code units, in ordinary builds, releases, `pre snap` and direct `snapshot`, so no text is lost in a batch line | Size of a handoff value; Steps 5, 8, 10 and 12 | Cutting the value (B: the gate could run other tests than asked); a file each build reads (C: new code in every consumer and a design change) |
