@@ -17,6 +17,9 @@ adds `managed_evidence` and `managed_transition`, the shared managed-file
 transition (create, replace, delete, evidence of both prefixes) that the
 version and changelog domains write through; `version_evidence` and
 `version_transition` stay the version layer over it.
+Step 3 of v0.14.0 build-release-lifecycle adds the Git adapters of the release
+lifecycle beside `git`: `git_calls` (call-scoped variants of the pinned
+context), `git_objects`, `git_refs`, `git_index` and `git_queries`.
 """
 
 
