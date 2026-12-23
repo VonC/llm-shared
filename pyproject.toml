@@ -206,6 +206,11 @@ unfixable = []
   "RUF100", # "RUF100": Allow unused imports in tests (e.g., fixtures or test utilities)
 ]
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# Remove once the minimum and locked Pillow versions include upstream PR 10641.
+"PIL.ImageMath".msg = "Avoid ImageMath integer division and modulo until Pillow fixes CVE-2026-137940."
+"PIL._imagingmath".msg = "The native ImageMath operators are affected by CVE-2026-137940."
+
 [tool.ruff.lint.flake8-annotations]
 # suppress ANN401 for *args and **kwargs
 allow-star-arg-any = true
@@ -249,7 +254,7 @@ dev = [
     "hypothesis",
     "packaging",
     "pillow>=13.0.0",
-    "pip>=26.2.0",
+    "pip>=26.2.2",
     "pyinstrument",
     "questionary",
     "pyproject-hooks",
