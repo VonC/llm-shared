@@ -110,7 +110,7 @@ def read_inputs(context: PlanningContext, *, fresh_settings: bool) -> ChangelogI
         RangeError: The selector refuses the history, status 2.
     """
     root = context.project.root
-    sections = read_domain(context.project, CHANGELOG_SCHEMA) if fresh_settings else context.configuration.sections
+    sections = read_domain(context.project, CHANGELOG_SCHEMA, checked=context.configuration.minimum) if fresh_settings else context.configuration.sections
     settings = settings_from(sections)
     view = FileView()
     document = read_document(root, view)

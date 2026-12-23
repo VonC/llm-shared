@@ -9,6 +9,13 @@ under its lock, the changelog transition reads `.release.ini` again for its
 own domain, with the same parsing, minimum gate, rules and validator, and no
 cache. Sections no rule of that domain owns were the first load's concern
 and are skipped; the configuration loaded first keeps its values.
+
+Step 4 of v0.14.0 build-release-lifecycle: `read_declarations` reads the file
+once and checks the tooling minimum alone. A caller compares it with the tooling,
+then loads the domains from that same reading, so a file changed in between is
+not used. The loader reports the minimum and no longer refuses it. `read_domain`
+takes the minimum already compared and refuses a higher one, which nobody
+compared.
 """
 
 from __future__ import annotations
@@ -25,6 +32,7 @@ from tools.release_workflow.paths import (
     authorize_path,
 )
 from tools.release_workflow.schemas import ConfigValue, SchemaRegistry
+from tools.release_workflow.sources.model import VersionToken
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -44,12 +52,26 @@ class ConfigurationError(ValueError):
     exit_code = 2
 
 
+class UntrustedConfigurationError(ConfigurationError):
+    """The declarations need a newer tooling, or one of known version, so none of them is used."""
+
+
+@dataclass(frozen=True)
+class Declarations:
+    """One reading of `.release.ini`: its sections as written, only the tooling minimum checked."""
+
+    source: Path
+    sections: Mapping[str, Mapping[str, str]]
+    minimum: VersionToken | None
+
+
 @dataclass(frozen=True)
 class Configuration:
-    """Validated values retain immutable section mappings and source provenance."""
+    """Validated values retain immutable section mappings, source provenance and the declared tooling minimum."""
 
     source: Path
     sections: ConfigSections
+    minimum: VersionToken | None = None
 
 
 def _read(source: Path) -> str:
@@ -76,17 +98,15 @@ def _parse(source: Path) -> dict[str, dict[str, str]]:
     return {name: dict(parser.items(name, raw=True)) for name in parser.sections()}
 
 
-def _minimum(source: Path, sections: Mapping[str, Mapping[str, str]]) -> None:
-    """Fail closed until the compatibility owner supplies version comparison."""
+def _minimum(source: Path, sections: Mapping[str, Mapping[str, str]]) -> VersionToken | None:
+    """Return the declared tooling minimum, a release version, or `None`; comparing it is the caller's part."""
     value = sections.get("tooling", {}).get("minimum-version")
     if value is None:
-        return
-    location = f"{source} [tooling] minimum-version={value!r}"
+        return None
     if re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", value) is None:
-        msg = f"{location}: expected release MAJOR.MINOR.PATCH without a v prefix"
+        msg = f"{source} [tooling] minimum-version={value!r}: expected release MAJOR.MINOR.PATCH without a v prefix"
         raise ConfigurationError(msg)
-    msg = f"{location}: tooling compatibility comparison is unavailable; use tooling that supports this minimum-version declaration"
-    raise ConfigurationError(msg)
+    return VersionToken.parse(value)
 
 
 def _value(identity: ProjectIdentity, source: Path, section: str, rule: ValueRule, supplied: str | None) -> ConfigValue | None:
@@ -130,8 +150,12 @@ def _section(identity: ProjectIdentity, source: Path, name: str, owner: Register
     return MappingProxyType(values)
 
 
-def _declarations(identity: ProjectIdentity) -> tuple[Path, dict[str, dict[str, str]]]:
-    """Authorize, parse and gate the root's `.release.ini`; an absent file declares nothing."""
+def read_declarations(identity: ProjectIdentity) -> Declarations:
+    """Authorize and parse the root's `.release.ini` and check its minimum alone; an absent file declares nothing.
+
+    Raises:
+        ConfigurationError: The file cannot be read or parsed, or the minimum is no release version, status 2.
+    """
     source = identity.root / ".release.ini"
     try:
         authorize_path(identity, source)
@@ -139,8 +163,7 @@ def _declarations(identity: ProjectIdentity) -> tuple[Path, dict[str, dict[str, 
         msg = f"Cannot read configuration {source}: {exc}"
         raise ConfigurationError(msg) from exc
     declarations = _parse(source)
-    _minimum(source, declarations)
-    return source, declarations
+    return Declarations(source, declarations, _minimum(source, declarations))
 
 
 def _owners(source: Path, declarations: Mapping[str, Mapping[str, str]], registry: SchemaRegistry, *,
@@ -178,25 +201,37 @@ def _validated(identity: ProjectIdentity, source: Path, declarations: Mapping[st
     return sections
 
 
-def load_configuration(identity: ProjectIdentity, registry: SchemaRegistry | None = None) -> Configuration:
+def load_configuration(identity: ProjectIdentity, registry: SchemaRegistry | None = None, *,
+                       declarations: Declarations | None = None) -> Configuration:
     """Load only the selected root's declaration and validate every shipped owner.
 
     No operation selector is accepted: unrelated declarations must also pass.
+    `declarations` is the reading whose minimum the caller compared; without it, the file is read here.
     This function creates no file or directory and performs no migration.
     """
-    source, declarations = _declarations(identity)
+    read = read_declarations(identity) if declarations is None else declarations
     registry = SchemaRegistry() if registry is None else registry
-    return Configuration(source, _validated(identity, source, declarations, registry, every=True))
+    return Configuration(read.source, _validated(identity, read.source, read.sections, registry, every=True), read.minimum)
 
 
-def read_domain(identity: ProjectIdentity, schema: DomainSchema) -> ConfigSections:
+def read_domain(identity: ProjectIdentity, schema: DomainSchema, *, checked: VersionToken | None = None) -> ConfigSections:
     """Read `.release.ini` again for one domain: its sections as the file holds them now, defaults included.
 
+    Args:
+        identity: The project.
+        schema: The domain to read.
+        checked: The minimum this run compared with its tooling, `None` when the first read declared none.
+
     Raises:
-        ConfigurationError: The file, the minimum gate, a section of the domain or its validator fails, status 2.
+        UntrustedConfigurationError: The file now declares a higher minimum, or a first one, status 2.
+        ConfigurationError: The file, a section of the domain or its validator fails, status 2.
     """
-    source, declarations = _declarations(identity)
-    return _validated(identity, source, declarations, SchemaRegistry((schema,), shipped=(schema,)), every=False)
+    read = read_declarations(identity)
+    minimum = read.minimum
+    if minimum is not None and (checked is None or minimum.key > checked.key):
+        msg = f"{read.source} now requires tooling {minimum}, which this run has not compared with its own version; run the command again"
+        raise UntrustedConfigurationError(msg)
+    return _validated(identity, read.source, read.sections, SchemaRegistry((schema,), shipped=(schema,)), every=False)
 
 
 # eof

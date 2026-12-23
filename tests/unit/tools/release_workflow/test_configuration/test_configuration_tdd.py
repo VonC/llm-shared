@@ -17,6 +17,11 @@ does, while the configuration loaded first keeps its values. Since code
 review round 1, the bare header of one of its families, such as
 `[changelog-archive:]`, fails the fresh read as it fails the loader, so an
 archive whose header lost its range cannot vanish from the locked replan.
+
+Step 4 of v0.14.0 build-release-lifecycle: `read_declarations` checks that one
+key alone, so an unknown newer declaration cannot hide it. The loader no longer
+refuses a declared minimum, whose comparison belongs to its caller, reports it,
+and validates the very reading its caller compared. A fresh domain read refuses a minimum above the compared one.
 """
 
 from __future__ import annotations
@@ -30,7 +35,9 @@ import pytest
 
 from tools.release_workflow.configuration import (
     ConfigurationError,
+    UntrustedConfigurationError,
     load_configuration,
+    read_declarations,
     read_domain,
 )
 from tools.release_workflow.git_cliff.manifest import PLATFORM_TRIPLE, AdmittedPin
@@ -44,6 +51,7 @@ from tools.release_workflow.schemas import (
     ValueRule,
     git_cliff_domain,
 )
+from tools.release_workflow.sources.model import VersionToken
 
 if TYPE_CHECKING:
     from tools.release_workflow.schemas import ConfigSections, ConfigValue
@@ -124,22 +132,46 @@ def test_unknown_declarations_are_rejected(tmp_path: Path, text: str) -> None:
 
 
 @pytest.mark.parametrize("minimum", ["0.0.0", "0.14.0", "99.1.2"])
-def test_minimum_gate_precedes_unknown_domain_validation(tmp_path: Path, minimum: str) -> None:
-    """Any valid minimum fails closed before unknown newer-domain settings."""
-    write(tmp_path, f"[future]\nx=1\n[tooling]\nminimum-version={minimum}\n")
-    with pytest.raises(ConfigurationError, match=r"compatibility.*unavailable") as caught:
+def test_the_minimum_is_read_before_any_domain(tmp_path: Path, minimum: str) -> None:
+    """A declaration only newer tooling knows does not hide the minimum, though the loader still refuses it."""
+    write(tmp_path, f"[future]\nx=1\n[tooling]\nminimum-version={minimum}\nunknown=1\n")
+    assert read_declarations(project(tmp_path)).minimum == VersionToken.parse(minimum)
+    with pytest.raises(ConfigurationError, match="Unknown"):
         load_configuration(project(tmp_path))
-    assert minimum in str(caught.value)
-    assert "minimum-version" in str(caught.value)
-    assert caught.value.exit_code == INVALID_INPUT
+
+
+@pytest.mark.parametrize("text", [None, "", "[tooling]\n", "[future]\nx=1\n"])
+def test_no_declared_minimum_is_none(tmp_path: Path, text: str | None) -> None:
+    """An absent file, section or key declares no minimum."""
+    if text is not None:
+        write(tmp_path, text)
+    assert read_declarations(project(tmp_path)).minimum is None
+
+
+def test_the_loader_uses_the_reading_it_is_given(tmp_path: Path) -> None:
+    """A file changed since is not read, whatever it declares now."""
+    write(tmp_path, "[changelog]\nmode = curated\n")
+    declarations = read_declarations(project(tmp_path))
+    write(tmp_path, "[tooling]\nminimum-version = 9.0.0\n[future]\nx = 1\n")
+    configuration = load_configuration(project(tmp_path), declarations=declarations)
+    assert (configuration.minimum, configuration.sections["changelog"]["mode"].raw) == (None, "curated")
+
+
+def test_the_loader_accepts_and_reports_a_declared_minimum(tmp_path: Path) -> None:
+    """The caller compared it before; the other declarations are validated as usual."""
+    write(tmp_path, "[tooling]\nminimum-version = 1.2.3\n[changelog]\nmode = curated\n")
+    configuration = load_configuration(project(tmp_path))
+    assert configuration.minimum == VersionToken(1, 2, 3)
+    assert configuration.sections["changelog"]["mode"].raw == "curated"
 
 
 @pytest.mark.parametrize("minimum", ["", "v0.14.0", "1.2", "01.2.3", "1.2.3-SNAPSHOT", "1.2.3+build", "1.2.3.4", "\u0661.2.3", "-1.2.3"])
 def test_invalid_minimum_syntax(tmp_path: Path, minimum: str) -> None:
-    """Only ASCII release MAJOR.MINOR.PATCH is accepted by the interim gate."""
+    """Only an ASCII release MAJOR.MINOR.PATCH is accepted, by every reader."""
     write(tmp_path, f"[tooling]\nminimum-version={minimum}\n")
-    with pytest.raises(ConfigurationError, match=r"MAJOR\.MINOR\.PATCH"):
-        load_configuration(project(tmp_path))
+    for read in (load_configuration, read_declarations):
+        with pytest.raises(ConfigurationError, match=r"MAJOR\.MINOR\.PATCH"):
+            read(project(tmp_path))
 
 
 def test_read_errors_and_encoding_never_become_defaults(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -359,13 +391,26 @@ def test_read_domain_defaults_and_ignores_other_sections(tmp_path: Path, text: s
     ("[changelog]\nrecent-from = 0.13.0\n" + _ARCHIVE, r"domain changelog: \[changelog\] recent-from='0\.13\.0'"),
     ("[changelog]\nmode\n", r"Cannot read configuration"),
     ("[changelog]\nunknown = 1\n", r"Unknown configuration key: .*\[changelog\] unknown"),
-    ("[tooling]\nminimum-version = 1.0.0\n", r"compatibility.*unavailable"),
+    ("[tooling]\nminimum-version = 1.0.0\n", r"requires tooling 1\.0\.0"),
 ])
 def test_read_domain_fails_as_the_first_load_does(tmp_path: Path, text: str, named: str) -> None:
     """An invalid domain, a malformed file, an unknown key or a minimum gate fails with status 2."""
     write(tmp_path, text)
     with pytest.raises(ConfigurationError, match=named) as caught:
         read_domain(project(tmp_path), CHANGELOG_SCHEMA)
+    assert caught.value.exit_code == INVALID_INPUT
+
+
+@pytest.mark.parametrize(("declared", "trusted"), [("1.2.0", True), ("1.1.9", True), ("1.2.1", False), ("1.10.0", False)])
+def test_read_domain_accepts_only_the_compared_minimum(tmp_path: Path, declared: str, *, trusted: bool) -> None:
+    """A minimum raised after the first load was never compared with the tooling, so the fresh read stops."""
+    write(tmp_path, f"[tooling]\nminimum-version = {declared}\n[changelog]\nmode = curated\n")
+    checked = VersionToken(1, 2, 0)
+    if trusted:
+        assert read_domain(project(tmp_path), CHANGELOG_SCHEMA, checked=checked)["changelog"]["mode"].raw == "curated"
+        return
+    with pytest.raises(UntrustedConfigurationError, match="run the command again") as caught:
+        read_domain(project(tmp_path), CHANGELOG_SCHEMA, checked=checked)
     assert caught.value.exit_code == INVALID_INPUT
 
 
