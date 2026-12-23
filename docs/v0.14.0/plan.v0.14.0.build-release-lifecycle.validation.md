@@ -532,9 +532,12 @@ No existing feature is lost.
 
 ### Analysis of Step 4 implementation state
 
-Not started. Step 4 is not implemented because `_minimum` in `configuration.py`
-rejects every declared minimum, and neither a fingerprint nor the new options
-exist.
+Yes. Step 4 has been fully implemented.
+
+Review round 3 closed the remaining fingerprint findings. The comparisons
+now distinguish a second submodule move under the same index entry and a
+change of link target even when both targets are missing or have equal
+contents. The link tests use simulated targets on this Windows host.
 
 ### Goal for Step 4
 
@@ -550,27 +553,163 @@ command would stop, and carries the new options to the context.
 
 ### What was implemented for Step 4
 
-_(empty — no check has taken place yet.)_.
+- **Minimum alone**: `configuration.read_declarations` reads the file once and
+  checks that one key. The CLI and `gcliff` compare it, then
+  `load_configuration` validates that same reading, so a file changed in between
+  is not used. The loader reports the minimum and no longer refuses it.
+- **A minimum raised during a run**: `read_domain` refuses a minimum higher than
+  the one this run compared, since nobody compared the new one.
+- **Version of the tooling**: the highest validated release its HEAD reaches. A
+  refused history, or no such release, is an unknown version with its reason.
+- **Comparison**: a refusal names the project file, both versions, the fetch
+  result and how to update the tooling.
+- **Fetch**: `MinimumCheck.fetch_once` runs the caller's refusals, then one
+  attempt under the repository mutex. A failed attempt stops the command even
+  when the tags it added would suffice.
+- **Shared common directory**: `PrivateTags` fetches into a namespace named after
+  this process. The tags are checked against their recorded ids at each
+  comparison and deleted by compare-and-swap. Other runs' namespaces are named
+  as running, ended or undetermined, and never read or deleted. Every tag name
+  Git accepts is listed and deleted, a no-break space or a line separator
+  included.
+- **Fingerprint**: HEAD, tracked and staged differences, untracked and ignored
+  executable inputs, and alternatives of the review modules. The description is
+  captured once: `recapture` reads the rest again and keeps it.
+- **Submodules and links**: a differing submodule is kept by Git's flags for it, its
+  own checked-out commit and its own differing files, read the same way. A link is
+  kept by its target. Git reports the same status after a second change of either.
+- **Self-release comparison**: each differing regular file keeps the blob Git would
+  store for it beside its raw digest. `differences(..., self_release=True)` compares
+  the blobs, so another line ending is no change there. It leaves HEAD to the
+  caller, which checks the release commit.
+- **Policy**: an untracked input always refuses. A consumer needs the option or
+  an answer for a tracked difference. A self-release refuses any changed input,
+  a deleted or renamed one included.
+- **Command classes**: `version`, `versions list`, `check` and `range`, and
+  `fixes dry-run` warn; the four writers stop. `version` and `versions range`
+  need no declaration, so they still answer below the minimum. The other three
+  readers warn, then end with status 2, because they need one.
+- **Options and identifiers**: seven new options, refused before any read with the
+  commands that take them. The four identifier forms live in `invocation.py`.
+- **`gcliff`**: status 2 below the minimum or with an unknown version, before any
+  provisioning and without a fetch. Other failures keep status 69.
+- **Not wired yet**: only the comparison runs in a shipped command. The writers
+  stop without a fetch until Step 6, as the plan says.
+- **Change from the plan's text**: the version comes from `tags.select_range` at
+  HEAD instead of `tags.release_history`. It is that function's first selection,
+  so an old ambiguous release below a validated one does not make the version
+  unknown.
+- **Beyond the plan's list**: `lifecycle/minimum_class.py` keeps the dispatcher's
+  imports small. `git.py` lists the tags of any namespace, and `git_refs.py`
+  deletes several refs in one transaction. `git_queries.py` gives the blob ids of
+  files without storing them, and the submodule field of a status record with the
+  queries of its checkout. `executable_inputs.py` tests one path.
+  `versions.py` and `changelog/inputs.py` follow the new configuration rules.
+  `minimum_support.py`, the two simulations and the tests of these modules
+  changed with them, and the closure test declares the new use of the tooling
+  root.
+- **Validation evidence**: `ghog day --full=speed --whole-suite` ended with exit 0,
+  100% coverage, no outlier and no exclusion. The native record was made again at
+  milestone `final`. The namespace listing, the batch deletion, unusual tag names,
+  the self-release comparison and a submodule moved twice were run against Git 2.56.1 in temporary SHA-1
+  and SHA-256 repositories.
+- **Timing of two other tests**: `test_frozen_inputs_root_only` of item 4 went over
+  its CPU limit of 0.1 s in several runs, at 0.109 s to 0.266 s, and
+  `test_empty_collected_module_is_validated` in one. Another project's checks ran
+  on the machine during at least part of that time. Each passes on a quieter
+  machine. This step adds no file read or Git call to the first and does not touch
+  the second.
+- **Line counts**: `tooling_minimum.py` has 311 lines and `tooling.py` 237,
+  against estimates of 380 and 330.
 
 ### New types or classes introduced for Step 4
 
-_(empty — no check has taken place yet.)_.
+- `MinimumClass`: what a command does below the minimum.
+- `Declarations`: one reading of `.release.ini`, its minimum checked.
+- `UntrustedConfigurationError`: the declarations cannot be used, status 2.
+- `ToolingVersion`, `FetchAttempt` and `MinimumVerdict`: what was read, tried and
+  concluded.
+- `MinimumCheck` and `MinimumPorts`: one invocation's minimum and its boundaries.
+- `PrivateTags`: the tags fetched for a shared common directory.
+- `ToolingFingerprint`, `TrackedDifference`, `SubmoduleState` and
+  `ToolingRefusedError`: the state of the tooling and the refusal of a modified one.
+- `MinimumWorld`: test support, a project with its tooling and remote tags.
 
 ### Architecture check for Step 4
 
-_(empty — no check has taken place yet.)_.
+- **Boundaries**: refs, mutex and process identity reach `MinimumCheck` through
+  `MinimumPorts`. Every Git call still goes through `GitExecutionContext.run`.
+- **Dependency direction**: `lifecycle` depends on the adapters, `tags`, `paths`
+  and `configuration`. The dispatcher imports `minimum_class` only, and
+  `invocation.py` loads the comparison when a project declares a minimum.
+- **Decisions stay with the caller**: `MinimumCheck` returns a verdict, and the
+  command's class decides. A busy mutex reaches the caller as its own error.
+- **Size**: `git.py` has 562 lines, above the 550 the plan aims for and below the
+  650 limit. It had 556 before this step.
+
+No, there is nothing that needs to be done at this stage. The next step that adds
+to `git.py` should first move its tag parser to a module of its own.
 
 ### Performance check for Step 4
 
-_(empty — no check has taken place yet.)_.
+- **No declared minimum**: `.release.ini` is read once, as before this step, with
+  no Git call.
+- **Comparison**: one graph listing and one tag listing per read, O(n) in commits
+  and tags, with set and dictionary lookups.
+- **Fingerprint**: one status, one index listing and one hash of the differing files.
+  Only differing files and
+  untracked inputs are hashed. Paths are sorted for display, O(p log p) in the
+  few that differ.
+- **Private tags**: one transaction deletes them all. Only a refusal falls back to
+  one call per tag.
+- **Submodules**: a differing one costs its own commit, status and hash calls. An
+  unchanged one costs none.
+- **Second observation**: `recapture` runs no `describe`.
+
+No, there is nothing that needs to be done at this stage.
 
 ### Unit test coverage check for Step 4
 
-_(empty — no check has taken place yet.)_.
+- **`lifecycle/tooling_minimum.py`**: `test_lifecycle_tooling_minimum/` has one file
+  for a separate Git directory and one for a shared one.
+- **`lifecycle/tooling.py`**: `test_lifecycle_tooling/` covers each difference and
+  each branch of the policy.
+- **`configuration.py`, `invocation.py`, `cli.py` and `git_cliff/launcher.py`**: their
+  own test packages cover the new paths. A shipped command is run below the
+  minimum for each operation.
+- **`git.py`, `git_refs.py` and `versions.py`**: the namespace vector, the batch
+  deletion with its refusals, and the readers without declarations have cases.
+- **`executable_inputs.py`**: the policy cases of `test_lifecycle_tooling/` cover the
+  new path rule on both sides.
+- **Property test**: none was added. The identifier forms are closed patterns, and
+  the cases take both length limits.
+- **Scope of the evidence**: `pyproject.toml` measures `tools`, and the speed run
+  reports 100% line coverage for it.
+- **Regressions of review round 1**: a minimum added or raised right after the
+  reading, in the CLI and in `gcliff`; a no-break space and a line separator in
+  private tags, after a successful and a failed fetch; a second observation
+  whose `describe` would fail; and a self-release with another line ending, new
+  content, a staged-only change and a deletion.
+
+- **Regressions of review round 2**: a submodule that moves, is edited or gains a
+  file after a first move; an edit after an edit there; one that is not checked
+  out; a link with another missing target or another target of equal content; and
+  a link written as a plain file. Links are simulated, since creating one needs a
+  privilege on Windows. Both comparisons are covered.
+
+No class to complete to reach 100%.
 
 ### Feature integrity for Step 4
 
-_(empty — no check has taken place yet.)_.
+- **Projects without a minimum**: every command behaves as before.
+- **Projects with a minimum**: they were refused by every command, and now pass when
+  the tooling is recent enough.
+- **Option message**: the refusal of `--accept` and `--commit-list-lines` now names
+  the commands that take each one.
+- **`fixes dry-run`**: below the minimum it warns and still ends with status 2, since
+  it needs the changelog declarations.
+
+No feature lost: a file replaced after the comparison is not used.
 
 ---
 
