@@ -510,3 +510,593 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-2 -->
+
+## Round 1 by requestor - Step 2
+
+- Recorded: 2026-12-22T22:22:33+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 2
+- Outcome: request
+
+### Review identity for step 2 build-release-lifecycle (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+Implementation step: 2
+Review round: 1
+
+### Code review evidence for step 2 build-release-lifecycle (round 1)
+
+request_index_tree: 7aef0606ca12f194e8fbfae4374d8c7cf24c2394
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): let callers bound the mutex wait
+group 1 path: tools/release_workflow/windows_process.py
+group 1 path: tests/unit/tools/release_workflow/test_windows_process/test_windows_process_tdd.py
+group 1 path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+group 2: feat(release): add a mutex shared by worktrees
+group 2 path: tools/release_workflow/repository_mutex.py
+group 2 path: tests/unit/tools/release_workflow/test_repository_mutex/__init__.py
+group 2 path: tests/unit/tools/release_workflow/test_repository_mutex/test_repository_mutex_tdd.py
+group 3: feat(release): read the parent process chain
+group 3 path: tools/release_workflow/process_ancestry.py
+group 3 path: tests/unit/tools/release_workflow/test_process_ancestry/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_process_ancestry/test_process_ancestry_tdd.py
+group 4: feat(release): retain a lock with a saved secret
+group 4 path: tools/release_workflow/lock_records.py
+group 4 path: tools/release_workflow/operation_lock.py
+group 4 path: tests/unit/tools/release_workflow/test_lock_records/test_lock_records_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_operation_lock/test_operation_lock_capability_tdd.py
+group 5: feat(release): restore files from disk evidence
+group 5 path: tools/release_workflow/managed_evidence.py
+group 5 path: tools/release_workflow/managed_restoration.py
+group 5 path: tests/unit/tools/release_workflow/test_managed_restoration/__init__.py
+group 5 path: tests/unit/tools/release_workflow/test_managed_restoration/test_managed_restoration_tdd.py
+group 6: fix(release): keep later edits during a rollback
+group 6 path: tools/release_workflow/managed_transition.py
+group 6 path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_tdd.py
+group 6 path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_restore_tdd.py
+group 6 path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_leftover_tdd.py
+group 6 path: tests/unit/tools/release_workflow/test_version_transition/test_version_restoration_tdd.py
+group 7: docs(build-release-lifecycle): record step 2 validation
+group 7 path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+staged path: tests/unit/tools/release_workflow/test_lock_records/test_lock_records_tdd.py
+staged path: tests/unit/tools/release_workflow/test_managed_restoration/__init__.py
+staged path: tests/unit/tools/release_workflow/test_managed_restoration/test_managed_restoration_tdd.py
+staged path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_leftover_tdd.py
+staged path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_restore_tdd.py
+staged path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_tdd.py
+staged path: tests/unit/tools/release_workflow/test_operation_lock/test_operation_lock_capability_tdd.py
+staged path: tests/unit/tools/release_workflow/test_process_ancestry/__init__.py
+staged path: tests/unit/tools/release_workflow/test_process_ancestry/test_process_ancestry_tdd.py
+staged path: tests/unit/tools/release_workflow/test_repository_mutex/__init__.py
+staged path: tests/unit/tools/release_workflow/test_repository_mutex/test_repository_mutex_tdd.py
+staged path: tests/unit/tools/release_workflow/test_version_transition/test_version_restoration_tdd.py
+staged path: tests/unit/tools/release_workflow/test_windows_process/test_windows_process_tdd.py
+staged path: tools/release_workflow/lock_records.py
+staged path: tools/release_workflow/managed_evidence.py
+staged path: tools/release_workflow/managed_restoration.py
+staged path: tools/release_workflow/managed_transition.py
+staged path: tools/release_workflow/operation_lock.py
+staged path: tools/release_workflow/process_ancestry.py
+staged path: tools/release_workflow/repository_mutex.py
+staged path: tools/release_workflow/windows_process.py
+```
+
+### Validation scope for step 2 build-release-lifecycle (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 2 build-release-lifecycle (round 1)
+
+Step 2 is fully implemented, as recorded in the validation plan.
+
+- **Tests**: new cases cover the supplied capability, the lock inspection and removal, the mutex bound, the repository mutex, the ancestry, the rebuilt restoration, the compared rollback and the leftover owners.
+- **Static checks**: `check.bat` is green (pyright, ruff, radon, vulture, line counts and Markdown included).
+- **Validation**: `ghog day --whole-suite` finished with `exit=0` on 2026-12-22 at 22:14, then `ghog day --full=speed --whole-suite` with `exit=0` at 22:17: no failure, no warning, no duration outlier, no exclusion. Only the validation plan changed afterwards; its Markdown and spelling checks are clean.
+- **Coverage**: the speed run measured 100% over its `tools` source scope.
+- **Architecture**: Windows calls stay in `windows_process.py` and `process_ancestry.py`, each behind one replaceable function. `managed_restoration.py` knows neither transitions nor release records.
+- **Performance**: the restoration is O(n) in the expected files plus the evidence entries; the ancestry reads each process once.
+- **Feature integrity**: successful runs are unchanged. The one intentional change is that a failed run no longer overwrites a file someone changed after its write, and ends with status 3.
+
+### Implementation report for step 2 build-release-lifecycle (round 1)
+
+`retain` takes a capability its caller already saved. `inspect_lock` describes the record without the mutex, and `remove_abandoned` deletes one exact retained record after a second comparison and the caller's recheck under the mutex. `transition_mutex` takes its wait bound, `repository_mutex` serializes the worktrees of one repository, and `ancestors` reads the parent chain. `managed_restoration.py` plans and runs a restoration from the evidence and expected digests. The rollback of a failed transition compares each file before writing, and `check_leftover` takes the finished owners.
+
+Points for your judgment:
+
+- **The restore handle still does not compare.** `RestoreHandle.restore`, used after a completed transition, keeps overwriting. The design's foundation table gives the in-process handle no change, and its compared rollback is limited to "before the completion boundary"; an existing version case restores past a later transition of the same transaction. The plan's outcome and the validation plan's expectation are worded more widely, so the validation plan states this limit.
+- **Changed expectations in existing cases.** The two read-back cases of `test_managed_transition_tdd.py` and the altered-source case of `test_version_restoration_tdd.py` expected the rollback to overwrite altered files. They now expect status 3 and the altered content kept, as the design announces for items 2 and 4.
+- **Signature.** `plan_restoration` takes the project besides the entries and expected files, since an evidence entry does not hold it. Intent states and the domains a record marks started stay with Step 7.
+- **Remaining window.** The comparison and the write of a replaced or created file are two operations, so an edit landing between them is not seen. A deleted file is published only while its path is absent.
+- **No caller yet.** The new lock, mutex, ancestry and restoration functions have tests only; Steps 5 to 7 call them.
+
+Two gate runs failed before the green ones. The first stopped on the complexity of `plan_restoration`, since split. The second stopped on two CPU overruns, in `test_review_exchange_lifecycle_recovery_tdd.py` and `test_changelog_text_pbt.py`, which this step does not touch; both files passed on their own and in the next runs, with no change to them.
+
+The native record was refreshed at milestone `final`, 16 checks of 16 passed. No test exclusion was added and no baseline was raised.
+
+Writer notes: `.reviews/a.build-release-lifecycle.step2.journal.md` and `.reviews/a.build-release-lifecycle.step2.handoff.md`.
+
+### Change summary for step 2 build-release-lifecycle (round 1)
+
+Twenty-three staged paths, in seven `a.commit` groups:
+
+- **Group 1: a wait bound for the transition mutex**
+  - `tools/release_workflow/windows_process.py`
+  - `tests/unit/tools/release_workflow/test_windows_process/test_windows_process_tdd.py`
+  - `tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json`
+- **Group 2: one mutex per repository**
+  - `tools/release_workflow/repository_mutex.py`
+  - `tests/unit/tools/release_workflow/test_repository_mutex/__init__.py`
+  - `tests/unit/tools/release_workflow/test_repository_mutex/test_repository_mutex_tdd.py`
+- **Group 3: the parent chain of the engine process**
+  - `tools/release_workflow/process_ancestry.py`
+  - `tests/unit/tools/release_workflow/test_process_ancestry/__init__.py`
+  - `tests/unit/tools/release_workflow/test_process_ancestry/test_process_ancestry_tdd.py`
+- **Group 4: supplied capability, inspection and removal of a lock**
+  - `tools/release_workflow/lock_records.py`
+  - `tools/release_workflow/operation_lock.py`
+  - `tests/unit/tools/release_workflow/test_lock_records/test_lock_records_tdd.py`
+  - `tests/unit/tools/release_workflow/test_operation_lock/test_operation_lock_capability_tdd.py`
+- **Group 5: a restoration rebuilt from the evidence on disk**
+  - `tools/release_workflow/managed_evidence.py`
+  - `tools/release_workflow/managed_restoration.py`
+  - `tests/unit/tools/release_workflow/test_managed_restoration/__init__.py`
+  - `tests/unit/tools/release_workflow/test_managed_restoration/test_managed_restoration_tdd.py`
+- **Group 6: rollback and leftover rules of the shared transition**
+  - `tools/release_workflow/managed_transition.py`
+  - `tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_tdd.py`
+  - `tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_restore_tdd.py`
+  - `tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_leftover_tdd.py`
+  - `tests/unit/tools/release_workflow/test_version_transition/test_version_restoration_tdd.py`
+- **Group 7: Step 2 implementation check**
+  - `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+
+### Writer response for step 2 build-release-lifecycle (round 1)
+
+Writer response:
+
+Round 1: there is no earlier feedback to answer and no disagreement.
+
+### Reviewer focus for step 2 build-release-lifecycle (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-2-round-1 -->
+
+## Round 1 by reviewer - Step 2
+
+- Recorded: 2026-12-22T22:28:03+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 2
+- Outcome: answer
+
+### Assessed index identity for step 2 build-release-lifecycle (exchange 1) (round 1)
+
+Baseline index tree: 7aef0606ca12f194e8fbfae4374d8c7cf24c2394
+
+Assessed index tree: 09e4ec48d98eb1c79f51ff087be7d7240d197cae
+
+### Implementation check for step 2 build-release-lifecycle (exchange 1) (round 1)
+
+Result:
+
+No. Step 2 has NOT been fully implemented.
+
+I found four gaps in the checks that protect file restoration, lock removal and bounded waiting. The Windows process queries use one handle per process, stop at a reused parent id and preserve unknown facts. The supplied capability, normal ownership transfer, finished-owner filtering and contention diagnostics follow the plan. The dependency direction and module sizes are sound. The evidence index and ancestry walk are linear in the entries they inspect.
+
+The design explicitly preserves the completed in-process handle. The new status 3 expectations apply to failures before completion and are justified. Passing the project to the rebuilt restoration is appropriate for path authorization, and Step 7 owns the intent decisions. The findings below need no atomic filesystem guarantee. A redirection can already be in place before the comparison begins.
+
+Validation plan effects:
+
+I changed the Step 2 verdict to No and recorded four missing items and their regression cases in `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`. No other step or umbrella row changed.
+
+### Pre-repair mandatory checks and coverage for step 2 build-release-lifecycle (exchange 1) (round 1)
+
+The writer reported a green whole-suite speed run and 100% measured line coverage of `tools`. I checked the staged unit tests against all eight production modules statically. I found no uncovered class, but the cases below are missing. The final native record reports 16 successful checks. Its commit and Windows process digest match HEAD and the source. I did not repeat the walk or measure coverage.
+
+### Resolved validation set and sources for step 2 build-release-lifecycle (exchange 1) (round 1)
+
+The bound whole-suite scope resolves to `ghog day --full=speed --whole-suite` from the project. No additional commands were requested.
+
+### Resolver drift and direction for step 2 build-release-lifecycle (exchange 1) (round 1)
+
+None. The selector, source and command agree with the request.
+
+### Repository state around validation for step 2 build-release-lifecycle (exchange 1) (round 1)
+
+The request and retained baseline index trees matched. The comparison across 23 paths found only my attributed Step 2 validation edit. Markdown lint passed and the umbrella digest remained unchanged.
+
+### Repair inventory for step 2 build-release-lifecycle (exchange 1) (round 1)
+
+Repairs made:
+
+- Polishing-only review metadata in `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`. No implementation or test repairs.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+
+### Commit plan assessment for step 2 build-release-lifecycle (exchange 1) (round 1)
+
+`a.commit` remains accurate. The independent checker returned status 0, `valid` and `ready` without diagnostics before and after the metadata edit. The 23 paths and seven ordered groups agree with the received plan. The native record accompanies the Windows change and the revised existing expectations accompany rollback.
+
+### Findings and boundaries for step 2 build-release-lifecycle (exchange 1) (round 1)
+
+Unresolved findings:
+
+- High priority. `managed_transition.py:429` and `managed_restoration.py:190,293` authorize the destination afresh. Replace a parent directory after the write with a junction to a sibling containing an identical created file. The digest passes and rollback removes the sibling file. A replacement can likewise overwrite the sibling. Preserve the authorized destination from the write and check the recorded physical path during planning and again before restoration. Test redirection before planning, after planning and during failed-transition rollback. The unrelated file must survive, with a conflict or status 3.
+- High priority. `operation_lock.py:331` compares only the content. If the inspected lock is replaced by a link to a byte-identical backup in the project, the new lock target resolves to the backup and removal unlinks it. Under the mutex require the same authorized path as `view.path`, a retained state and the exact bytes. Add a refusal test that preserves the backup.
+- High priority. `managed_restoration.py:203-223` can accept a missing proof of absence. For a created file, a manifest row with the default replace action, `exists=true`, null digest and null copy decodes successfully. Both nulls match the absent baseline, so the plan can delete the file. The dictionary also silently drops a conflicting earlier row for the same Windows path. Validate existence independently of the digest, require consistent copy metadata and reject ambiguous rows. Test both cases with other restorable files and require conflicts with zero steps.
+- Medium priority. `repository_mutex.py:53` forwards any caller wait after contention. A value of 60001 exceeds plan Q05 and -1 becomes the Windows infinite wait through the unsigned DWORD parameter. Enforce the inclusive 0 to 60000 range before the wait and cover negative, oversized and infinite values with the fake kernel.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 2 build-release-lifecycle (exchange 1) (round 1)
+
+Address the four findings with regression tests, preserve the completed handle behavior, refresh the Step 2 evidence and resubmit for review. Keep the existing commit grouping accurate as the changed paths evolve.
+
+### Decision rationale for step 2 build-release-lifecycle (exchange 1) (round 1)
+
+Identity, staged attribution and commit planning pass. Completeness, validation of the missing scenarios and the absence of unresolved findings fail. The green line coverage result cannot demonstrate these behaviors. Changes are requested.
+
+### Final reviewer decision for step 2 build-release-lifecycle (exchange 1) (round 1)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-2-round-1 -->
+
+## Round 1 by human - Step 2 - escalation
+
+- Recorded: 2026-12-23T09:12:25+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 2
+- Outcome: escalation
+
+exchange was abandoned while waiting for requestor
+
+<!-- review-entry-id: escalation-round-1 -->
+
+## Round 1 by human - Step 2 - human-reclaim
+
+- Recorded: 2026-12-23T11:16:45+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 2
+- Outcome: human-reclaim
+
+The human lifted the round 1 escalation on 2026-12-23 and asked for round 2 to be published.
+
+The escalation came from a requestor mistake, not from the review. The round 1 lease had expired during a pause, and the requestor waited for the answer before renewing that lease. The round 1 answer was already published and is unchanged. Its four findings are accepted and repaired in round 2.
+
+<!-- review-entry-id: human-reclaim-round-1 -->
+
+## Round 2 by requestor - Step 2
+
+- Recorded: 2026-12-23T11:17:27+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 2
+- Outcome: request
+
+### Review identity for step 2 build-release-lifecycle (round 2)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+Implementation step: 2
+Review round: 2
+
+### Code review evidence for step 2 build-release-lifecycle (round 2)
+
+request_index_tree: 0546884fa3915aba3a24044fee5c117bb956dc60
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): let callers bound the mutex wait
+group 1 path: tools/release_workflow/windows_process.py
+group 1 path: tests/unit/tools/release_workflow/test_windows_process/test_windows_process_tdd.py
+group 1 path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+group 2: feat(release): add a mutex shared by worktrees
+group 2 path: tools/release_workflow/repository_mutex.py
+group 2 path: tests/unit/tools/release_workflow/test_repository_mutex/__init__.py
+group 2 path: tests/unit/tools/release_workflow/test_repository_mutex/test_repository_mutex_tdd.py
+group 3: feat(release): read the parent process chain
+group 3 path: tools/release_workflow/process_ancestry.py
+group 3 path: tests/unit/tools/release_workflow/test_process_ancestry/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_process_ancestry/test_process_ancestry_tdd.py
+group 4: feat(release): retain a lock with a saved secret
+group 4 path: tools/release_workflow/lock_records.py
+group 4 path: tools/release_workflow/operation_lock.py
+group 4 path: tests/unit/tools/release_workflow/test_lock_records/test_lock_records_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_operation_lock/test_operation_lock_capability_tdd.py
+group 5: feat(release): restore files from disk evidence
+group 5 path: tools/release_workflow/managed_evidence.py
+group 5 path: tools/release_workflow/managed_restoration.py
+group 5 path: tests/unit/tools/release_workflow/test_managed_restoration/__init__.py
+group 5 path: tests/unit/tools/release_workflow/test_managed_restoration/test_managed_restoration_tdd.py
+group 6: fix(release): keep later edits during a rollback
+group 6 path: tools/release_workflow/managed_transition.py
+group 6 path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_tdd.py
+group 6 path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_restore_tdd.py
+group 6 path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_leftover_tdd.py
+group 6 path: tests/unit/tools/release_workflow/test_version_transition/test_version_restoration_tdd.py
+group 7: docs(build-release-lifecycle): record step 2 validation
+group 7 path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+staged path: tests/unit/tools/release_workflow/test_lock_records/test_lock_records_tdd.py
+staged path: tests/unit/tools/release_workflow/test_managed_restoration/__init__.py
+staged path: tests/unit/tools/release_workflow/test_managed_restoration/test_managed_restoration_tdd.py
+staged path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_leftover_tdd.py
+staged path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_restore_tdd.py
+staged path: tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_tdd.py
+staged path: tests/unit/tools/release_workflow/test_operation_lock/test_operation_lock_capability_tdd.py
+staged path: tests/unit/tools/release_workflow/test_process_ancestry/__init__.py
+staged path: tests/unit/tools/release_workflow/test_process_ancestry/test_process_ancestry_tdd.py
+staged path: tests/unit/tools/release_workflow/test_repository_mutex/__init__.py
+staged path: tests/unit/tools/release_workflow/test_repository_mutex/test_repository_mutex_tdd.py
+staged path: tests/unit/tools/release_workflow/test_version_transition/test_version_restoration_tdd.py
+staged path: tests/unit/tools/release_workflow/test_windows_process/test_windows_process_tdd.py
+staged path: tools/release_workflow/lock_records.py
+staged path: tools/release_workflow/managed_evidence.py
+staged path: tools/release_workflow/managed_restoration.py
+staged path: tools/release_workflow/managed_transition.py
+staged path: tools/release_workflow/operation_lock.py
+staged path: tools/release_workflow/process_ancestry.py
+staged path: tools/release_workflow/repository_mutex.py
+staged path: tools/release_workflow/windows_process.py
+```
+
+### Validation scope for step 2 build-release-lifecycle (round 2)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 2 build-release-lifecycle (round 2)
+
+Step 2 is fully implemented, as recorded in the validation plan. The four gaps of round 1 are closed.
+
+- **Tests**: new cases cover a folder redirected during a rollback, before a plan and after it, a folder that was a link all along, a lock replaced by a link, each contradictory absence, a path recorded twice and each refused wait. `ghog single` on the four changed test files passed first.
+- **Static checks**: `check.bat` is green (pyright, ruff, radon, vulture, line counts and Markdown included).
+- **Validation**: on the staged tree of this request, `ghog day --whole-suite` finished with `exit=0` on 2026-12-23 at 09:23, then `ghog day --full=speed --whole-suite` with `exit=0` at 09:29: no failure, no warning, no duration outlier, no exclusion.
+- **Coverage**: the speed run measured 100% over its `tools` source scope.
+- **Architecture**: the dependency directions of round 1 are unchanged. The rollback revalidates the `ManagedTarget` its write used, through the existing managed-write boundary.
+- **Performance**: one more path check per restored file; the evidence rows are grouped in one pass. A wait for the repository mutex is at most one minute.
+- **Feature integrity**: successful runs are unchanged. A failed run also leaves a redirected path alone, with status 3.
+
+### Implementation report for step 2 build-release-lifecycle (round 2)
+
+This round repairs the four findings of round 1 in `managed_transition.py`, `managed_restoration.py`, `operation_lock.py` and `repository_mutex.py`. The rest of Step 2 is as submitted in round 1, apart from the validation plan.
+
+- **Rollback**: `_publish` returns the target it wrote, and `_put_back` revalidates that target instead of authorizing the path again. A path left alone is never counted as restored, even when the place it now leads to looks right.
+- **Rebuilt restoration**: `_authorize` compares the authorized path with `ExpectedFile.physical`, when planning and again before each write. Manifest rows are grouped by path, so a duplicate stays visible.
+- **Lock removal**: the second inspection must equal the shown `LockView` as a whole, and the authorized path must be the record's own path.
+- **Repository mutex**: the interval is checked before the name is computed.
+
+Points for your judgment:
+
+- **New field in the expected files.** `ExpectedFile.physical` is relative to the project root. The transaction record of Step 6 therefore has to keep it for each owned file; the validation plan says so. A project whose folder is a link from the start is still restored through it.
+- **Split point reached.** `managed_transition.py` has 550 lines. The plan moves `check_leftover` out when it passes 550, so the next addition does that.
+- **Remaining window.** A check and the write after it are still two operations, as in round 1.
+- **Restore handle.** `RestoreHandle.restore` is unchanged, as you agreed in round 1.
+
+The native record of round 1 still applies: it binds `windows_process.py`, which this round does not change, and its own test passes. No test exclusion was added and no baseline was raised.
+
+Writer notes: `.reviews/a.build-release-lifecycle.step2.journal.md` and `.reviews/a.build-release-lifecycle.step2.handoff.md`.
+
+### Change summary for step 2 build-release-lifecycle (round 2)
+
+Twenty-three staged paths, in seven `a.commit` groups:
+
+- **Group 1: a wait bound for the transition mutex**
+  - `tools/release_workflow/windows_process.py`
+  - `tests/unit/tools/release_workflow/test_windows_process/test_windows_process_tdd.py`
+  - `tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json`
+- **Group 2: one mutex per repository**
+  - `tools/release_workflow/repository_mutex.py`
+  - `tests/unit/tools/release_workflow/test_repository_mutex/__init__.py`
+  - `tests/unit/tools/release_workflow/test_repository_mutex/test_repository_mutex_tdd.py`
+- **Group 3: the parent chain of the engine process**
+  - `tools/release_workflow/process_ancestry.py`
+  - `tests/unit/tools/release_workflow/test_process_ancestry/__init__.py`
+  - `tests/unit/tools/release_workflow/test_process_ancestry/test_process_ancestry_tdd.py`
+- **Group 4: supplied capability, inspection and removal of a lock**
+  - `tools/release_workflow/lock_records.py`
+  - `tools/release_workflow/operation_lock.py`
+  - `tests/unit/tools/release_workflow/test_lock_records/test_lock_records_tdd.py`
+  - `tests/unit/tools/release_workflow/test_operation_lock/test_operation_lock_capability_tdd.py`
+- **Group 5: a restoration rebuilt from the evidence on disk**
+  - `tools/release_workflow/managed_evidence.py`
+  - `tools/release_workflow/managed_restoration.py`
+  - `tests/unit/tools/release_workflow/test_managed_restoration/__init__.py`
+  - `tests/unit/tools/release_workflow/test_managed_restoration/test_managed_restoration_tdd.py`
+- **Group 6: rollback and leftover rules of the shared transition**
+  - `tools/release_workflow/managed_transition.py`
+  - `tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_tdd.py`
+  - `tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_restore_tdd.py`
+  - `tests/unit/tools/release_workflow/test_managed_transition/test_managed_transition_leftover_tdd.py`
+  - `tests/unit/tools/release_workflow/test_version_transition/test_version_restoration_tdd.py`
+- **Group 7: Step 2 implementation check**
+  - `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+
+The paths and groups are those of round 1. Since then, the four modules `managed_transition.py`, `managed_restoration.py`, `operation_lock.py` and `repository_mutex.py`, their four test files and the validation plan changed. The messages of groups 2, 4, 5 and 6 now name the repaired cases; their subjects are unchanged.
+
+### Human guidance and writer response for step 2 build-release-lifecycle (round 2)
+
+Human guidance:
+
+The human lifted the round 1 escalation on 2026-12-23 and asked for round 2 to be published.
+
+The escalation came from a requestor mistake, not from the review. The round 1 lease had expired during a pause, and the requestor waited for the answer before renewing that lease. The round 1 answer was already published and is unchanged. Its four findings are accepted and repaired in round 2.
+
+Writer response:
+
+All four round 1 findings are accepted, without disagreement. Each repair has regression cases.
+
+- **Redirected destination (high)**: the rollback now works on the destination each write used and revalidates it before touching anything. `ExpectedFile` gains `physical`, the place the engine wrote to; the plan and each step compare it with where the path leads now. Cases redirect a folder during a failed transition, before the plan and after it. The files of the other folder survive, with status 3 or a conflict.
+- **Lock replaced by a link (high)**: under the mutex, the record is inspected again and must equal the one shown, path included, and must be a plain file at its own place in the artifact home. A link made before or after the inspection is refused, and the backup stays.
+- **Contradictory evidence (high)**: existence and digest are compared together, a copy of a file recorded as absent is refused, and two rows for one Windows path are a conflict. Each case leaves the plan without any step.
+- **Unlimited wait (medium)**: a wait outside 0 to 60,000 milliseconds raises `ValueError` before the mutex is opened. Cases cover -1, 60,001 and the endless-wait value, and 0 stays valid.
+
+The "Missing work" section you added to the validation plan is replaced by the description of these repairs, and the Step 2 verdict is Yes again.
+
+### Reviewer focus for step 2 build-release-lifecycle (round 2)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-2-round-2 -->
+
+## Round 2 by reviewer - Step 2
+
+- Recorded: 2026-12-23T11:24:49+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 2
+- Outcome: answer
+
+### Assessed index identity for step 2 build-release-lifecycle (exchange 1) (round 2)
+
+Baseline index tree: 0546884fa3915aba3a24044fee5c117bb956dc60
+
+Assessed index tree: b1d522f9911ea4b1b5226136c1a7e29cb01b3ef0
+
+### Implementation check for step 2 build-release-lifecycle (exchange 1) (round 2)
+
+Result:
+
+Yes. Step 2 has been fully implemented.
+
+All four earlier findings are closed. Rollback revalidates the original target and reports status 3 for a redirected folder even when the new destination has matching bytes. Rebuilt restoration checks `ExpectedFile.physical` at planning and execution, preserves pre-existing links to the same destination, and rejects duplicate rows and contradictory absence evidence before scheduling any writes. Lock removal checks the full view and the actual record path under the mutex. The repository wait rejects values outside 0 through 60,000 milliseconds before opening the mutex.
+
+The supplied capability, process ancestry, finished-owner handling and existing restore handle agree with the step and design. Windows access remains isolated behind the existing interfaces. Path grouping and ancestor traversal are linear in their inputs. I found no regression in existing behavior beyond the intended change to failed rollback.
+
+Validation plan effects:
+
+I retained the Yes verdict and updated only the Step 2 summary and feature integrity notes in `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`. The notes distinguish the final content check from the subsequent replacement or removal. Markdown lint reported zero issues.
+
+### Pre-repair mandatory checks and coverage for step 2 build-release-lifecycle (exchange 1) (round 2)
+
+The bound whole-suite scope matches the request. The writer reported passing static checks, both whole-suite walks and 100% line coverage of `tools`. I reviewed the staged tests and refreshed native evidence statically. The tests exercise each earlier failure and the success paths. I found no missing unit coverage. I did not repeat the walks or measure coverage.
+
+### Resolved validation set and sources for step 2 build-release-lifecycle (exchange 1) (round 2)
+
+The project default resolves to `ghog day --full=speed --whole-suite` for this bound scope. There are no additional plan or request commands.
+
+### Resolver drift and direction for step 2 build-release-lifecycle (exchange 1) (round 2)
+
+None. The command, project source and selector agree.
+
+### Repository state around validation for step 2 build-release-lifecycle (exchange 1) (round 2)
+
+The request and baseline index trees match. The comparison flagged the validation plan and index. Patch attribution and the staged comparison against the baseline confirmed only the permitted Step 2 notes changed. The umbrella digest and scope are unchanged. No other tracked or untracked change appeared in the comparison.
+
+### Repair inventory for step 2 build-release-lifecycle (exchange 1) (round 2)
+
+Repairs made:
+
+- Polishing only. Updated the Step 2 validation notes in `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`. No code, tests or grouping changed.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+
+### Commit plan assessment for step 2 build-release-lifecycle (exchange 1) (round 2)
+
+The independent checker returned `valid`, `ready=true`, with 23 staged paths and no diagnostics before and after the notes. All paths and subjects match the request. The seven groups in `a.commit` put the shared primitives ahead of their consumers and keep tests with their implementation. Group 7 still covers the validation notes.
+
+1. `feat(release): let callers bound the mutex wait` (3 paths)
+2. `feat(release): add a mutex shared by worktrees` (3 paths)
+3. `feat(release): read the parent process chain` (3 paths)
+4. `feat(release): retain a lock with a saved secret` (4 paths)
+5. `feat(release): restore files from disk evidence` (4 paths)
+6. `fix(release): keep later edits during a rollback` (5 paths)
+7. `docs(build-release-lifecycle): record step 2 validation` (1 path)
+
+### Findings and boundaries for step 2 build-release-lifecycle (exchange 1) (round 2)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Human guidance response for step 2 build-release-lifecycle (exchange 1) (round 2)
+
+Human guidance:
+
+The human lifted the round 1 escalation on 2026-12-23 and asked for round 2 to be published.
+
+The escalation came from a requestor mistake, not from the review. The round 1 lease had expired during a pause, and the requestor waited for the answer before renewing that lease. The round 1 answer was already published and is unchanged. Its four findings are accepted and repaired in round 2.
+
+Guidance response:
+
+I assessed the published second round against its own index and verified all four repairs. The earlier lease interruption has no bearing on the technical verdict.
+
+### Writer instructions for step 2 build-release-lifecycle (exchange 1) (round 2)
+
+No Step 2 rework is needed. When implementing Step 6, persist the physical destination for each owned file as the validation plan records. The commit decision remains with the human.
+
+### Decision rationale for step 2 build-release-lifecycle (exchange 1) (round 2)
+
+Identity, implementation, validation and coverage evidence, staged attribution, resolution of all findings and commit grouping pass. The design calls for an immediate pre-write comparison. A concurrent change can still occur between that check and replacement or removal. The validation plan now records this limit. No substantive reviewer repair was made.
+
+### Final reviewer decision for step 2 build-release-lifecycle (exchange 1) (round 2)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-2-round-2 -->
+
+## Round 2 by human - Step 2 - human-confirmation
+
+- Recorded: 2026-12-23T12:46:15+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 2
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-2 -->
