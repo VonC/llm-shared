@@ -4,7 +4,7 @@ The shared render_contract supplies the scaffold and navigation. A configured
 external mode dispatches before any local renderer or server work.
 The script scaffolds a temporary MkDocs configuration around the given
 folder (nothing is written inside the served project), starts
-``uvx --with mkdocs-material mkdocs serve`` on the configured port, and
+MkDocs Material with a separate uv tool environment on the configured port, and
 opens the default browser once the server answers. Stop it with Ctrl-C.
 
 The default port lives in ``serve_docs.ini`` next to this script;
@@ -344,6 +344,9 @@ def _run_local(args: argparse.Namespace, docs_dir: Path) -> int:
             sys.executable,
             "--with",
             "mkdocs-material",
+            # CVE-2026-144304. The tool environment resolves outside the lock.
+            "--with",
+            "certifi>=2026.10.19",
             "mkdocs",
             "serve",
             "-f",

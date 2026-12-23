@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import argparse
 from typing import TYPE_CHECKING
+from unittest.mock import patch
 
 import pytest
 
+from tools.serve_docs import serve_docs
 from tools.serve_docs.serve_docs import (
     build_root_snapshot,
     read_docs_config,
@@ -21,6 +23,23 @@ if TYPE_CHECKING:
 def _write(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
+
+
+def test_local_server_requires_fixed_certifi(tmp_path: Path) -> None:
+    """The local runner resolves its own TLS bundle independently of the lock."""
+    _write(tmp_path / "README.md", "# Home\n")
+    with (
+        patch.object(serve_docs, "find_runner", return_value=["uvx"]),
+        patch.object(serve_docs.subprocess, "call", return_value=0) as run,
+    ):
+        assert serve_docs.main([str(tmp_path), "--no-browser"]) == 0
+
+    run.assert_called_once()
+    command = run.call_args.args[0]
+    options = command[: command.index("mkdocs")]
+    requirements = [options[i + 1] for i, arg in enumerate(options) if arg == "--with"]
+    assert "mkdocs-material" in requirements
+    assert "certifi>=2026.10.19" in requirements
 
 
 def test_generated_navigation_uses_diataxis_order(tmp_path: Path) -> None:
