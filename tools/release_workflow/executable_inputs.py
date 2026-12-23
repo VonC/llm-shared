@@ -13,6 +13,8 @@ files before any engine code runs, so a later `import` reuses them and never
 searches. A missing source is refused before either module runs, with no
 fallback to bytecode. `alternatives` names what Python would have loaded in
 their place; the binding ignores such a file, and a release refuses it.
+Step 4 adds `is_executable_input`, the same set as a rule on a path, which also
+covers a file that is gone.
 
 This module imports the standard library only: the bootstrap loads it by exact
 path, before `tools` can be trusted.
@@ -74,6 +76,11 @@ def inventory(root: Path) -> ExecutableInputs:
         prefix = here.relative_to(root).as_posix()
         found.extend(f"{prefix}/{name}" for name in (*names, *linked))
     return ExecutableInputs(root, _FIXED.union(found))
+
+
+def is_executable_input(path: str) -> bool:
+    """Tell whether a path relative to the root belongs to the set, whether or not the file exists."""
+    return path in _FIXED or (path.startswith(f"{_PACKAGE}/") and _CACHE not in path.split("/"))
 
 
 def _load(name: str, source: Path) -> ModuleType:
