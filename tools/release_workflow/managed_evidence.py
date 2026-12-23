@@ -30,6 +30,11 @@ evidence directory, left by a failed cleanup, included), interrupted,
 unreadable (a directory that cannot be read or listed included) and
 lifecycle-owned evidence; an unreadable entry keeps the names of the files its
 directory holds, or `None` when it cannot be listed.
+
+Step 2 of v0.14.0 build-release-lifecycle: `content_digest` and `file_digest`
+give the one form in which a recorded file, its copy and the file on disk are
+compared, `None` standing for absence, and `EvidenceEntry.read_copy` reads a
+retained copy from inside its directory.
 """
 
 from __future__ import annotations
@@ -267,6 +272,19 @@ def _file(value: object) -> EvidenceFile:
     return entry
 
 
+def content_digest(content: bytes | None) -> str | None:
+    """Return the SHA-256 of some bytes, `None` for an absent file."""
+    return None if content is None else hashlib.sha256(content).hexdigest()
+
+
+def file_digest(target: ManagedTarget) -> str | None:
+    """Read an authorized file now and return its SHA-256, `None` when it is absent; any other failure is raised."""
+    try:
+        return content_digest(target.revalidate().read_bytes())
+    except FileNotFoundError:
+        return None
+
+
 def evidence_files(root: Path, captures: Sequence[Captured], actions: Mapping[Path, FileAction] | None = None) -> tuple[EvidenceFile, ...]:
     """Describe each capture with its planned action, a replacement by default, numbering a copy for each file that exists."""
     files: list[EvidenceFile] = []
@@ -371,6 +389,10 @@ class EvidenceEntry:
         if self.manifest.owner != STANDALONE:
             return EvidenceKind.LIFECYCLE
         return EvidenceKind.RESIDUE if self.manifest.state is EvidenceState.COMPLETE else EvidenceKind.INTERRUPTED
+
+    def read_copy(self, project: ProjectIdentity, name: str) -> bytes:
+        """Read one retained copy, which must resolve directly inside this directory."""
+        return _inside(project, authorize_write(project, self.path).path, name).path.read_bytes()
 
     def delete(self, project: ProjectIdentity, remove: Remove) -> None:
         """Remove this residue, whatever part of it a failed cleanup left."""
