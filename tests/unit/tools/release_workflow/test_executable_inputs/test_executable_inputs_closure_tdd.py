@@ -15,6 +15,9 @@ fails until someone classifies it.
 
 The check follows names, not values: a path passed to a function under another
 name is seen where it is handed over, not where it is read.
+
+Step 3 of v0.14.0 build-release-lifecycle declares the signing wrapper that
+the Git object writer hands to Git.
 """
 
 from __future__ import annotations
@@ -26,7 +29,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tools.release_workflow import bootstrap, executable_inputs
+from tools.release_workflow import bootstrap, executable_inputs, git_objects
 from tools.release_workflow.changelog import cliff_config, inputs
 
 if TYPE_CHECKING:
@@ -48,7 +51,7 @@ _WATCHED = {
     # What locates a file from a module.
     "__file__", "__path__", "__spec__", "__cached__", "getfile", "getsourcefile", "get_data", "resources",
     # The paths the engine's modules derive from their own location, and the tooling root handed to them.
-    "DEFAULT_CONFIG", "STARTER", "_PACKAGE_ROOT", _TOOLING,
+    "DEFAULT_CONFIG", "STARTER", "SIGNING_WRAPPER", "_PACKAGE_ROOT", _TOOLING,
     # The package whose attributes load modules on demand.
     "tools",
 }
@@ -83,6 +86,9 @@ _DECLARED = Counter({
     (f"{_RELEASE}/changelog/inputs.py", "read_inputs", "STARTER.read_bytes()"): 1,
     (f"{_RELEASE}/changelog/fixes_command.py", "_content", "import STARTER"): 1,
     (f"{_RELEASE}/changelog/fixes_command.py", "_content", "STARTER.read_bytes()"): 1,
+    # The shell wrapper Git starts for an OpenPGP signature without a console, in the inventory as a package file.
+    (f"{_RELEASE}/git_objects.py", "<module>", "Path(__file__).with_name('signing_batch.sh')"): 1,
+    (f"{_RELEASE}/git_objects.py", "_unattended_signing", "SIGNING_WRAPPER"): 1,
     # Where the review exchange finds its shipped `.review-exchange.ini`; the engine takes only the error class and the
     # artifact-home reader from the two modules, and neither opens that settings file.
     ("tools/review_exchange_models.py", "<module>", "Path(__file__).resolve().parents[1]"): 1,
@@ -265,7 +271,7 @@ def test_the_declared_sites_name_inventory_files() -> None:
     assert {name for name, _function, _expression in _DECLARED} <= _FILES
     engines = {str(value) for value in vars(bootstrap)["_ENGINES"].values()}
     assert {module for module in engines if _file_of(module, _FILES) is None} == set()
-    assert {path.relative_to(_ROOT).as_posix() for path in (cliff_config.DEFAULT_CONFIG, inputs.STARTER)} <= _FILES
+    assert {path.relative_to(_ROOT).as_posix() for path in (cliff_config.DEFAULT_CONFIG, inputs.STARTER, git_objects.SIGNING_WRAPPER)} <= _FILES
     assert [name for name in _FILES if not (_ROOT / name).is_file()] == []
 
 
