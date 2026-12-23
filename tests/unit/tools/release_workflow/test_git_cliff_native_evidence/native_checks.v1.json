@@ -4,7 +4,7 @@
     {
       "bound_seconds": 30,
       "details": {},
-      "duration_seconds": 1.032,
+      "duration_seconds": 1.065,
       "expected": {
         "in_job_before_resume": true,
         "status": 0,
@@ -22,13 +22,13 @@
         "tests/unit/tools/release_workflow/git_cliff_native_probes.py": "fd8ccebe485c4bbb29243b4116333810fe76687566c2de993db5faf5b11cb0ec",
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
-        "tools/release_workflow/windows_process.py": "7108c18c5dbb546f19e47e2c3ed5d744410795c9b9945f4e735ddc449a3afca8"
+        "tools/release_workflow/windows_process.py": "a633be88ced658ab57f328fa96f13923270f919e308cd3eb2238e6ef3f6f3099"
       }
     },
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 1.551,
+      "duration_seconds": 1.378,
       "expected": {
         "child_ended": true,
         "child_ran": false
@@ -44,13 +44,13 @@
         "tests/unit/tools/release_workflow/git_cliff_native_probes.py": "fd8ccebe485c4bbb29243b4116333810fe76687566c2de993db5faf5b11cb0ec",
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
-        "tools/release_workflow/windows_process.py": "7108c18c5dbb546f19e47e2c3ed5d744410795c9b9945f4e735ddc449a3afca8"
+        "tools/release_workflow/windows_process.py": "a633be88ced658ab57f328fa96f13923270f919e308cd3eb2238e6ef3f6f3099"
       }
     },
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 1.648,
+      "duration_seconds": 1.233,
       "expected": {
         "call": "CreateProcessW",
         "child_ran": false,
@@ -70,13 +70,13 @@
         "tests/unit/tools/release_workflow/git_cliff_native_probes.py": "fd8ccebe485c4bbb29243b4116333810fe76687566c2de993db5faf5b11cb0ec",
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
-        "tools/release_workflow/windows_process.py": "7108c18c5dbb546f19e47e2c3ed5d744410795c9b9945f4e735ddc449a3afca8"
+        "tools/release_workflow/windows_process.py": "a633be88ced658ab57f328fa96f13923270f919e308cd3eb2238e6ef3f6f3099"
       }
     },
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 2.097,
+      "duration_seconds": 1.774,
       "expected": {
         "child_ended": true,
         "child_ran": true
@@ -92,13 +92,13 @@
         "tests/unit/tools/release_workflow/git_cliff_native_probes.py": "fd8ccebe485c4bbb29243b4116333810fe76687566c2de993db5faf5b11cb0ec",
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
-        "tools/release_workflow/windows_process.py": "7108c18c5dbb546f19e47e2c3ed5d744410795c9b9945f4e735ddc449a3afca8"
+        "tools/release_workflow/windows_process.py": "a633be88ced658ab57f328fa96f13923270f919e308cd3eb2238e6ef3f6f3099"
       }
     },
     {
       "bound_seconds": 20,
       "details": {},
-      "duration_seconds": 1.351,
+      "duration_seconds": 1.233,
       "expected": {
         "descendant_alive_at_teardown": true,
         "descendant_ended": true,
@@ -118,13 +118,13 @@
         "tests/unit/tools/release_workflow/git_cliff_native_probes.py": "fd8ccebe485c4bbb29243b4116333810fe76687566c2de993db5faf5b11cb0ec",
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
-        "tools/release_workflow/windows_process.py": "7108c18c5dbb546f19e47e2c3ed5d744410795c9b9945f4e735ddc449a3afca8"
+        "tools/release_workflow/windows_process.py": "a633be88ced658ab57f328fa96f13923270f919e308cd3eb2238e6ef3f6f3099"
       }
     },
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 2.054,
+      "duration_seconds": 1.46,
       "expected": {
         "descendant_alive_after_error": true,
         "descendant_ended": true,
@@ -148,13 +148,13 @@
         "tests/unit/tools/release_workflow/git_cliff_native_probes.py": "fd8ccebe485c4bbb29243b4116333810fe76687566c2de993db5faf5b11cb0ec",
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
-        "tools/release_workflow/windows_process.py": "7108c18c5dbb546f19e47e2c3ed5d744410795c9b9945f4e735ddc449a3afca8"
+        "tools/release_workflow/windows_process.py": "a633be88ced658ab57f328fa96f13923270f919e308cd3eb2238e6ef3f6f3099"
       }
     },
     {
       "bound_seconds": 30,
       "details": {},
-      "duration_seconds": 0.793,
+      "duration_seconds": 0.547,
       "expected": {
         "after_close": "renamed",
         "while_held": "refused"
@@ -171,13 +171,13 @@
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_guard.py": "f8f4a209a0672bc8f64e36fba6a1521b033bc9461524d5d643751e311b6fe508",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
-        "tools/release_workflow/windows_process.py": "7108c18c5dbb546f19e47e2c3ed5d744410795c9b9945f4e735ddc449a3afca8"
+        "tools/release_workflow/windows_process.py": "a633be88ced658ab57f328fa96f13923270f919e308cd3eb2238e6ef3f6f3099"
       }
     },
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 1.015,
+      "duration_seconds": 0.864,
       "expected": {
         "after_child": "renamed",
         "during_child": "refused",
@@ -198,13 +198,13 @@
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_guard.py": "f8f4a209a0672bc8f64e36fba6a1521b033bc9461524d5d643751e311b6fe508",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
-        "tools/release_workflow/windows_process.py": "7108c18c5dbb546f19e47e2c3ed5d744410795c9b9945f4e735ddc449a3afca8"
+        "tools/release_workflow/windows_process.py": "a633be88ced658ab57f328fa96f13923270f919e308cd3eb2238e6ef3f6f3099"
       }
     },
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 10.772,
+      "duration_seconds": 10.564,
       "expected": {
         "endpoint_connected": true,
         "stdout_empty": true,
@@ -231,13 +231,13 @@
         "tools/release_workflow/git_cliff/network.py": "6d887e24fd5fcd499ca34dba92d77eb04c22da7bb6ec51bcce007a9c613c0c7d",
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
-        "tools/release_workflow/windows_process.py": "7108c18c5dbb546f19e47e2c3ed5d744410795c9b9945f4e735ddc449a3afca8"
+        "tools/release_workflow/windows_process.py": "a633be88ced658ab57f328fa96f13923270f919e308cd3eb2238e6ef3f6f3099"
       }
     },
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 2.012,
+      "duration_seconds": 2.891,
       "expected": {
         "endpoint_connected": true,
         "lock_record_kept": true,
@@ -271,13 +271,13 @@
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_guard.py": "f8f4a209a0672bc8f64e36fba6a1521b033bc9461524d5d643751e311b6fe508",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
-        "tools/release_workflow/windows_process.py": "7108c18c5dbb546f19e47e2c3ed5d744410795c9b9945f4e735ddc449a3afca8"
+        "tools/release_workflow/windows_process.py": "a633be88ced658ab57f328fa96f13923270f919e308cd3eb2238e6ef3f6f3099"
       }
     },
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 3.029,
+      "duration_seconds": 3.987,
       "expected": {
         "child_ended": true,
         "child_ran": true
@@ -301,13 +301,13 @@
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_guard.py": "f8f4a209a0672bc8f64e36fba6a1521b033bc9461524d5d643751e311b6fe508",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
-        "tools/release_workflow/windows_process.py": "7108c18c5dbb546f19e47e2c3ed5d744410795c9b9945f4e735ddc449a3afca8"
+        "tools/release_workflow/windows_process.py": "a633be88ced658ab57f328fa96f13923270f919e308cd3eb2238e6ef3f6f3099"
       }
     },
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 5.189,
+      "duration_seconds": 5.835,
       "expected": {
         "after_child": "renamed",
         "caller_dead": true,
@@ -341,13 +341,13 @@
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_guard.py": "f8f4a209a0672bc8f64e36fba6a1521b033bc9461524d5d643751e311b6fe508",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
-        "tools/release_workflow/windows_process.py": "7108c18c5dbb546f19e47e2c3ed5d744410795c9b9945f4e735ddc449a3afca8"
+        "tools/release_workflow/windows_process.py": "a633be88ced658ab57f328fa96f13923270f919e308cd3eb2238e6ef3f6f3099"
       }
     },
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 15.89,
+      "duration_seconds": 5.886,
       "expected": {
         "after_child": "renamed",
         "caller_dead": true,
@@ -381,13 +381,13 @@
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_guard.py": "f8f4a209a0672bc8f64e36fba6a1521b033bc9461524d5d643751e311b6fe508",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
-        "tools/release_workflow/windows_process.py": "7108c18c5dbb546f19e47e2c3ed5d744410795c9b9945f4e735ddc449a3afca8"
+        "tools/release_workflow/windows_process.py": "a633be88ced658ab57f328fa96f13923270f919e308cd3eb2238e6ef3f6f3099"
       }
     },
     {
       "bound_seconds": 30,
       "details": {},
-      "duration_seconds": 3.98,
+      "duration_seconds": 3.755,
       "expected": {
         "holder_alive": true,
         "holder_named": true,
@@ -412,13 +412,13 @@
         "tools/release_workflow/git_cliff/cache_lock.py": "cedf1d11802b1f73ba1a9ccee46c16fec440c4f7eba9923eba9c87ae394d661b",
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
-        "tools/release_workflow/windows_process.py": "7108c18c5dbb546f19e47e2c3ed5d744410795c9b9945f4e735ddc449a3afca8"
+        "tools/release_workflow/windows_process.py": "a633be88ced658ab57f328fa96f13923270f919e308cd3eb2238e6ef3f6f3099"
       }
     },
     {
       "bound_seconds": 120,
       "details": {},
-      "duration_seconds": 16.589,
+      "duration_seconds": 12.715,
       "expected": {
         "after_child": "renamed",
         "caller_dead": true,
@@ -467,13 +467,13 @@
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_guard.py": "f8f4a209a0672bc8f64e36fba6a1521b033bc9461524d5d643751e311b6fe508",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
-        "tools/release_workflow/windows_process.py": "7108c18c5dbb546f19e47e2c3ed5d744410795c9b9945f4e735ddc449a3afca8"
+        "tools/release_workflow/windows_process.py": "a633be88ced658ab57f328fa96f13923270f919e308cd3eb2238e6ef3f6f3099"
       }
     },
     {
       "bound_seconds": 120,
       "details": {},
-      "duration_seconds": 15.053,
+      "duration_seconds": 22.249,
       "expected": {
         "child_saw": "seen=7",
         "failing_status": 2,
@@ -514,11 +514,11 @@
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_guard.py": "f8f4a209a0672bc8f64e36fba6a1521b033bc9461524d5d643751e311b6fe508",
         "tools/release_workflow/windows_native.py": "df8fced8f16e0ee642aa1b057e9c864c650fbfaccbc2225228a804097e1fcf37",
-        "tools/release_workflow/windows_process.py": "7108c18c5dbb546f19e47e2c3ed5d744410795c9b9945f4e735ddc449a3afca8"
+        "tools/release_workflow/windows_process.py": "a633be88ced658ab57f328fa96f13923270f919e308cd3eb2238e6ef3f6f3099"
       }
     }
   ],
-  "commit": "5441468c17303370566e65fb65a41eab793f5640",
+  "commit": "c793fda4dd3c71ef5308309b1282c6e8391cc31c",
   "format": 1,
   "host": {
     "architecture": "AMD64",
@@ -527,7 +527,7 @@
   "milestone": "final",
   "recorder_timeout": {
     "bound_seconds": 3,
-    "duration_seconds": 3.028,
+    "duration_seconds": 3.039,
     "observed": {
       "helper_alive_at_bound": true,
       "helper_tree_ended": true,
