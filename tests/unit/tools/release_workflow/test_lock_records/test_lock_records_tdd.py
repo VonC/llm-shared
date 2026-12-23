@@ -5,6 +5,9 @@ operation lock into `lock_records` (plan decision Q02). Each rule names the
 caller's label, so the operation lock keeps `Duplicate owner field: pid`; the
 decoded object keeps the exact key set of the document, which lets each record
 kind compare it with the keys it expects.
+
+Step 2 of v0.14.0 build-release-lifecycle: a transfer capability has one form,
+which every issued one follows.
 """
 
 from __future__ import annotations
@@ -13,7 +16,13 @@ import json
 
 import pytest
 
-from tools.release_workflow.lock_records import decode_object, positive_integer, text
+from tools.release_workflow.lock_records import (
+    capability,
+    decode_object,
+    new_capability,
+    positive_integer,
+    text,
+)
 
 _LARGE = 2**40
 
@@ -82,6 +91,20 @@ def test_missing_or_non_string_text_is_refused(record: dict[str, object]) -> Non
     """Absence, null and every non-string value are refused with the label."""
     with pytest.raises(TypeError, match=r"^Invalid owner handoff$"):
         text(record, "handoff", label="owner")
+
+
+def test_issued_capabilities_are_accepted_and_never_repeat() -> None:
+    """Each one is new and passes the check unchanged."""
+    issued = [new_capability() for _ in range(3)]
+    assert [capability(value) for value in issued] == issued
+    assert len(set(issued)) == len(issued)
+
+
+@pytest.mark.parametrize("value", ["", "0" * 63, "0" * 65, "G" * 64, "A" * 64, "0" * 64 + "\n"])
+def test_another_form_is_refused_without_repeating_it(value: str) -> None:
+    """The private value never reaches a message."""
+    with pytest.raises(ValueError, match=r"^Invalid transfer capability: expected 64 lowercase hexadecimal digits$"):
+        capability(value)
 
 
 # eof

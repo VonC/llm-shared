@@ -9,15 +9,24 @@ caller's label, so the operation lock keeps its `owner` messages while the
 git-cliff cache lock record, owner file, entry record and trust record use
 their own. The decoded object keeps the exact keys of the document, so each
 record kind compares them with the key set it expects.
+
+Step 2 of v0.14.0 build-release-lifecycle adds the form of a transfer
+capability: `new_capability` issues one and `capability` accepts only that
+form, so a caller can save a capability before the lock publishes it.
 """
 
 from __future__ import annotations
 
 import json
+import re
+import secrets
 from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+_CAPABILITY_BYTES = 32
+_CAPABILITY = re.compile(rf"[0-9a-f]{{{2 * _CAPABILITY_BYTES}}}")
 
 
 def _unique_fields(label: str) -> Callable[[list[tuple[str, object]]], dict[str, object]]:
@@ -65,6 +74,19 @@ def text(record: dict[str, object], key: str, *, label: str) -> str:
     if not isinstance(value, str):
         msg = f"Invalid {label} {key}"
         raise TypeError(msg)
+    return value
+
+
+def new_capability() -> str:
+    """Issue a fresh random transfer capability."""
+    return secrets.token_hex(_CAPABILITY_BYTES)
+
+
+def capability(value: str) -> str:
+    """Accept only a value of the form `new_capability` issues; the message never repeats the private value."""
+    if _CAPABILITY.fullmatch(value) is None:
+        msg = f"Invalid transfer capability: expected {2 * _CAPABILITY_BYTES} lowercase hexadecimal digits"
+        raise ValueError(msg)
     return value
 
 
