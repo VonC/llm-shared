@@ -20,6 +20,8 @@ version and changelog domains write through; `version_evidence` and
 Step 3 of v0.14.0 build-release-lifecycle adds the Git adapters of the release
 lifecycle beside `git`: `git_calls` (call-scoped variants of the pinned
 context), `git_objects`, `git_refs`, `git_index` and `git_queries`.
+Step 4 adds the `lifecycle` package, first with the tooling's identity and its
+minimum version.
 """
 
 

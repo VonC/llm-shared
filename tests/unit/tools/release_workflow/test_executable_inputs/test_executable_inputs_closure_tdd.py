@@ -17,7 +17,8 @@ The check follows names, not values: a path passed to a function under another
 name is seen where it is handed over, not where it is read.
 
 Step 3 of v0.14.0 build-release-lifecycle declares the signing wrapper that
-the Git object writer hands to Git.
+the Git object writer hands to Git. Step 4 declares the checkout whose version
+the tooling minimum reads through Git.
 """
 
 from __future__ import annotations
@@ -107,6 +108,8 @@ _DECLARED = Counter({
     (f"{_RELEASE}/git_cliff/harness.py", "_cliff_toml", "root / 'tools' / 'dev_workflow'"): 1,
     (f"{_RELEASE}/git_cliff/harness.py", "_inputs", "self._context.tooling_root"): 1,
     (f"{_RELEASE}/git_cliff/harness.py", "main", "active.tooling_root / options.bundle"): 1,
+    # The checkout whose HEAD, tags and refs the minimum reads through Git; no file of it is opened.
+    (f"{_RELEASE}/lifecycle/tooling_minimum.py", "__init__", "tooling_root"): 1,
     # A folder of the released project, not of the tooling.
     (f"{_RELEASE}/invocation.py", "dev_workflow", "self.project.root / 'tools' / 'dev_workflow'"): 1,
 })
