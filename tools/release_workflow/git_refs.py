@@ -4,7 +4,8 @@ Step 3 of v0.14.0 build-release-lifecycle (design decisions Q01, Q20 and Q25).
 Every write names the object the ref must hold, or its absence. An expected
 value is always a full object id, because Git reads an empty one as "no
 condition". The user's hooks stay active: `reference-transaction` may refuse a
-write, which is then a refused write like any other.
+write, which is then a refused write like any other. Step 4 adds `delete_all`,
+one transaction for the many tags a private fetch leaves.
 
 `fetch_tags` is the engine's only remote operation. It follows one explicit
 mapping without a forced update, and prunes nothing. A refusal can still leave
@@ -23,13 +24,15 @@ from tools.release_workflow.git_environment import GitPolicyError
 
 if TYPE_CHECKING:
     import subprocess
+    from collections.abc import Mapping
     from pathlib import Path
 
     from tools.release_workflow.git import GitExecutionContext
 
 # `update-ref` ends with 128 for a refused creation or move and 1 for a refused deletion.
 _REFUSED = frozenset({1, 128})
-_REF = re.compile(r"refs/[^\s*?\[\\^~:]+")
+# Git forbids the ASCII space and control characters in a name, and allows every other space.
+_REF = re.compile(r"refs/[^\x00-\x20\x7f*?\[\\^~:]+")
 _LOCAL_REMOTE = "."
 _FETCH = ("fetch", "--no-tags", "--no-prune", "--no-recurse-submodules", "--no-write-fetch-head", "--no-auto-maintenance", "--refmap=")
 
@@ -72,7 +75,7 @@ class GitRefs:
     git: GitExecutionContext
     cwd: Path
 
-    def _update(self, ref: str, *values: str) -> None:
+    def _update(self, ref: str, *values: str, stream: bytes | None = None) -> None:
         """Run one conditional update on the ref itself, never on a ref it names.
 
         Raises:
@@ -80,7 +83,7 @@ class GitRefs:
             GitCommandError: Git ended in another way, such as an interruption:
                 whether the ref changed is unknown.
         """
-        result = self.git.run(["update-ref", "--no-deref", *values], cwd=self.cwd, check=False)
+        result = self.git.run(["update-ref", "--no-deref", *values], cwd=self.cwd, check=False, input=stream)
         if result.returncode in _REFUSED:
             raise RefRefusedError(result, ref)
         if result.returncode:
@@ -98,10 +101,17 @@ class GitRefs:
         """Delete a ref that must hold `expected`."""
         self._update(ref, "-d", checked_ref(ref), checked_id(expected))
 
+    def delete_all(self, expected: Mapping[str, str]) -> None:
+        """Delete every ref in one transaction, or none when one of them does not hold its expected object; no ref, no call."""
+        if expected:
+            lines = [f"delete {checked_ref(ref)} {checked_id(held)}\n" for ref, held in expected.items()]
+            self._update(", ".join(expected), "--stdin", stream="".join(lines).encode("utf-8"))
+
     def under(self, prefix: str) -> dict[str, str]:
         """Return the refs named `prefix` or below it, with the object each one names."""
         output = self.git.run(["for-each-ref", "--format=%(refname) %(objectname)", checked_ref(prefix)], cwd=self.cwd).stdout
-        records = (line.partition(" ") for line in output.splitlines())
+        # Only a line feed ends a record: a name may hold what `splitlines` also reads as a line end.
+        records = (line.partition(" ") for line in output.split("\n") if line)
         return {name: checked_id(object_id) for name, _, object_id in records}
 
     def read(self, ref: str) -> str | None:

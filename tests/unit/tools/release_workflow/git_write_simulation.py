@@ -15,6 +15,10 @@ commit, branch or tag also appears to the version and changelog readers.
   paths are declared, not inferred.
 - `fail` makes the next call of one operation raise, before or after its
   effect; `calls` lists every operation in order.
+
+Step 4 adds the private tag namespaces: their refs appear to the tag reader
+under their namespace, and `delete_all` is one all-or-nothing transaction. A
+submodule is another simulated repository, declared by `add_submodule`.
 """
 
 from __future__ import annotations
@@ -22,13 +26,15 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn
 
-from tools.release_workflow.git import GitCommandError
+from tests.unit.tools.release_workflow.repository_simulation import RepositoryFacts
+from tools.release_workflow.git import GitCommandError, TaggerDate, TagRecord
 from tools.release_workflow.git_calls import checked_id
 from tools.release_workflow.git_index import (
     IndexChange,
@@ -68,12 +74,13 @@ if TYPE_CHECKING:
 
 FILE_MODE = "100644"
 MAIN = "refs/heads/main"
-_TAGS = "refs/tags/"
+_TAG_REF = re.compile(r"(refs/tags|refs/release-workflow/tooling-tags/[^/]+)/(.+)")
 _BRANCHES = "refs/heads/"
 _WIDTH = 40
 _SUBMODULE = "160000"
 _USER = Identity("Release User", "user@example.invalid")
 _SAME, _CLEAN = ".", ".."
+_UNCHANGED_SUBMODULE = "S..."
 
 
 @dataclass(frozen=True)
@@ -98,6 +105,7 @@ class WriteFacts:
     detached: dict[Path, str] = field(default_factory=dict[Path, str])
     operations: dict[Path, str] = field(default_factory=dict[Path, str])
     filters: dict[str, Callable[[bytes], bytes]] = field(default_factory=dict[str, "Callable[[bytes], bytes]"])
+    submodules: dict[Path, WriteSimulation] = field(default_factory=dict[Path, "WriteSimulation"])
     ignored: set[str] = field(default_factory=set[str])
     declared_status: list[StatusRecord] = field(default_factory=list[StatusRecord])
     remote_tags: dict[str, dict[str, str]] = field(default_factory=dict[str, dict[str, str]])
@@ -245,6 +253,16 @@ class SimulatedRefs(GitRefs):
         """Delete a ref holding its expected object."""
         self._swap("delete", ref, None, checked_id(expected))
 
+    def delete_all(self, expected: Mapping[str, str]) -> None:
+        """Delete every ref, or none when one of them does not hold its expected object."""
+        self.facts.before("delete_all", *expected)
+        for ref, held in expected.items():
+            if self.facts.refs.get(ref) != held:
+                raise RefRefusedError(_failed("update-ref", 128, f"cannot lock ref '{ref}'"), ref)
+        for ref in expected:
+            self.simulation.point(ref, None)
+        self.facts.after("delete_all")
+
     def under(self, prefix: str) -> dict[str, str]:
         """List the refs at or below a prefix."""
         self.facts.before("under", prefix)
@@ -313,16 +331,35 @@ class SimulatedQueries(GitQueries):
         head, index = self.simulation.head_files(self.cwd), self.simulation.index(self.cwd)
         disk = self.simulation.disk_files(self.cwd)
         declared = {record.path for record in self.facts.declared_status}
-        compared = [StatusRecord(path, _change(head.get(path), index.get(path)) + self._worktree_change(path, index.get(path), disk), index.get(path))
+        flags = {path: self._submodule_flags(path, entry) for path, entry in index.items() if entry.mode == _SUBMODULE}
+        compared = [StatusRecord(path, _change(head.get(path), index.get(path)) + self._worktree_change(path, index.get(path), disk, flags),
+                                 index.get(path), submodule=flags.get(path))
                     for path in sorted((head.keys() | index.keys()) - declared)]
         untracked = [path for path in sorted(disk.keys() - index.keys() - declared) if not self.simulation.ignores(path)]
         return (*self.facts.declared_status, *(record for record in compared if record.code != _CLEAN),
                 *(StatusRecord(path, "??") for path in untracked))
 
-    def _worktree_change(self, path: str, entry: IndexEntry | None, disk: Mapping[str, Path]) -> str:
-        """Compare the file on disk, once filtered, with its index entry."""
+    def _submodule_flags(self, path: str, entry: IndexEntry) -> str:
+        """Tell what differs in a submodule, which is unchanged when it is not checked out."""
+        inside = self.submodule(path)
+        if inside is None:
+            return _UNCHANGED_SUBMODULE
+        records = inside.status()
+        states = (("C", inside.git.head_commit(cwd=inside.cwd) != entry.object_id), ("M", any(not record.untracked for record in records)),
+                  ("U", any(record.untracked for record in records)))
+        return "S" + "".join(letter if differs else _SAME for letter, differs in states)
+
+    def submodule(self, path: str) -> GitQueries | None:
+        """Return the queries of a declared submodule."""
+        inside = self.facts.submodules.get(self.cwd / path)
+        return None if inside is None else inside.queries(self.cwd / path)
+
+    def _worktree_change(self, path: str, entry: IndexEntry | None, disk: Mapping[str, Path], flags: Mapping[str, str]) -> str:
+        """Compare the file on disk, once filtered, with its index entry; a submodule differs when one of its flags is set."""
         if entry is None:
             return _SAME
+        if path in flags:
+            return _SAME if flags[path] == _UNCHANGED_SUBMODULE else "M"
         if path not in disk:
             return "D"
         return _SAME if self.simulation.cleaned_id(path, disk[path].read_bytes()) == entry.object_id else "M"
@@ -342,6 +379,11 @@ class SimulatedQueries(GitQueries):
         self.facts.before("index_entries", *paths)
         entries = self.simulation.index(self.cwd)
         return {path: entries.get(path) for path in paths}
+
+    def content_ids(self, paths: Sequence[str]) -> dict[str, str]:
+        """Return the filtered blob id of each file on disk, storing nothing."""
+        self.facts.before("content_ids", *paths)
+        return {path: self.simulation.cleaned_id(path, (self.cwd / path).read_bytes()) for path in paths}
 
     def identities(self) -> Identities:
         """Return the declared identities."""
@@ -415,6 +457,19 @@ class WriteSimulation:
         """Replace the whole index of a worktree."""
         _write_index(self._index_path(root), entries)
         self.publish_names(root)
+
+    def add_submodule(self, root: Path, path: str, files: Mapping[str, bytes]) -> WriteSimulation:
+        """Commit a submodule holding these files into the worktree, and return its own repository."""
+        inside = WriteSimulation(replace(self.git, facts=RepositoryFacts()))
+        folder = root / path
+        (folder / ".git").mkdir(parents=True)
+        inside.git.facts.indexes[folder.resolve()] = ()
+        commit = inside.declare_commit(folder, files)
+        self.facts.submodules[folder] = inside
+        entries = {**self.index(root), path: IndexEntry(_SUBMODULE, commit)}
+        self.point(MAIN, self.store_commit(SimulatedCommit(self.store_tree(entries), self.facts.refs.get(MAIN), "submodule\n")))
+        self.stage(root, entries)
+        return inside
 
     def detach(self, root: Path) -> None:
         """Detach HEAD of a worktree at the commit of `main`."""
@@ -498,23 +553,22 @@ class WriteSimulation:
         history = self.git.facts.history
         if ref == MAIN:
             history.main = history.head = target
-        elif ref.startswith(_TAGS):
-            name = ref.removeprefix(_TAGS)
-            history.tags[:] = [tag for tag in history.tags if tag.name != name]
+        elif (match := _TAG_REF.fullmatch(ref)) is not None:
+            tags = history.namespace(match[1])
+            tags[:] = [tag for tag in tags if tag.name != match[2]]
             if target is not None:
-                self._declare_tag(name, target)
+                tags.append(self._tag_record(match[2], target))
 
-    def _declare_tag(self, name: str, target: str) -> None:
-        """Declare a tag ref to the readers: lightweight on a commit, annotated on a tag object."""
+    def _tag_record(self, name: str, target: str) -> TagRecord:
+        """Describe a tag ref as the readers see it: lightweight on a commit, annotated on a tag object."""
         body = self.facts.tags.get(target)
         if body is None:
-            self.git.facts.history.tag(name, target)
-            return
+            return TagRecord(name, "commit", target, None)
         tag = parse_tag(body)
         _, seconds, zone = tag.tagger.rsplit(" ", 2)
         offset = timedelta(hours=int(zone[1:3]), minutes=int(zone[3:]))
         moment = datetime.fromtimestamp(int(seconds), UTC)
-        self.git.facts.history.tag(name, tag.target, tag.message, tagger=(moment, -offset if zone[0] == "-" else offset), tag_object=target)
+        return TagRecord(name, "tag", tag.target, tag.message, TaggerDate(moment, -offset if zone[0] == "-" else offset), target)
 
 
 # eof

@@ -41,6 +41,9 @@ record meaning clean tracked, a staged deletion with `??` or `!!` one state;
 `commit_graph`, one `rev-list --parents`; and `head_commit`, where exit 1
 with nothing on either stream (an unborn HEAD) is a missing revision. The
 simulation reads its raw output through the public parsers.
+
+Step 4 of v0.14.0 build-release-lifecycle: the tag listing reads any ref
+namespace, so the tooling's private tags go through the same parser.
 """
 
 from __future__ import annotations
@@ -79,7 +82,9 @@ _RUN_OPTIONS = ("--no-pager", "--literal-pathspecs", "-c", "color.ui=false", "-c
 # CreateProcess accepts 32,767 UTF-16 code units, the terminating NUL included.
 _COMMAND_LINE_LIMIT = 32_767
 _USAGE_STATUS = 129
-_TAG_FIELDS = ("%(refname:strip=2)", "%(objecttype)", "%(objectname)", "%(*objecttype)", "%(*objectname)", "%(taggerdate:raw)", "%(contents)")
+_TAGS = "refs/tags"
+# The fields after the name, which loses its namespace.
+_TAG_FIELDS = ("%(objecttype)", "%(objectname)", "%(*objecttype)", "%(*objectname)", "%(taggerdate:raw)", "%(contents)")
 _TAG_FORMAT = "".join(f"{name}%00" for name in _TAG_FIELDS)
 # Seconds since the epoch (ten digits reach 2286), one space, then the recorded `+HHMM` or `-HHMM` offset.
 _TAGGER_DATE = re.compile(r"(\d{1,10}) ([+-])([01]\d|2[0-3])([0-5]\d)")
@@ -248,7 +253,7 @@ def _tag_records(output: str) -> tuple[TagRecord, ...]:
     for a tag of a tag.
     """
     *fields, tail = output.split("\0")
-    width = len(_TAG_FIELDS)
+    width = 1 + len(_TAG_FIELDS)
     if (tail, len(fields) % width) != ("\n" if fields else "", 0):
         msg = f"Git did not report NUL-terminated tag records: {output[:80]!r}"
         raise GitPolicyError(msg)
@@ -454,15 +459,16 @@ class GitExecutionContext:
             arguments.extend(["--", directory])
         return tuple(filter(None, self.run(arguments, cwd=cwd).stdout.split("\0")))
 
-    def tag_records(self, *, cwd: Path, merged: str | None = None) -> tuple[TagRecord, ...]:
-        """List every tag ref, or those reachable from one revision, in one call.
+    def tag_records(self, *, cwd: Path, merged: str | None = None, namespace: str = _TAGS) -> tuple[TagRecord, ...]:
+        """List every tag ref of a namespace, or those reachable from one revision, in one call.
 
         Exit 129 reporting a malformed object name for the supplied filter is a
         missing target (`GitRevisionNotFoundError`); every other failure stays a
         `GitCommandError`, so the selector needs no second query.
         """
         selected = [] if merged is None else [f"--merged={merged}"]
-        result = self.run(["for-each-ref", f"--format={_TAG_FORMAT}", *selected, "refs/tags"], cwd=cwd, check=False)
+        name = f"%(refname:strip={namespace.count('/') + 1})%00"
+        result = self.run(["for-each-ref", f"--format={name}{_TAG_FORMAT}", *selected, namespace], cwd=cwd, check=False)
         if result.returncode:
             if merged is not None and result.returncode == _USAGE_STATUS and f"malformed object name {merged}" in result.stderr:
                 raise GitRevisionNotFoundError(result, merged)

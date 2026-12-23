@@ -32,7 +32,7 @@ _FAILED = 128
 _FAILURES: list[tuple[str, Callable[[GitQueries], object]]] = [
     ("--no-optional-locks", lambda queries: queries.status()), ("ls-files", lambda queries: queries.index_entries(["a"])),
     ("describe", lambda queries: queries.describe()), ("config", lambda queries: queries.tag_signing_setting()),
-    ("config", lambda queries: queries.signing_readiness()),
+    ("config", lambda queries: queries.signing_readiness()), ("hash-object", lambda queries: queries.content_ids(["a"])),
 ]
 
 
@@ -60,6 +60,7 @@ def test_status_records_keep_every_name_and_state() -> None:
         f"2 RM N... 100644 100644 100644 {ID_A} {ID_C} R087 new name", "old name",
         f"2 C. N... 100644 100644 100644 {ID_A} {ID_A} C100 copy", "source",
         f"u UU N... 100644 100644 100644 100644 {ID_A} {ID_B} {ID_C} both sides",
+        f"1 .M SC.. 160000 160000 160000 {ID_A} {ID_A} moved", f"u UU S.MU 160000 160000 160000 160000 {ID_A} {ID_B} {ID_C} both commits",
         "? un tracked", "",
     ))
     records = parse_status(output)
@@ -67,6 +68,7 @@ def test_status_records_keep_every_name_and_state() -> None:
         StatusRecord("staged é", "M.", IndexEntry("100644", ID_B)), StatusRecord("un\nstaged", ".M", IndexEntry("100755", ID_A)),
         StatusRecord("deleted", "D."), StatusRecord("new name", "RM", IndexEntry("100644", ID_C), "old name"),
         StatusRecord("copy", "C.", IndexEntry("100644", ID_A), "source"), StatusRecord("both sides", "UU", unmerged=True),
+        StatusRecord("moved", ".M", IndexEntry("160000", ID_A), submodule="SC.."), StatusRecord("both commits", "UU", unmerged=True, submodule="S.MU"),
         StatusRecord("un tracked", "??"),
     )
     assert [record.path for record in records if record.untracked] == ["un tracked"]
@@ -74,6 +76,7 @@ def test_status_records_keep_every_name_and_state() -> None:
 
 @pytest.mark.parametrize("output", [
     "? cut", "x unknown\0", "\0", "? \0", "1 M. N... 100644\0", f"2 R. N... 100644 100644 100644 {ID_A} {ID_A} R100 new\0",
+    f"1 .M SX.. 160000 160000 160000 {ID_A} {ID_A} odd\0",
 ])
 def test_a_malformed_status_is_refused(output: str) -> None:
     """A cut listing never passes as a clean worktree."""
@@ -173,6 +176,33 @@ def test_each_failed_query_keeps_its_reason(vector_git: VectorGit, command: str,
     vector_git.reply(command, status=_FAILED, stderr="fatal: reason")
     with pytest.raises(GitCommandError, match="fatal: reason"):
         ask(_queries(vector_git))
+
+
+def test_content_ids_are_those_git_would_store(vector_git: VectorGit) -> None:
+    """One call hashes every path with its own filters and stores nothing; no path needs no call."""
+    vector_git.reply("hash-object", f"{ID_A}\n{ID_B}\n")
+    assert _queries(vector_git).content_ids([]) == {}
+    assert _queries(vector_git).content_ids(["a b", "é"]) == {"a b": ID_A, "é": ID_B}
+    assert [(call.words, call.stream) for call in vector_git.calls] == [(("hash-object", "--stdin-paths"), "a b\né\n".encode())]
+
+
+@pytest.mark.parametrize("path", ["a\nb", '"a'])
+def test_a_path_git_would_read_as_another_is_refused(vector_git: VectorGit, path: str) -> None:
+    """A line feed separates paths and a leading quote starts an escaped one."""
+    with pytest.raises(GitPolicyError, match="Cannot hash a path"):
+        _queries(vector_git).content_ids([path])
+    assert not vector_git.calls
+
+
+def test_a_submodule_is_asked_in_its_own_checkout(vector_git: VectorGit) -> None:
+    """Without its own Git data, a question there would be answered by the repository around it."""
+    folder = vector_git.root / "tools/sub"
+    folder.mkdir(parents=True)
+    assert _queries(vector_git).submodule("tools/sub") is None
+    (folder / ".git").write_text("gitdir: elsewhere\n", encoding="utf-8")
+    inside = _queries(vector_git).submodule("tools/sub")
+    assert inside is not None
+    assert inside.cwd == folder
 
 
 # eof

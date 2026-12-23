@@ -9,17 +9,21 @@ The signing question runs the user's own `ssh-add` or OpenPGP program through
 Git's shell, so the program found is the one Git would start. Nothing is
 signed. When `commit.gpgSign` is off, no such program runs at all. A key a
 failed program printed does not count.
+
+Step 4 adds `content_ids`, a file's content as Git would store it, and what a
+status record says of a submodule, whose own queries `submodule` gives.
 """
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path, PureWindowsPath
 from typing import TYPE_CHECKING
 
 from tools.release_workflow.git import GitCommandError
 from tools.release_workflow.git_calls import (
+    checked_id,
     enabled,
     openpgp_program,
     private_index,
@@ -42,7 +46,10 @@ _STATUS = (
 )
 # The fields before the path of each porcelain v2 record, its type letter included.
 _RECORD_FIELDS = {"1": 8, "2": 9, "u": 10, "?": 1}
-_INDEX_MODE, _INDEX_OBJECT = 4, 7
+_SUBMODULE_FIELD, _INDEX_MODE, _INDEX_OBJECT = 2, 4, 7
+_NO_SUBMODULE = "N..."
+# What differs in a submodule: its commit, its tracked files, its untracked ones.
+_SUBMODULE_FLAGS = re.compile(r"S[C.][M.][U.]")
 _ABSENT_MODE = "000000"
 _UNTRACKED = "??"
 _DETACHED_STATUS = 1
@@ -69,7 +76,8 @@ _VALIDITY, _CAPABILITIES, _TOKEN = 1, 11, 14
 class StatusRecord:
     """One difference of the worktree: its two-letter code, index entry, and other side when renamed or copied.
 
-    The code has `.` for an unchanged side; it is `??` for an untracked file.
+    The code has `.` for an unchanged side; it is `??` for an untracked file. A submodule has flags such as `SC..`,
+    which tell that its commit moved, not where to.
     """
 
     path: str
@@ -77,6 +85,7 @@ class StatusRecord:
     index: IndexEntry | None = None
     original: str | None = None
     unmerged: bool = False
+    submodule: str | None = None
 
     @property
     def untracked(self) -> bool:
@@ -128,10 +137,21 @@ def _status_fields(record: str) -> list[str]:
     return fields
 
 
+def _submodule_flags(fields: Sequence[str]) -> str | None:
+    """Read the submodule field of a tracked record, `None` for a path that is no submodule."""
+    flags = fields[_SUBMODULE_FIELD]
+    if flags == _NO_SUBMODULE:
+        return None
+    if _SUBMODULE_FLAGS.fullmatch(flags) is None:
+        raise _malformed(" ".join(fields))
+    return flags
+
+
 def _tracked_record(fields: Sequence[str], original: str | None) -> StatusRecord:
     """Read a changed or renamed entry, whose index side is absent for mode 000000."""
     mode, object_id = fields[_INDEX_MODE], fields[_INDEX_OBJECT]
-    return StatusRecord(fields[-1], fields[1], None if mode == _ABSENT_MODE else IndexEntry(mode, object_id), original)
+    entry = None if mode == _ABSENT_MODE else IndexEntry(mode, object_id)
+    return StatusRecord(fields[-1], fields[1], entry, original, submodule=_submodule_flags(fields))
 
 
 def parse_status(output: str) -> tuple[StatusRecord, ...]:
@@ -146,7 +166,7 @@ def parse_status(output: str) -> tuple[StatusRecord, ...]:
         if fields[0] == "?":
             found.append(StatusRecord(fields[-1], _UNTRACKED))
         elif fields[0] == "u":
-            found.append(StatusRecord(fields[-1], fields[1], unmerged=True))
+            found.append(StatusRecord(fields[-1], fields[1], unmerged=True, submodule=_submodule_flags(fields)))
         elif fields[0] == "1":
             found.append(_tracked_record(fields, None))
         else:
@@ -228,6 +248,25 @@ class GitQueries:
     def index_entries(self, paths: Sequence[str]) -> dict[str, IndexEntry | None]:
         """Return the index entry of each exact path from one call, `None` when absent; no path, no call."""
         return parse_entries(paths, self.git.run([*LIST_ENTRIES, *paths], cwd=self.cwd).stdout) if paths else {}
+
+    def submodule(self, path: str) -> GitQueries | None:
+        """Return the queries of a submodule's own checkout, or `None` when it is not checked out."""
+        root = self.cwd / path
+        return replace(self, cwd=root) if (root / ".git").exists() else None
+
+    def content_ids(self, paths: Sequence[str]) -> dict[str, str]:
+        """Return the blob id `git add` would give each file now, from one call that stores nothing; no path, no call.
+
+        Raises:
+            GitPolicyError: A path cannot be given to Git on a line of its own, or Git cannot read a file.
+        """
+        if not paths:
+            return {}
+        if any("\n" in path or path.startswith('"') for path in paths):
+            msg = f"Cannot hash a path holding a line feed or starting with a quote: {[*paths]}"
+            raise GitPolicyError(msg)
+        output = self.git.run(["hash-object", "--stdin-paths"], cwd=self.cwd, input="".join(f"{path}\n" for path in paths).encode("utf-8")).stdout
+        return {path: checked_id(line) for path, line in zip(paths, output.split(), strict=True)}
 
     def _identity(self, variable: str) -> Identity:
         """Resolve one identity exactly as a commit would."""

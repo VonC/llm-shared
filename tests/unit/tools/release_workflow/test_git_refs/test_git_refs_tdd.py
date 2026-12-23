@@ -2,7 +2,8 @@
 
 Step 3 of v0.14.0 build-release-lifecycle: each write names the expected
 object or absence, keeps the user's hooks, and tells a refusal from an unknown
-outcome; the fetch follows one explicit mapping.
+outcome; the fetch follows one explicit mapping. Step 4 adds the deletion of
+several refs in one transaction.
 """
 
 from __future__ import annotations
@@ -182,6 +183,57 @@ def test_another_mapping_is_refused(vector_git: VectorGit, remote: str, destinat
     """A forced or partial mapping and an option-like remote never reach Git."""
     with pytest.raises(GitPolicyError):
         _refs(vector_git).fetch_tags(remote, destination)
+    assert not vector_git.calls
+
+
+def test_several_refs_are_deleted_in_one_transaction(vector_git: VectorGit) -> None:
+    """One call names every ref with its expected object; no ref needs no call."""
+    vector_git.reply("update-ref")
+    refs = _refs(vector_git)
+    refs.delete_all({})
+    assert not vector_git.calls
+    refs.delete_all({_TAG: ID_A, f"{_TAG}4": ID_B})
+    (call,) = vector_git.calls
+    assert (call.words, call.options) == (("update-ref", "--no-deref", "--stdin"), ())
+    assert call.stream == f"delete {_TAG} {ID_A}\ndelete {_TAG}4 {ID_B}\n".encode()
+
+
+def test_a_refused_transaction_is_typed(vector_git: VectorGit) -> None:
+    """One changed ref refuses them all; an interruption stays an unknown outcome."""
+    vector_git.reply("update-ref", status=128, stderr=f"fatal: cannot lock ref '{_TAG}': is at {ID_B} but expected {ID_A}")
+    with pytest.raises(RefRefusedError, match="cannot lock ref"):
+        _refs(vector_git).delete_all({_TAG: ID_A})
+    vector_git.replies.clear()
+    vector_git.reply("update-ref", status=_INTERRUPTED)
+    with pytest.raises(GitCommandError) as caught:
+        _refs(vector_git).delete_all({_TAG: ID_A})
+    assert not isinstance(caught.value, RefRefusedError)
+
+
+@pytest.mark.parametrize("expected", [{"refs/tags/a b": ID_A}, {_TAG: ""}, {_TAG: "0" * 40}])
+def test_a_transaction_checks_every_name_and_value(vector_git: VectorGit, expected: dict[str, str]) -> None:
+    """A name with a space or an empty expected value never reaches Git."""
+    with pytest.raises(GitPolicyError):
+        _refs(vector_git).delete_all(expected)
+    assert not vector_git.calls
+
+
+def test_every_name_git_accepts_is_listed_and_deleted(vector_git: VectorGit) -> None:
+    """A no-break space, a line separator and a next-line character are part of a name, not the end of a record."""
+    names = [f"refs/tags/a{character}b" for character in ("\u00a0", "\u2028", "\u0085", "\u3000")]
+    vector_git.reply("for-each-ref", "".join(f"{name} {ID_A}\n" for name in (*names, _TAG)))
+    vector_git.reply("update-ref")
+    held = _refs(vector_git).under("refs/tags")
+    assert held == dict.fromkeys((*names, _TAG), ID_A)
+    _refs(vector_git).delete_all(held)
+    assert vector_git.calls[-1].stream == "".join(f"delete {name} {ID_A}\n" for name in (*names, _TAG)).encode()
+
+
+@pytest.mark.parametrize("character", ["\n", "\t", "\x7f", "\x1f"])
+def test_a_control_character_is_never_a_ref_name(vector_git: VectorGit, character: str) -> None:
+    """It could start another command of the transaction."""
+    with pytest.raises(GitPolicyError):
+        _refs(vector_git).delete_all({f"refs/tags/a{character}b": ID_A})
     assert not vector_git.calls
 
 
