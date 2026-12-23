@@ -201,9 +201,12 @@ No existing feature or reporting capability appears impaired.
 
 ### Analysis of Step 2 implementation state
 
-Not started. Step 2 is not implemented because `retain` creates its own
-capability, no ancestry lookup exists, and `_put_back` writes the original back
-without comparing the current bytes.
+Yes. Step 2 has been fully implemented.
+
+The second review confirmed all four fixes. Rollback checks the destination
+used for the write, lock removal rejects a redirected record, restoration
+rejects contradictory evidence, and the repository mutex enforces its wait
+limit. Each fix has regression tests.
 
 ### Goal for Step 2
 
@@ -219,27 +222,152 @@ without ever overwriting someone else's bytes.
 
 ### What was implemented for Step 2
 
-_(empty — no check has taken place yet.)_.
+- **Lock retention**: `retain` takes `secret`, checked for its form before the
+  record changes; without one it issues its own, as before. `lock_records.py`
+  holds the form, `new_capability` and `capability`. A refusal never repeats the
+  value.
+- **Lock inspection and removal**: `inspect_lock` reports an absent, held,
+  retained or unreadable record without the mutex. `remove_abandoned` accepts a
+  retained record only. Under the transition mutex it compares the bytes with
+  those shown, runs the caller's recheck, then deletes the record. The record
+  must also be at the path shown and be a plain file of the artifact home: when a
+  link replaced it, before or after the inspection, the link and its target stay.
+- **Mutex**: `transition_mutex` takes `wait_ms`, one second by default, and
+  raises `MutexBusyError`, an `OSError`, when the wait times out.
+  `repository_mutex` names its mutex from the common Git directory's file
+  identity, tries once without waiting, then prints one stderr line and waits
+  for the supplied interval, which defaults to 60 seconds. An interval outside 0
+  to 60,000 milliseconds raises `ValueError` before Windows is called.
+- **Ancestry**: `ancestors` returns the chain nearest first, each process read
+  through one handle. A parent younger than its child ends the chain, and so
+  does a process whose identity cannot be read. An unreadable executable or
+  command line is `None`.
+- **Rollback of a failed transition**: `put_back` compares each file just before
+  writing. A file with other content keeps it and is reported unrestored with
+  its retained copy, status 3. A deleted file comes back only while its path is
+  still absent, and a file already back is not written again. The rollback works
+  on the destination each write used and checks it first. A path that leads
+  elsewhere since is left alone and reported unrestored, status 3, even when the
+  other place holds the same bytes.
+- **Rebuilt restoration**: `plan_restoration` checks each file's evidence
+  against the expected digests, then the file itself. One conflict leaves the
+  plan without any step. `restore_file` compares the file and its retained copy
+  again before the write. Steps run in the reverse of the write order.
+- **Destination and evidence of a rebuilt restoration**: `ExpectedFile.physical`
+  gives the place the engine wrote to, relative to the project root. The plan and
+  each step refuse a path that leads anywhere else. The transaction record of
+  Step 6 therefore has to keep that place for each owned file. A file is taken as
+  created by the engine only when its single manifest row says so without a digest
+  or a copy; two rows for one path are a conflict.
+- **Leftover check**: `check_leftover` takes `finished`. Evidence of those
+  transactions stays in place without stopping a writer; pending, unknown,
+  interrupted and unreadable evidence still stops it.
+- **In-process restore handle**: `RestoreHandle.restore`, used after a completed
+  transition, still restores without comparing. The design's foundation table
+  gives it no change, and an existing case goes back past a later transition of
+  the same transaction with it. The class says so and names
+  `managed_restoration` for a restoration that must respect other edits; the
+  release lifecycle restores through that module.
+- **Signature beyond the plan**: `plan_restoration` takes the project as well,
+  since an evidence entry does not hold it. Intent states and the domains a
+  record marks started stay with Step 7, which chooses the files to pass.
+- **Cases that changed with the rule**: the read-back cases of
+  `test_managed_transition_tdd.py` and the altered-source case of
+  `test_version_restoration_tdd.py` expected the rollback to overwrite altered
+  files. They now expect status 3 and the altered content kept, as the design
+  announces for items 2 and 4.
+- **Files beyond the plan's list**: `test_lock_records_tdd.py`,
+  `test_managed_transition_tdd.py` and `test_version_restoration_tdd.py`.
+- **Validation evidence**: the native record was refreshed at milestone `final`,
+  16 checks of 16 passed. `ghog day --whole-suite` and
+  `ghog day --full=speed --whole-suite` ended with exit 0, 100% coverage, no
+  outlier and no exclusion, after the repairs of the first review round. An
+  earlier run stopped on two CPU overruns in tests this step does not touch; both
+  files then passed on their own.
+- **Line counts**: `managed_transition.py` has 550 lines, its split point, so the
+  next addition to it moves `check_leftover` out first. The other changed or new
+  modules have between 65 and 472. All stay below the 650-line ceiling.
 
 ### New types or classes introduced for Step 2
 
-_(empty — no check has taken place yet.)_.
+- `LockState` and `LockView`: what an inspection found; the view's text leaves
+  out the record's bytes, which hold the capability.
+- `MutexBusyError`: contention, as opposed to an unusable mutex.
+- `Ancestor`, `ProcessEntry`, `ProcessTable` and `NativeTable`: one process, its
+  recorded parent, the table a chain is read from and the Windows one.
+- `ExpectedFile`, `RestorationStep`, `RestorationPlan`, `FileConflict` and
+  `RestorationConflictError`: the inputs, result and refusals of the rebuilt
+  restoration.
+- `FileState` and `RestorationPorts`: how a file compares, and the three managed
+  writes a restoration needs.
 
 ### Architecture check for Step 2
 
-_(empty — no check has taken place yet.)_.
+- **Windows calls** stay in `windows_process.py` and `process_ancestry.py`,
+  behind one function each that tests replace. `repository_mutex.py` calls no
+  Windows function itself.
+- **Dependency direction**: `managed_transition.py` imports
+  `managed_restoration.py`, which knows neither transitions nor release records.
+  Its writes come through `RestorationPorts`, which `TransitionPorts` satisfies.
+- **Lock record**: `_LockFile` holds the path, mutex and strict reading that
+  the lock and the removal share, and the inspection reuses the same decoder.
+
+No, there is nothing that needs to be addressed.
 
 ### Performance check for Step 2
 
-_(empty — no check has taken place yet.)_.
+- **Restoration**: O(n) in the expected files plus the evidence entries. Domains
+  and paths are looked up in dictionaries, and the plan reads each file and each
+  copy once. Each step reads its own file and copy once more.
+- **Ancestry**: one read per ancestor, with visited ids in a set.
+- **Rollback**: one more read per written file, only after a failure.
+- **Contention**: a caller waits one minute at most for the repository mutex,
+  since a longer or negative interval is refused.
+
+No, there is nothing that needs to be addressed.
 
 ### Unit test coverage check for Step 2
 
-_(empty — no check has taken place yet.)_.
+- **`process_ancestry.py`**: `test_process_ancestry/` covers the order, each end
+  of the chain and each refused query through fake Windows functions. One case
+  reads this process's own facts from Windows.
+- **`repository_mutex.py`**: `test_repository_mutex/` covers the name, a free
+  mutex, contention, the timeout, the refused intervals, an unusable mutex and a
+  contention raised by the body.
+- **`managed_restoration.py`**: `test_managed_restoration/` covers the four kinds
+  of write, early and late conflicts, damaged copies, missing, contradictory and
+  ambiguous evidence, a folder redirected before and after the plan, a folder
+  that was a link all along, and a repeated run.
+- **`operation_lock.py`, `lock_records.py` and `windows_process.py`**: the new
+  functions are covered in their own test folders, with the existing cases
+  unchanged. A lock replaced by a link is covered before and after the
+  inspection.
+- **`managed_transition.py` and `managed_evidence.py`**:
+  `test_managed_transition/` covers the four kinds of changed file, a file
+  appearing during the rollback, a redirected folder with and without identical
+  files, the unchanged handle and each leftover owner.
+- **Scope of the evidence**: `pyproject.toml` measures `tools`, and the speed run
+  reports 100% line coverage for it. The step stages no Python file outside that
+  scope except tests.
+
+No unit-tested class of this step is below 100% line coverage.
 
 ### Feature integrity for Step 2
 
-_(empty — no check has taken place yet.)_.
+- **Existing commands**: successful `versions` and `changelog` runs, their
+  messages and statuses are unchanged; their transition, acceptance and locking
+  cases pass.
+- **Intentional change**: a failed run that finds a file someone changed after
+  its write now ends with status 3 and keeps that content, where it used to
+  overwrite it and report status 1.
+- **Limit of the comparison**. Restoration checks the destination and content
+  before writing. A concurrent edit between the last check and replacement or
+  removal can still race the write. Restoring a deleted file uses a create
+  operation that refuses an occupied path.
+- **Callers of the lock and the mutex**: the new arguments are optional, and the
+  cache lock and provisioning still use the one-second default.
+
+No existing feature is lost.
 
 ---
 
