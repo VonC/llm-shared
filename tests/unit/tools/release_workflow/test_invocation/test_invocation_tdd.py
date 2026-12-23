@@ -8,17 +8,30 @@ known, and the batch guard applies to its git-cliff arguments.
 
 Step 13 of v0.14.0 changelog-management: `--accept` and `--commit-list-lines`
 travel from the request to the context unchanged.
+
+Step 4 of v0.14.0 build-release-lifecycle: the context carries the whole request
+for the lifecycle options; each identifier has its own form; and the project's
+minimum decides, by the command's class, whether its declarations are read.
 """
 
 from __future__ import annotations
 
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, replace
+from functools import partial
 from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.unit.tools.release_workflow.launcher_simulation import patch_git
+from tests.unit.tools.release_workflow.minimum_support import (
+    replaced_after_reading,
+    separate_world,
+)
 from tools.release_workflow import invocation
+from tools.release_workflow.configuration import UntrustedConfigurationError
+from tools.release_workflow.lifecycle.minimum_class import MinimumClass
 from tools.release_workflow.runtime_identity import RuntimeIdentity
+from tools.release_workflow.sources.model import VersionToken
 
 pytestmark = pytest.mark.usefixtures("read_only_git")
 
@@ -26,12 +39,13 @@ if TYPE_CHECKING:
     from tests.unit.tools.release_workflow.git_test_support import GitSandbox
 
 
-def context(sandbox: GitSandbox, request: invocation.InvocationRequest, *, entry: str = "explicit-native", **environment: str) -> invocation.InvocationContext:
+def context(sandbox: GitSandbox, request: invocation.InvocationRequest, minimum: MinimumClass = MinimumClass.STOPS, /, *,
+            entry: str = "explicit-native", **environment: str) -> invocation.InvocationContext:
     """Compose real project services against independent minimal repositories."""
     return invocation.create_context(
         request, runtime=RuntimeIdentity(sandbox.home, "venvs/prepared"),
         entry_kind=entry, original_argv=("probe",), original_cwd=sandbox.home / "B" / "sub",
-        environment=dict(sandbox.environment, **environment), stdin_console=False,
+        environment=dict(sandbox.environment, **environment), stdin_console=False, minimum=minimum,
     )
 
 
@@ -220,5 +234,114 @@ def test_alias_outside_git(git_sandbox: GitSandbox) -> None:
             entry_kind="alias-batch", original_argv=(), original_cwd=git_sandbox.home,
             environment=dict(git_sandbox.environment, PRJ_DIR=str(git_sandbox.home / "B")), stdin_console=True,
         )
+
+
+_TRANSACTION = "20261216T101502-8f3c2a91d04e7b65"
+_HEX = "0123456789abcdef"
+
+
+@pytest.mark.parametrize(("field", "accepted"), [
+    ("transaction", (_TRANSACTION,)), ("invocation", (_HEX, _HEX * 4)), ("listing", ("a-b-c-1z", "z" * 64, _HEX, _HEX * 4)),
+])
+def test_each_identifier_accepts_its_own_form(field: str, accepted: tuple[str, ...]) -> None:
+    """Both length limits pass, and an invocation id is a valid listing handle."""
+    for value in accepted:
+        invocation.validate_identifiers(replace(invocation.InvocationRequest(), **{field: value}))
+
+
+@pytest.mark.parametrize(("field", "refused"), [
+    ("transaction", ("", _HEX, _HEX * 2, _TRANSACTION.upper(), f"{_TRANSACTION}\n", f"{_TRANSACTION}0", "20261216-8f3c2a91d04e7b65")),
+    ("invocation", ("", _TRANSACTION, _HEX[:15], _HEX * 4 + "0", _HEX.upper(), "g" * 16, f"{_HEX}\n")),
+    ("listing", ("", "a" * 7, "a" * 65, "ABCDEFGH", "a_b_c_d_e", "\u0661" * 8)),
+])
+def test_each_identifier_refuses_another_form(field: str, refused: tuple[str, ...]) -> None:
+    """A swapped, short, long or uppercase value is refused with its option named."""
+    for value in refused:
+        with pytest.raises(ValueError, match=f"Invalid --{field}"):
+            invocation.validate_identifiers(replace(invocation.InvocationRequest(), **{field: value}))
+
+
+def test_an_ordinary_build_id_has_its_own_form() -> None:
+    """The four patterns live together, so the issuer and the readers share them."""
+    assert invocation.BUILD_ID.fullmatch(_HEX * 2)
+    assert not invocation.BUILD_ID.fullmatch(_TRANSACTION)
+
+
+def test_the_context_carries_the_whole_request(git_sandbox: GitSandbox) -> None:
+    """Every lifecycle option reaches a handler as typed."""
+    request = invocation.InvocationRequest(
+        project_root="..", allow_unrelated_dirty=True, allow_modified_tooling=True, transaction=_TRANSACTION, invocation=_HEX,
+        admission_file="out/admission.json", listing="listing-1", discard=True)
+    assert context(git_sandbox, request).request == request
+
+
+def _declare(sandbox: GitSandbox, text: str) -> None:
+    """Write B's `.release.ini`."""
+    (sandbox.home / "B/.release.ini").write_text(text, encoding="utf-8")
+
+
+_FUTURE = "[tooling]\nminimum-version = 9.0.0\n[future]\nx = 1\n"
+
+
+def test_a_writer_stops_below_the_minimum(git_sandbox: GitSandbox) -> None:
+    """The tooling's version cannot be read here, so the comparison fails closed before any domain."""
+    _declare(git_sandbox, _FUTURE)
+    with pytest.raises(UntrustedConfigurationError, match=r"minimum-version = 9\.0\.0"):
+        context(git_sandbox, invocation.InvocationRequest(project_root=".."))
+
+
+def test_a_reader_warns_and_reads_no_declaration(git_sandbox: GitSandbox) -> None:
+    """One warning, and the configuration refuses to be used."""
+    _declare(git_sandbox, _FUTURE)
+    value = context(git_sandbox, invocation.InvocationRequest(project_root=".."), MinimumClass.WARNS)
+    (warning,) = (line for line in value.diagnostics if "minimum-version" in line)
+    assert warning.startswith("warning: ")
+    with pytest.raises(UntrustedConfigurationError, match="cannot trust"):
+        _ = value.configuration
+
+
+@pytest.mark.parametrize("text", [_FUTURE, "not an INI file"])
+def test_a_record_only_command_never_opens_the_file(git_sandbox: GitSandbox, text: str) -> None:
+    """A pending release can be recovered whatever `.release.ini` holds now."""
+    _declare(git_sandbox, text)
+    value = context(git_sandbox, invocation.InvocationRequest(project_root=".."), MinimumClass.RECORD_ONLY)
+    assert not any("minimum-version" in line for line in value.diagnostics)
+    with pytest.raises(UntrustedConfigurationError, match="reads no declaration"):
+        _ = value.configuration
+
+
+@pytest.mark.parametrize("minimum", [MinimumClass.STOPS, MinimumClass.WARNS])
+def test_a_satisfied_minimum_loads_every_domain(git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch, minimum: MinimumClass) -> None:
+    """The declarations are trusted, reported with their minimum and validated as strictly as before."""
+    world = separate_world(git_sandbox)
+    world.tag("v1.2.0", world.commit("release"), local=True)
+    patch_git(monkeypatch, git_sandbox)
+    _declare(git_sandbox, "[tooling]\nminimum-version = 1.2.0\n")
+    create = partial(
+        invocation.create_context, invocation.InvocationRequest(project_root=".."), runtime=RuntimeIdentity(world.tooling, "venvs/prepared"),
+        entry_kind="explicit-native", original_argv=(), original_cwd=git_sandbox.home / "B/sub", environment=dict(git_sandbox.environment),
+        stdin_console=False, minimum=minimum)
+    value = create()
+    assert (value.configuration.minimum, value.diagnostics) == (VersionToken(1, 2, 0), ())
+    _declare(git_sandbox, "[tooling]\nminimum-version = 1.2.0\n[future]\nx = 1\n")
+    with pytest.raises(ValueError, match="Unknown configuration section"):
+        create()
+
+
+@pytest.mark.parametrize("first", ["", "[tooling]\nminimum-version = 1.2.0\n"])
+def test_the_compared_reading_is_the_one_used(git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch, first: str) -> None:
+    """A minimum added or raised right after the reading comes with declarations that no one compared: none is used."""
+    world = separate_world(git_sandbox)
+    world.tag("v1.2.0", world.commit("release"), local=True)
+    patch_git(monkeypatch, git_sandbox)
+    _declare(git_sandbox, f"{first}[changelog]\nmode = curated\n")
+    readings = replaced_after_reading(monkeypatch, git_sandbox.home / "B/.release.ini", "[tooling]\nminimum-version = 2.0.0\n[changelog]\nmode = generated\n")
+    value = invocation.create_context(
+        invocation.InvocationRequest(project_root=".."), runtime=RuntimeIdentity(world.tooling, "venvs/prepared"), entry_kind="explicit-native",
+        original_argv=(), original_cwd=git_sandbox.home / "B/sub", environment=dict(git_sandbox.environment), stdin_console=False)
+    assert value.configuration.sections["changelog"]["mode"].raw == "curated"
+    assert value.configuration.minimum == (VersionToken(1, 2, 0) if first else None)
+    assert len(readings) == 1
+
 
 # eof

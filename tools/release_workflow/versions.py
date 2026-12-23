@@ -26,7 +26,10 @@ home once and warn about every leftover version-transition evidence directory.
 Step 2 of v0.14.0 changelog-management extends that warning to changelog
 evidence (design decision Q31): `versions set` now stops on it or removes its
 completed standalone residue, so each warning names the domain of the
-evidence it reports, with the same remedies.
+evidence it reports, with the same remedies. Since Step 4 of v0.14.0
+build-release-lifecycle, `version` and `versions range` read no declaration, so
+they answer below the project's tooling minimum; `list` and `check` need the
+declared sources and then fail with status 2.
 
 `cli.SHIPPED_HANDLERS` builds the two handlers from `show_version`,
 `VersionsCommand` and `validate_versions`, because this module must not import
@@ -48,11 +51,12 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
     from pathlib import Path
 
+    from tools.release_workflow.artifacts import ArtifactDeclaration
     from tools.release_workflow.invocation import InvocationContext
     from tools.release_workflow.sources.model import FileView, Inventory, VersionInputs
     from tools.release_workflow.version_transition import TransitionPorts
 
-    type ReadOperation = Callable[[VersionInputs, Sequence[str]], OperationResult]
+    type ReadOperation = Callable[[InvocationContext, Sequence[str]], OperationResult]
 
 _USAGE = "expected list, check, set <X.Y.Z or X.Y.Z-SNAPSHOT>, range or range <stable tag>"
 _HEADER = ("path", "field", "adapter", "form", "value", "status")
@@ -118,32 +122,32 @@ def _detect(inputs: VersionInputs) -> tuple[Inventory, FileView]:
     return detection.detect(inputs, view), view
 
 
-def leftover_warnings(inputs: VersionInputs) -> tuple[str, ...]:
+def leftover_warnings(artifacts: ArtifactDeclaration) -> tuple[str, ...]:
     """Warn about each version- or changelog-transition evidence directory of the artifact home, listed once."""
     from tools.release_workflow import managed_evidence  # noqa: PLC0415
 
     return tuple(f"warning: leftover {entry.kind} {entry.domain.name}-transition evidence {entry.path}; {_REMEDIES[entry.kind]}"
-                 for entry in managed_evidence.find_all_evidence(inputs.artifacts))
+                 for entry in managed_evidence.find_all_evidence(artifacts))
 
 
 def show_version(context: InvocationContext) -> OperationResult:
     """Print the anchor's token, its title, an empty line and its notes."""
     from tools.release_workflow.sources import anchor, model  # noqa: PLC0415
 
-    inputs = _inputs(context)
-    warnings = leftover_warnings(inputs)
+    warnings = leftover_warnings(context.artifacts)
     try:
-        document = anchor.read_document(inputs.project.root, model.FileView())
+        document = anchor.read_document(context.project.root, model.FileView())
     except ValueError as exc:
         return _failed("version", exc, warnings)
     return OperationResult(data=f"{document.token}\n{document.title}\n\n{document.notes}", diagnostics=warnings)
 
 
-def _list(inputs: VersionInputs, arguments: Sequence[str]) -> OperationResult:
+def _list(context: InvocationContext, arguments: Sequence[str]) -> OperationResult:
     """List every participating source, then each tool-only file and undeclared candidate, from one Git listing."""
     del arguments
     from tools.release_workflow.sources import detection  # noqa: PLC0415
 
+    inputs = _inputs(context)
     root = inputs.project.root
     inventory, view = _detect(inputs)
     rows = [_HEADER]
@@ -154,19 +158,19 @@ def _list(inputs: VersionInputs, arguments: Sequence[str]) -> OperationResult:
     return OperationResult(data=_lines(rows))
 
 
-def _check(inputs: VersionInputs, arguments: Sequence[str]) -> OperationResult:
+def _check(context: InvocationContext, arguments: Sequence[str]) -> OperationResult:
     """Compare each participating source with the value its form expects from the anchor; drift is status 1."""
     del arguments
     from tools.release_workflow.sources import anchor, model  # noqa: PLC0415
 
-    inventory, _ = _detect(inputs)
+    inventory, _ = _detect(_inputs(context))
     anchor_value = next(source.value for source in inventory.sources if source.adapter == anchor.ADAPTER.name)
     token = model.VersionToken.parse(anchor_value)
     rows: list[tuple[str, ...]] = []
     for source in inventory.sources:
         expected = source.form.expected(token)
         state = "ok" if source.value == expected else "drift"
-        rows.append((_relative(inputs.project.root, source.path), source.field, str(source.form), source.value, expected, state))
+        rows.append((_relative(context.project.root, source.path), source.field, str(source.form), source.value, expected, state))
     drifting = sum(row[-1] == "drift" for row in rows)
     if not drifting:
         return OperationResult(data=_lines(rows))
@@ -175,11 +179,11 @@ def _check(inputs: VersionInputs, arguments: Sequence[str]) -> OperationResult:
     return OperationResult(1, _lines(rows), (diagnostic,))
 
 
-def _range(inputs: VersionInputs, arguments: Sequence[str]) -> OperationResult:
+def _range(context: InvocationContext, arguments: Sequence[str]) -> OperationResult:
     """Print the release range ending at HEAD or at the stable tag given."""
     from tools.release_workflow import tags  # noqa: PLC0415
 
-    selection = tags.select_range(inputs.git, cwd=inputs.project.root, target=arguments[0] if arguments else None)
+    selection = tags.select_range(context.git, cwd=context.project.root, target=arguments[0] if arguments else None)
     rows = [f"target={selection.target}", f"baseline={selection.baseline or 'none'}",
             f"range={selection.range}", f"commits={selection.commits}"]
     return OperationResult(data="".join(f"{row}\n" for row in rows), diagnostics=selection.warnings)
@@ -197,12 +201,11 @@ class VersionsCommand:
     def __call__(self, context: InvocationContext) -> OperationResult:
         """Run the operation the validator accepted."""
         operation, *arguments = context.operation
-        inputs = _inputs(context)
         if operation == "set":
-            return self._set(inputs, arguments[0])
-        warnings = leftover_warnings(inputs)
+            return self._set(_inputs(context), arguments[0])
+        warnings = leftover_warnings(context.artifacts)
         try:
-            result = _READS[operation](inputs, arguments)
+            result = _READS[operation](context, arguments)
         except ValueError as exc:
             return _failed(f"versions {operation}", exc, warnings)
         return OperationResult(result.status, result.data, (*warnings, *result.diagnostics))

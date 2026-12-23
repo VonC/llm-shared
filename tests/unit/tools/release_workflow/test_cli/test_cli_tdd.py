@@ -12,6 +12,11 @@ snapshot token, a malformed version, an extra token, an unknown `fixes`
 operation, either option on another handler, a lone or malformed
 `--commit-list-lines` and a repeated one fail with status 2 before any
 identity load or Git context creation.
+
+Step 4 of v0.14.0 build-release-lifecycle: each lifecycle option reaches a
+handler that declares it and is refused by every other one, naming the commands
+that take it. Each shipped operation has one class below the tooling minimum:
+writers stop, readers warn and trust no declaration.
 """
 
 from __future__ import annotations
@@ -23,8 +28,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.unit.tools.release_workflow.launcher_simulation import patch_git
+from tests.unit.tools.release_workflow.minimum_support import separate_world
 from tools.release_workflow import cli
 from tools.release_workflow.git import GitExecutionContext
+from tools.release_workflow.lifecycle.minimum_class import MinimumClass
 from tools.release_workflow.results import OperationResult
 from tools.release_workflow.runtime_identity import RuntimeIdentity
 
@@ -263,6 +271,117 @@ def test_changelog_inputs_fail_before_any_read(argv: list[str], message: str, tm
 def test_only_the_version_and_changelog_commands_ship() -> None:
     """Step 9 of version-sources ships `version` and `versions`, Step 13 of changelog-management `changelog` and `fixes`."""
     assert set(cli.SHIPPED_HANDLERS) == {"version", "versions", "changelog", "fixes"}
+
+
+_TRANSACTION = "20261216T101502-8f3c2a91d04e7b65"
+_LIFECYCLE: dict[str, tuple[list[str], str]] = {
+    "allow-unrelated-dirty": ([], "pre"), "allow-modified-tooling": ([], "pre"), "transaction": ([_TRANSACTION], "post"),
+    "invocation": (["0123456789abcdef"], "pre, snapshot, status"), "admission-file": (["admission.json"], "pre, snapshot"),
+    "listing": (["listing-1"], "cleanup"), "discard": ([], "cleanup"),
+}
+
+
+@pytest.mark.parametrize("option", _LIFECYCLE)
+@pytest.mark.parametrize("operation", [["version"], ["versions", "list"], ["changelog"], ["fixes", "init"]])
+def test_a_lifecycle_option_is_refused_before_any_read(option: str, operation: list[str], tmp_path: Path,
+                                                       monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """No shipped handler takes one; the message names the commands that do."""
+    def refused(*_arguments: object, **_options: object) -> NoReturn:
+        raise AssertionError
+
+    monkeypatch.setattr(GitExecutionContext, "create", refused)
+    monkeypatch.setattr(cli.RuntimeIdentity, "load", refused)
+    values, commands = _LIFECYCLE[option]
+    assert cli.main([*operation, f"--{option}", *values], entry_kind="explicit-native", original_cwd=tmp_path) == _INVALID
+    assert f"'{operation[0]}' takes no --{option} option; it applies to {commands}\n" in capsys.readouterr().err
+
+
+@pytest.mark.usefixtures("read_only_git")
+def test_declared_lifecycle_options_reach_the_handler(git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every value is passed on as typed."""
+    monkeypatch.setattr(cli, "stdin_is_console", lambda: False)
+    received: list[InvocationContext] = []
+
+    def handler(context: InvocationContext) -> OperationResult:
+        received.append(context)
+        return OperationResult()
+
+    argv = [word for option, (values, _) in _LIFECYCLE.items() for word in (f"--{option}", *values)]
+    assert cli.main(["probe", *argv, "--project-root", str(git_sandbox.home / "B")], entry_kind="explicit-native",
+                    original_cwd=git_sandbox.home, runtime=RuntimeIdentity(git_sandbox.home, "venvs/prepared"),
+                    environment=git_sandbox.environment, handlers={"probe": cli.Handler(handler, options=frozenset(_LIFECYCLE))}) == 0
+    request = received[0].request
+    assert (request.allow_unrelated_dirty, request.allow_modified_tooling, request.discard) == (True, True, True)
+    assert (request.transaction, request.invocation, request.admission_file, request.listing) == (
+        _TRANSACTION, "0123456789abcdef", "admission.json", "listing-1")
+
+
+@pytest.mark.parametrize(("option", "value"), [("transaction", "0123456789abcdef"), ("invocation", _TRANSACTION), ("listing", "UPPERCASE")])
+def test_a_malformed_identifier_is_refused_before_any_read(option: str, value: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """A handler that takes the option still refuses another identifier's form."""
+    registry = {"probe": cli.Handler(lambda _context: OperationResult(), options=frozenset({option}))}
+    assert cli.main(["probe", f"--{option}", value], entry_kind="explicit-native", original_cwd=tmp_path, handlers=registry) == _INVALID
+    assert f"Invalid --{option} {value!r}" in capsys.readouterr().err
+
+
+def test_every_shipped_operation_has_one_class() -> None:
+    """The writers stop below the minimum and the readers warn, as the design's table lists."""
+    operations = {
+        ("version", ()): MinimumClass.WARNS, ("versions", ("list",)): MinimumClass.WARNS, ("versions", ("check",)): MinimumClass.WARNS,
+        ("versions", ("range", "v1.0.0")): MinimumClass.WARNS, ("versions", ("set", "1.0.0")): MinimumClass.STOPS,
+        ("changelog", ()): MinimumClass.STOPS, ("changelog", ("v1.0.0",)): MinimumClass.STOPS,
+        ("fixes", ("init",)): MinimumClass.STOPS, ("fixes", ("convert",)): MinimumClass.STOPS, ("fixes", ("dry-run",)): MinimumClass.WARNS,
+    }
+    assert {key: cli.SHIPPED_HANDLERS[key[0]].minimum_class(key[1]) for key in operations} == operations
+    assert {name for name, _ in operations} == set(cli.SHIPPED_HANDLERS)
+    assert cli.Handler(lambda _context: OperationResult()).minimum is MinimumClass.STOPS
+
+
+def _below_minimum(sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch, argv: list[str]) -> int:
+    """Run a shipped command in B, which requires more than its tooling A has, with a section only newer tooling knows."""
+    world = separate_world(sandbox)
+    world.tag("v1.1.0", world.commit("release"), local=True)
+    root = sandbox.home / "B"
+    (root / ".release.ini").write_text("[tooling]\nminimum-version = 1.2.0\n[future]\nx = 1\n", encoding="utf-8")
+    (root / "version.txt").write_text("1.2.0-SNAPSHOT -- Title\n\nNotes\n", encoding="utf-8")
+    monkeypatch.setattr(cli, "stdin_is_console", lambda: False)
+    patch_git(monkeypatch, sandbox)
+    return cli.main([*argv, "--project-root", str(root)], entry_kind="explicit-native", original_cwd=sandbox.home,
+                    runtime=RuntimeIdentity(world.tooling, "venvs/prepared"), environment=sandbox.environment)
+
+
+@pytest.mark.parametrize("argv", [["versions", "set", "1.3.0"], ["changelog"], ["fixes", "init"], ["fixes", "convert"]])
+def test_the_writers_stop_below_the_minimum(argv: list[str], git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch,
+                                            capsys: pytest.CaptureFixture[str]) -> None:
+    """Status 2 naming both versions, no fetch and nothing written."""
+    assert _below_minimum(git_sandbox, monkeypatch, argv) == _INVALID
+    err = capsys.readouterr().err
+    assert "version 1.1.0" in err
+    assert "minimum-version = 1.2.0" in err
+    assert {path.name for path in (git_sandbox.home / "B").iterdir()} == {".git", ".release.ini", "B.txt", "sub", "version.txt"}
+
+
+@pytest.mark.parametrize(("argv", "out"), [(["version"], "1.2.0-SNAPSHOT\nTitle\n"), (["versions", "range"], "target=HEAD\nbaseline=v1.1.0\n")])
+def test_a_reader_without_declarations_warns_and_answers(argv: list[str], out: str, git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch,
+                                                         capsys: pytest.CaptureFixture[str]) -> None:
+    """One warning, status 0 and the usual data: no declaration is needed."""
+    assert _below_minimum(git_sandbox, monkeypatch, argv) == 0
+    captured = capsys.readouterr()
+    assert captured.out.startswith(out)
+    assert captured.err.count("warning: ") == 1
+
+
+@pytest.mark.parametrize("argv", [["versions", "list"], ["versions", "check"], ["fixes", "dry-run"]])
+def test_a_reader_of_declarations_says_it_cannot_trust_them(argv: list[str], git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch,
+                                                            capsys: pytest.CaptureFixture[str]) -> None:
+    """One warning, then status 2: the unknown newer section is never read."""
+    assert _below_minimum(git_sandbox, monkeypatch, argv) == _INVALID
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.count("warning: ") == 1
+    assert f"{' '.join(argv)} failed: " in captured.err
+    assert "cannot trust" in captured.err
+    assert "[future]" not in captured.err
 
 
 # eof

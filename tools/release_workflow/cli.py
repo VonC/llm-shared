@@ -20,6 +20,12 @@ Each handler names the options it takes in `options`; every other handler
 rejects them with status 2 before any read, as it rejects a stray token.
 `validate_options` then checks the options against the tokens, also before
 any read: `--commit-list-lines` needs the version a revision names.
+
+Step 4 of v0.14.0 build-release-lifecycle parses the lifecycle options, which
+only the commands of Steps 10 to 13 take. Until those ship, every handler
+refuses them, naming the commands. Each handler also declares its class below
+the project's tooling minimum; `reads` names the operations of a writer that
+only read, so they warn instead of stopping.
 """
 
 from __future__ import annotations
@@ -35,6 +41,7 @@ from typing import TYPE_CHECKING
 from tools.release_workflow import versions
 from tools.release_workflow.changelog import commands, fixes_command
 from tools.release_workflow.inputs import read_payload, stdin_is_console
+from tools.release_workflow.lifecycle.minimum_class import MinimumClass
 from tools.release_workflow.results import OperationResult, configure_stream, render
 from tools.release_workflow.runtime_identity import RuntimeIdentity
 
@@ -53,8 +60,10 @@ class Handler:
     `validate_arguments` receives the trailing operation tokens right after
     parsing and raises `ValueError` to reject them (status 2). Without a
     validator, the operation takes no token. `options` names the
-    operation-specific options it accepts, `accept` and `commit-list-lines`;
+    operation-specific options it accepts, among those of `_OPTIONS`;
     `validate_options` then checks the parsed request, still before any read.
+    `minimum` is what it does below the project's tooling minimum: it stops
+    unless declared otherwise, except for the operations `reads` names.
     """
 
     execute: Callable[[InvocationContext], OperationResult]
@@ -62,14 +71,29 @@ class Handler:
     validate_arguments: Callable[[tuple[str, ...]], None] | None = None
     options: frozenset[str] = frozenset()
     validate_options: Callable[[InvocationRequest], None] | None = None
+    minimum: MinimumClass = MinimumClass.STOPS
+    reads: frozenset[str] = frozenset()
 
+    def minimum_class(self, operation: tuple[str, ...]) -> MinimumClass:
+        """Return the class of one operation, by its first token."""
+        return MinimumClass.WARNS if self.reads.intersection(operation[:1]) else self.minimum
+
+
+# The commands that take each operation-specific option, in the order a refusal checks and names them.
+_OPTIONS: Mapping[str, str] = MappingProxyType({
+    "accept": "changelog, cleanup", "commit-list-lines": "changelog",
+    "allow-unrelated-dirty": "pre", "allow-modified-tooling": "pre", "transaction": "post",
+    "invocation": "pre, snapshot, status", "admission-file": "pre, snapshot", "listing": "cleanup", "discard": "cleanup",
+})
+_FLAGS = ("accept", "allow-unrelated-dirty", "allow-modified-tooling", "discard")
 
 SHIPPED_HANDLERS: Mapping[str, Handler] = MappingProxyType({
-    "version": Handler(versions.show_version),
-    "versions": Handler(versions.VersionsCommand(), validate_arguments=versions.validate_versions),
+    "version": Handler(versions.show_version, minimum=MinimumClass.WARNS),
+    "versions": Handler(versions.VersionsCommand(), validate_arguments=versions.validate_versions,
+                        reads=frozenset({"list", "check", "range"})),
     "changelog": Handler(commands.ChangelogCommand(), validate_arguments=commands.validate_changelog,
                          options=frozenset({"accept", "commit-list-lines"}), validate_options=commands.validate_options),
-    "fixes": Handler(fixes_command.FixesCommand(), validate_arguments=fixes_command.validate_fixes),
+    "fixes": Handler(fixes_command.FixesCommand(), validate_arguments=fixes_command.validate_fixes, reads=frozenset({"dry-run"})),
 })
 
 
@@ -95,6 +119,13 @@ class _Arguments(argparse.Namespace):
     non_interactive: bool
     accept: bool
     commit_list_lines: list[str] | None
+    allow_unrelated_dirty: bool
+    allow_modified_tooling: bool
+    transaction: list[str] | None
+    invocation: list[str] | None
+    admission_file: list[str] | None
+    listing: list[str] | None
+    discard: bool
 
 
 def _single(values: list[str] | None, name: str) -> str | None:
@@ -119,8 +150,8 @@ def _parse(argv: Sequence[str]) -> tuple[str, InvocationRequest]:
         parser.add_argument(f"--{option}", action="append")
     parser.add_argument("--input-stdin", action="store_true")
     parser.add_argument("--non-interactive", action="store_true")
-    parser.add_argument("--accept", action="store_true")
-    parser.add_argument("--commit-list-lines", action="append")
+    for option in _OPTIONS:
+        parser.add_argument(f"--{option}", action="store_true" if option in _FLAGS else "append")
     # Options may sit before, between or after the operation tokens.
     parsed = parser.parse_intermixed_args(argv, namespace=_Arguments())
     return parsed.command, InvocationRequest(
@@ -128,6 +159,9 @@ def _parse(argv: Sequence[str]) -> tuple[str, InvocationRequest]:
         _single(parsed.input_file, "input file"), _single(parsed.input_file_env, "input file selector"),
         _single(parsed.text, "text"), parsed.input_stdin, parsed.non_interactive, tuple(parsed.operation),
         parsed.accept, _single(parsed.commit_list_lines, "--commit-list-lines"),
+        parsed.allow_unrelated_dirty, parsed.allow_modified_tooling, _single(parsed.transaction, "--transaction"),
+        _single(parsed.invocation, "--invocation"), _single(parsed.admission_file, "--admission-file"),
+        _single(parsed.listing, "--listing"), parsed.discard,
     )
 
 
@@ -151,12 +185,14 @@ def _check_tokens(command: str, request: InvocationRequest, handler: Handler) ->
 
 
 def _check_options(command: str, request: InvocationRequest, handler: Handler) -> None:
-    """Refuse an option the handler does not declare, then let the handler validate the ones it does."""
-    used = [name for name, given in (("accept", request.accept), ("commit-list-lines", request.commit_list_lines is not None))
-            if given and name not in handler.options]
-    if used:
-        msg = f"Release operation {command!r} takes no --{used[0]} option; it applies to changelog only"
-        raise ValueError(msg)
+    """Refuse an option the handler does not declare, check the form of each identifier, then let the handler validate the rest."""
+    from tools.release_workflow.invocation import validate_identifiers  # noqa: PLC0415
+
+    for option, commands_taking_it in _OPTIONS.items():
+        if option not in handler.options and getattr(request, option.replace("-", "_")) not in (None, False):
+            msg = f"Release operation {command!r} takes no --{option} option; it applies to {commands_taking_it}"
+            raise ValueError(msg)
+    validate_identifiers(request)
     if handler.validate_options is not None:
         handler.validate_options(request)
 
@@ -195,7 +231,7 @@ def main(argv: list[str], *, entry_kind: str, original_cwd: Path,  # noqa: PLR09
         context = create_context(
             request, runtime=identity, entry_kind=entry_kind, original_argv=tuple(argv),
             original_cwd=original_cwd, environment=dict(os.environ if environment is None else environment),
-            stdin_console=stdin_is_console(),
+            stdin_console=stdin_is_console(), minimum=handler.minimum_class(request.operation),
         )
         payload = read_payload(
             context.input_file, use_stdin=request.input_stdin, text=request.text,

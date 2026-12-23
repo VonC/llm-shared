@@ -10,18 +10,31 @@ batch-character rule to git-cliff's arguments as well.
 Step 13 of v0.14.0 changelog-management: the request carries `--accept` and
 `--commit-list-lines`, and the context hands both to the handler unchanged;
 the dispatcher has already refused them for every handler but `changelog`.
+
+Step 4 of v0.14.0 build-release-lifecycle: the request carries the lifecycle
+options, which a handler reads from the context's `request`, and the four
+identifier forms live here for their issuers and readers. The project's
+declared tooling minimum is compared before any domain is validated. Below it,
+the command's class decides: a writer stops, a reader gets one warning and a
+context whose `configuration` refuses to be used.
 """
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from tools.release_workflow.artifacts import ArtifactDeclaration, resolve_artifacts
-from tools.release_workflow.configuration import Configuration, load_configuration
+from tools.release_workflow.configuration import (
+    Configuration,
+    UntrustedConfigurationError,
+    load_configuration,
+    read_declarations,
+)
 from tools.release_workflow.git import GitExecutionContext
+from tools.release_workflow.lifecycle.minimum_class import MinimumClass
 from tools.release_workflow.paths import (
     ProjectIdentity,
     discover_project,
@@ -38,6 +51,19 @@ _LEGACY = frozenset({
     "PRJ_DIR", "PRJ_DIR_UNIX", "PRJ_DIR_NAME", "VERSION_TXT_FILE", "POM_FILE",
     "PACKAGE_JSON_FILE", "HEADER_CHANGELOG_FILE", "DEV_WORKFLOW_DIR",
 })
+# A release or snapshot transaction, issued by the engine from the local start time.
+TRANSACTION_ID = re.compile(r"[0-9]{8}T[0-9]{6}-[0-9a-f]{16}")
+# A caller's own name for one invocation.
+INVOCATION_ID = re.compile(r"[0-9a-f]{16,64}")
+# An ordinary build, issued by the engine for each one.
+BUILD_ID = re.compile(r"[0-9a-f]{32}")
+# A caller's name for a cleanup listing; an invocation id is one too.
+LISTING_HANDLE = re.compile(r"[a-z0-9-]{8,64}")
+_IDENTIFIERS = {
+    "transaction": (TRANSACTION_ID, "a transaction id such as 20261216T101502-8f3c2a91d04e7b65"),
+    "invocation": (INVOCATION_ID, "16 to 64 lowercase hexadecimal digits"),
+    "listing": (LISTING_HANDLE, "8 to 64 lowercase letters, digits or hyphens"),
+}
 
 
 @dataclass(frozen=True)
@@ -54,6 +80,13 @@ class InvocationRequest:
     operation: tuple[str, ...] = ()
     accept: bool = False
     commit_list_lines: str | None = None
+    allow_unrelated_dirty: bool = False
+    allow_modified_tooling: bool = False
+    transaction: str | None = None
+    invocation: str | None = None
+    admission_file: str | None = None
+    listing: str | None = None
+    discard: bool = False
 
 
 @dataclass(frozen=True)
@@ -62,12 +95,14 @@ class InvocationContext:
 
     `operation` holds the trailing tokens the handler's validator accepted;
     `accept` and `commit_list_lines` the two options only `changelog` takes.
+    `request` is the whole parsed request, lifecycle options included.
+    `declared` is the project's configuration, or why it cannot be trusted.
     """
 
     project: ProjectIdentity
     runtime: RuntimeIdentity
     git: GitExecutionContext
-    configuration: Configuration
+    declared: Configuration | UntrustedConfigurationError
     artifacts: ArtifactDeclaration
     entry_kind: str
     original_argv: tuple[str, ...]
@@ -80,6 +115,18 @@ class InvocationContext:
     operation: tuple[str, ...] = ()
     accept: bool = False
     commit_list_lines: str | None = None
+    request: InvocationRequest = field(default_factory=InvocationRequest)
+
+    @property
+    def configuration(self) -> Configuration:
+        """Return the validated declarations of the project.
+
+        Raises:
+            UntrustedConfigurationError: The tooling is below the declared minimum, or the command reads no declaration.
+        """
+        if isinstance(self.declared, UntrustedConfigurationError):
+            raise self.declared
+        return self.declared
 
     @property
     def project_name(self) -> str:
@@ -132,6 +179,15 @@ def validate_arguments(entry_kind: str, arguments: tuple[str, ...]) -> None:
         raise ValueError(msg)
 
 
+def validate_identifiers(request: InvocationRequest) -> None:
+    """Refuse an identifier that has not its own option's form; the value itself is never changed."""
+    for name, (form, expected) in _IDENTIFIERS.items():
+        value: str | None = getattr(request, name)
+        if value is not None and form.fullmatch(value) is None:
+            msg = f"Invalid --{name} {value!r}: expected {expected}"
+            raise ValueError(msg)
+
+
 def _environment_value(environment: Mapping[str, str], name: str) -> str | None:
     """Retain Windows case-insensitive lookup after freezing an environment copy."""
     normalized = name.upper()
@@ -177,10 +233,32 @@ def _input_path(locator: str | None, source: str, root: Path) -> Path | None:
     return path if path.is_absolute() else root / path
 
 
+def _declared(project: ProjectIdentity, tooling_root: Path, git: GitExecutionContext,
+              minimum: MinimumClass) -> tuple[Configuration | UntrustedConfigurationError, tuple[str, ...]]:
+    """Load the project's declarations when the tooling reaches their minimum, else stop or warn by the command's class."""
+    if minimum is MinimumClass.RECORD_ONLY:
+        return UntrustedConfigurationError("this command reads no declaration of .release.ini"), ()
+    declarations = read_declarations(project)
+    if declarations.minimum is not None:
+        # Only a project that declares a minimum pays for the comparison's imports.
+        from tools.release_workflow.lifecycle.tooling_minimum import (  # noqa: PLC0415
+            MinimumCheck,
+        )
+
+        verdict = MinimumCheck(project, declarations.minimum, tooling_root, git).compare()
+        if not verdict.satisfied:
+            if minimum is MinimumClass.STOPS:
+                raise verdict.refusal()
+            error = UntrustedConfigurationError(f"this command needs the declarations of {verdict.source}, which this tooling cannot trust")
+            return error, (f"warning: {verdict.explain()}",)
+    return load_configuration(project, declarations=declarations), ()
+
+
 def create_context(request: InvocationRequest, *, runtime: RuntimeIdentity, entry_kind: str,  # noqa: PLR0913 - fixed bootstrap facts
                    original_argv: tuple[str, ...], original_cwd: Path,
-                   environment: Mapping[str, str], stdin_console: bool) -> InvocationContext:
-    """Compose preflight services once with no fallback to ambient project state."""
+                   environment: Mapping[str, str], stdin_console: bool,
+                   minimum: MinimumClass = MinimumClass.STOPS) -> InvocationContext:
+    """Compose preflight services once with no fallback to ambient project state; `minimum` is the command's class."""
     validate_arguments(entry_kind, original_argv)
     supplied, source = _selected(request.project_root, request.project_root_env, environment, "project root")
     locator, input_source = _selected(request.input_file, request.input_file_env, environment, "input file")
@@ -198,13 +276,14 @@ def create_context(request: InvocationRequest, *, runtime: RuntimeIdentity, entr
     except ValueError as exc:
         msg = f"{source}: {exc}"
         raise ValueError(msg) from exc
-    diagnostics = (*git.diagnostics, *_legacy_warning(environment, original_cwd, project))
+    declared, warnings = _declared(project, runtime.root, git, minimum)
+    diagnostics = (*git.diagnostics, *_legacy_warning(environment, original_cwd, project), *warnings)
     input_file = _input_path(locator, input_source, project.root)
     return InvocationContext(
-        project, runtime, git, load_configuration(project), resolve_artifacts(project, git),
+        project, runtime, git, declared, resolve_artifacts(project, git),
         entry_kind, original_argv, original_cwd, non_interactive, input_file,
         input_source, request.text, tuple(diagnostics), request.operation,
-        request.accept, request.commit_list_lines,
+        request.accept, request.commit_list_lines, request,
     )
 
 
