@@ -375,8 +375,12 @@ No existing feature is lost.
 
 ### Analysis of Step 3 implementation state
 
-Not started. Step 3 is not implemented because `git.py` only observes: no object
-writing, ref update, index update, signing query or fetch exists.
+Yes. Step 3 has been fully implemented.
+
+Four adapters beside an unchanged `git.py` write objects, refs and index entries,
+answer the read-only questions of the preflight and fetch tags. Each ref and
+index write names the value it expects. A simulation answers the same methods
+without a process for the later steps.
 
 ### Goal for Step 3
 
@@ -395,27 +399,132 @@ tooling fetch, and a simulation serves all of them without a process.
 
 ### What was implemented for Step 3
 
-_(empty — no check has taken place yet.)_.
+- **Objects**: `git_objects.py` writes a blob with its path, so clean filters
+  apply; a tree on a private index; a commit signed only when the caller asks;
+  and an unsigned tag whose body is sent byte for byte. A commit is recorded as
+  UTF-8 whatever `i18n.commitEncoding` says.
+- **Signing without a console**: OpenPGP goes through `signing_batch.sh`, which
+  runs the program the user configured with its prompts turned off. SSH gets an
+  askpass that fails. Another format, such as `x509`, is refused, since the
+  design covers these two only.
+- **Refs**: `git_refs.py` creates, moves and deletes by compare-and-swap, with
+  the user's hooks active. `RefRefusedError` covers the two exit statuses by
+  which `update-ref` refuses. Any other failure stays a `GitCommandError`: the ref
+  may have changed, so Step 6 has to leave such a write possibly applied.
+- **Tag fetch**: one explicit mapping with the plan's flags. A refused tag fails
+  the attempt, but Git may already have added the other tags of the mapping.
+- **Index**: `git_index.py` compares and changes the owned entries on a private
+  copy while it holds `index.lock`, then renames the result over the index. An
+  exception removes the lock this call created, recognized by its file identity,
+  even when it comes while the lock is being set up. A lock found at the start
+  is reported and kept.
+- **File and directory collisions**: Git silently drops an entry `d/x` when `d` is
+  added, and the reverse. The index update and the tree writer refuse both cases
+  unless the same change removes the entry in the way.
+- **Object format**: a removal carries a zero id of the repository's length, read
+  from the listed entries or from the base id, so SHA-256 repositories work.
+- **SSH key command**: `gpg.ssh.defaultKeyCommand` is split into words as Git does,
+  without a shell. A key printed by a command or listing that fails is ignored.
+- **Queries**: `git_queries.py` reads the status, HEAD, an operation in progress,
+  index entries, identities, signing readiness, the tag-signing setting and the
+  describe string. An unmerged path keeps its stage, so it never equals an
+  expected entry.
+- **Describe on a private index**: `git describe --dirty` was seen to rewrite the
+  user's index and run `post-index-change`, even with `--no-optional-locks`. It
+  therefore runs on a copy.
+- **Signing readiness**: the signing programs are started through Git's own
+  shell, so the program found is the one Git would use. An OpenPGP key must be
+  listed as a present, valid signing key; its agent answers that listing.
+- **Simulation**: `git_write_simulation.py` subclasses the adapters. Its index is
+  a real file, so the production lock, comparison and rename run on it, and it
+  keeps the release history of `repository_simulation.py` up to date.
+- **Beyond the plan's list**: `git_calls.py` holds what the four adapters share.
+  `GitRefs.under` lists a namespace, which Step 4 needs. `.gitattributes` keeps
+  LF line endings in `signing_batch.sh`, which a shell needs. The test support
+  gains `git_vector_support.py`, `test_git_calls/` and a fixture in `conftest.py`.
+- **Executable inputs**: the closure test of Step 1 declares the wrapper and its
+  use, as it does for the other data files of the engine.
+- **Validation evidence**: `ghog day --full=speed --whole-suite` ended with exit
+  0, 100% coverage, no outlier and no exclusion. The adapters were also run once
+  against Git 2.56.1 in a temporary repository: filters, hooks, the index lock,
+  refused refs, both fetch destinations, an SSH signature, and an SSH key whose
+  passphrase nobody can type behaved as the tests declare. The native record of Step 14 still owes
+  these checks on the final sources, a complete OpenPGP signature included.
+- **Line counts**: the five modules have between 133 and 337 lines and the
+  simulation 520, against estimates of 180 to 290 and 480. All stay below 550.
 
 ### New types or classes introduced for Step 3
 
-_(empty — no check has taken place yet.)_.
+- `GitObjects` and `RawTag`: the object writer and the parts of a stored tag.
+- `GitRefs`, `RefRefusedError`, `NoUpstreamError` and `TagFetchError`: the ref
+  writer and its three refusals.
+- `IndexUpdate`, `IndexEntry`, `IndexChange`, `IndexConflict`,
+  `IndexLockedError` and `IndexConflictError`: the index writer, its input and
+  its refusals.
+- `GitQueries`, `StatusRecord`, `Identity`, `Identities`, `SigningReadiness` and
+  `IdentityMissingError`: the questions and their answers.
+- `PrivateIndex`: one index file of our own, without hooks or split index.
+- `WriteSimulation`, `WriteFacts` and the four simulated adapters, `VectorGit`,
+  `GitCall` and `Reply`: test support.
 
 ### Architecture check for Step 3
 
-_(empty — no check has taken place yet.)_.
+- **One process boundary**: every call goes through `GitExecutionContext.run`.
+  No new module imports `subprocess` at run time.
+- **Dependency direction**: the adapters depend on `git.py`, `git_environment.py`
+  and `git_calls.py`. They know no transaction, release or version rule; the
+  caller decides what a conflict means.
+- **Order of locks**: the repository mutex and the operation lock stay with the
+  callers, as the plan says. The adapters take Git's index lock only.
+- **Forbidden commands**: the plan's search finds no push, reset, clean, stash or
+  checkout.
+
+No, there is nothing that needs to be addressed.
 
 ### Performance check for Step 3
 
-_(empty — no check has taken place yet.)_.
+- **Calls**: a changed tree uses `read-tree`, one listing, one bulk
+  `update-index` and `write-tree`. An index update uses metadata, one listing and
+  one bulk update. Blob hashing costs one call per blob.
+- **Parsing**: O(n) in the records of one listing, with dictionary lookups.
+- **Index**: the file is copied once and written once per update.
+
+No, there is nothing that needs to be addressed.
 
 ### Unit test coverage check for Step 3
 
-_(empty — no check has taken place yet.)_.
+- **`git_calls.py`**: `test_git_calls/` covers object ids, variables, prompts,
+  the private index and settings.
+- **`git_objects.py`**: `test_git_objects/` covers each vector and input, the
+  signing modes, the wrapper's text and a failure of each command.
+- **`git_refs.py`**: `test_git_refs/` covers each write and refusal, a hook, an
+  interruption, reads, the upstream and the fetch.
+- **`git_index.py`**: `test_git_index/` covers the replacement, conflicts, a Git
+  failure, an interruption, a failed rename, both killed runs and the parsers.
+- **`git_queries.py`**: `test_git_queries/` has one file for the queries and one
+  for signing.
+- **`git_write_simulation.py`**: `test_git_write_simulation/` checks it through
+  the adapters' own methods.
+- **Property test**: none was added. The parsers read closed record formats, and
+  the cases list their boundaries.
+- **Scope of the evidence**: `pyproject.toml` measures `tools`, and the speed run
+  reports 100% line coverage for it. `signing_batch.sh` is outside that scope: a
+  test checks its text, and real Git started it once.
+- **Regressions of the first review**: collisions in both directions, failed lock
+  setups, removals alone in both object formats, split and failed key commands,
+  and the simulated refusals of missing objects each have their own case.
+
+The second review found all five earlier findings covered. No measured class
+is reported below 100% line coverage. The tests reference the wrapper and
+exercise the support code. No unmeasured top-level symbol is unreferenced.
 
 ### Feature integrity for Step 3
 
-_(empty — no check has taken place yet.)_.
+- **Existing Git users**: `git.py` and `git_environment.py` are unchanged, and no
+  existing module imports the new ones yet.
+- **Existing simulation**: `repository_simulation.py` is unchanged.
+
+No existing feature is lost.
 
 ---
 
