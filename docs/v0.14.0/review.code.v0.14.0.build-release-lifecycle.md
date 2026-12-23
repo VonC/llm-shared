@@ -1668,3 +1668,1203 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-2 -->
+
+## Round 1 by requestor - Step 4
+
+- Recorded: 2026-12-23T21:57:23+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 4
+- Outcome: request
+
+### Review identity for step 4 build-release-lifecycle (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+Implementation step: 4
+Review round: 1
+
+### Code review evidence for step 4 build-release-lifecycle (round 1)
+
+request_index_tree: e9e5bfa559dc2a51554a7df055b8d2493950cf41
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): read and delete private tag refs
+group 1 path: tools/release_workflow/git.py
+group 1 path: tools/release_workflow/git_refs.py
+group 1 path: tests/unit/tools/release_workflow/git_write_simulation.py
+group 1 path: tests/unit/tools/release_workflow/repository_simulation.py
+group 1 path: tests/unit/tools/release_workflow/test_git/test_git_releases_tdd.py
+group 1 path: tests/unit/tools/release_workflow/test_git_refs/test_git_refs_tdd.py
+group 2: feat(release): read the tooling minimum alone
+group 2 path: tools/release_workflow/configuration.py
+group 2 path: tools/release_workflow/changelog/inputs.py
+group 2 path: tests/unit/tools/release_workflow/test_configuration/test_configuration_tdd.py
+group 3: feat(release): compare the tooling with its minimum
+group 3 path: tools/release_workflow/__init__.py
+group 3 path: tools/release_workflow/lifecycle/__init__.py
+group 3 path: tools/release_workflow/lifecycle/tooling_minimum.py
+group 3 path: tests/unit/tools/release_workflow/minimum_support.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_lifecycle_tooling_minimum_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_tooling_private_namespace_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_executable_inputs/test_executable_inputs_closure_tdd.py
+group 4: feat(release): fingerprint the tooling that runs
+group 4 path: tools/release_workflow/executable_inputs.py
+group 4 path: tools/release_workflow/lifecycle/tooling.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_tooling/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_tooling/test_lifecycle_tooling_tdd.py
+group 5: feat(release): give commands a class and options
+group 5 path: tools/release_workflow/lifecycle/minimum_class.py
+group 5 path: tools/release_workflow/cli.py
+group 5 path: tools/release_workflow/invocation.py
+group 5 path: tools/release_workflow/versions.py
+group 5 path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py
+group 6: feat(gcliff): refuse a pin the tooling cannot trust
+group 6 path: tools/release_workflow/git_cliff/launcher.py
+group 6 path: tests/unit/tools/release_workflow/test_git_cliff_launcher/test_git_cliff_launcher_tdd.py
+group 6 path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+group 7: docs(build-release-lifecycle): record step 4 validation
+group 7 path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: tests/unit/tools/release_workflow/git_write_simulation.py
+staged path: tests/unit/tools/release_workflow/minimum_support.py
+staged path: tests/unit/tools/release_workflow/repository_simulation.py
+staged path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+staged path: tests/unit/tools/release_workflow/test_configuration/test_configuration_tdd.py
+staged path: tests/unit/tools/release_workflow/test_executable_inputs/test_executable_inputs_closure_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git/test_git_releases_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git_cliff_launcher/test_git_cliff_launcher_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+staged path: tests/unit/tools/release_workflow/test_git_refs/test_git_refs_tdd.py
+staged path: tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling/test_lifecycle_tooling_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_lifecycle_tooling_minimum_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_tooling_private_namespace_tdd.py
+staged path: tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py
+staged path: tools/release_workflow/__init__.py
+staged path: tools/release_workflow/changelog/inputs.py
+staged path: tools/release_workflow/cli.py
+staged path: tools/release_workflow/configuration.py
+staged path: tools/release_workflow/executable_inputs.py
+staged path: tools/release_workflow/git.py
+staged path: tools/release_workflow/git_cliff/launcher.py
+staged path: tools/release_workflow/git_refs.py
+staged path: tools/release_workflow/invocation.py
+staged path: tools/release_workflow/lifecycle/__init__.py
+staged path: tools/release_workflow/lifecycle/minimum_class.py
+staged path: tools/release_workflow/lifecycle/tooling.py
+staged path: tools/release_workflow/lifecycle/tooling_minimum.py
+staged path: tools/release_workflow/versions.py
+```
+
+### Validation scope for step 4 build-release-lifecycle (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 4 build-release-lifecycle (round 1)
+
+Step 4 is fully implemented, as recorded in the validation plan.
+
+- **Tests**: the version, the comparison, each fetch outcome, the private tags, the fingerprint, the policy, the options and the identifiers have their own cases. Every shipped command also runs below the minimum.
+- **Static checks**: `check.bat` is green (pyright, ruff, radon, vulture, line counts and Markdown included).
+- **Validation**: `ghog day --full=speed --whole-suite` finished with `exit=0` on the staged tree, with no duration outlier and no exclusion.
+- **Coverage**: that run measured 100% over its `tools` source scope.
+- **Architecture**: refs, mutex and process identity reach the check through `MinimumPorts`. One point is left for later: `git.py` has 562 lines, above the 550 the plan aims for.
+- **Performance**: a project without a minimum pays one more read of `.release.ini` and no Git call.
+- **Feature integrity**: no existing feature is lost.
+
+### Implementation report for step 4 build-release-lifecycle (round 1)
+
+A declared `[tooling] minimum-version` is now compared with the tooling's own version before any other declaration is read. Writers stop below it, readers warn. `lifecycle/tooling_minimum.py` holds the version, the single fetch and the private tags. `lifecycle/tooling.py` holds the fingerprint and the policy for a modified tooling. The seven lifecycle options parse, and every shipped command refuses them.
+
+Points for your judgment:
+
+- **`select_range` instead of `release_history`.** The plan names the second. I use the first at HEAD, which is the first selection of the second, so an old ambiguous release does not make the version unknown.
+- **Only the comparison is wired.** The fetch, the private tags, the fingerprint and the policy have no production caller yet; Step 6 and later steps are the first. The four writers stop without a fetch, as the plan says.
+- **Three readers warn and still fail.** `versions list`, `versions check` and `fixes dry-run` need a declaration they may not trust, so they warn and end with status 2. `version` and `versions range` answer.
+- **A minimum raised during a run.** `read_domain` refuses a minimum higher than the one compared. The plan does not ask for it.
+- **A failed fetch always stops**, even when the tags it added would be enough.
+- **An existing namespace of this process is refused**, neither read nor deleted.
+- **Files beyond the plan's list**: `minimum_class.py`, `git.py`, `git_refs.py`, `executable_inputs.py`, `versions.py`, `changelog/inputs.py`, `minimum_support.py`, the two simulations and the tests of these modules.
+
+Several gate runs failed on timing before the green one. `test_frozen_inputs_root_only`, of item 4, went over its CPU limit of 0.1 s at 0.109 s to 0.266 s, and `test_empty_collected_module_is_validated` once at 0.156 s. This step does not touch either test; it adds about 1 ms to the first. Another project's checks were running on the machine during at least part of that time. I tried a faster changelog parser, but repeated measurements of the first test showed no gain, so that change was removed. The first test stays close to its limit and can fail again on a loaded machine.
+
+Real Git 2.56.1 was used once, in temporary SHA-1 and SHA-256 repositories, for the namespace listing and the batch deletion. The fetch into a private namespace was not repeated there; Step 3 ran it, and Step 14 owes the native record.
+
+No test exclusion was added and no baseline was raised.
+
+Writer notes: `.reviews/a.build-release-lifecycle.step4.journal.md` and `.reviews/a.build-release-lifecycle.step4.handoff.md`.
+
+### Change summary for step 4 build-release-lifecycle (round 1)
+
+32 staged paths, in seven `a.commit` groups:
+
+- **Group 1: private tag refs**
+  - `tools/release_workflow/git.py`
+  - `tools/release_workflow/git_refs.py`
+  - `tests/unit/tools/release_workflow/git_write_simulation.py`
+  - `tests/unit/tools/release_workflow/repository_simulation.py`
+  - `tests/unit/tools/release_workflow/test_git/test_git_releases_tdd.py`
+  - `tests/unit/tools/release_workflow/test_git_refs/test_git_refs_tdd.py`
+- **Group 2: tooling minimum in the configuration**
+  - `tools/release_workflow/configuration.py`
+  - `tools/release_workflow/changelog/inputs.py`
+  - `tests/unit/tools/release_workflow/test_configuration/test_configuration_tdd.py`
+- **Group 3: tooling version and minimum**
+  - `tools/release_workflow/__init__.py`
+  - `tools/release_workflow/lifecycle/__init__.py`
+  - `tools/release_workflow/lifecycle/tooling_minimum.py`
+  - `tests/unit/tools/release_workflow/minimum_support.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/__init__.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_lifecycle_tooling_minimum_tdd.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_tooling_private_namespace_tdd.py`
+  - `tests/unit/tools/release_workflow/test_executable_inputs/test_executable_inputs_closure_tdd.py`
+- **Group 4: tooling fingerprint and policy**
+  - `tools/release_workflow/executable_inputs.py`
+  - `tools/release_workflow/lifecycle/tooling.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling/__init__.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling/test_lifecycle_tooling_tdd.py`
+- **Group 5: command classes and lifecycle options**
+  - `tools/release_workflow/lifecycle/minimum_class.py`
+  - `tools/release_workflow/cli.py`
+  - `tools/release_workflow/invocation.py`
+  - `tools/release_workflow/versions.py`
+  - `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+  - `tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py`
+  - `tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py`
+- **Group 6: gcliff below the minimum**
+  - `tools/release_workflow/git_cliff/launcher.py`
+  - `tests/unit/tools/release_workflow/test_git_cliff_launcher/test_git_cliff_launcher_tdd.py`
+  - `tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json`
+- **Group 7: step 4 validation**
+  - `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+
+### Writer response for step 4 build-release-lifecycle (round 1)
+
+Writer response:
+
+Round 1: there is no earlier feedback to answer and no disagreement.
+
+### Reviewer focus for step 4 build-release-lifecycle (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-4-round-1 -->
+
+## Round 1 by reviewer - Step 4
+
+- Recorded: 2026-12-23T22:03:21+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 4
+- Outcome: answer
+
+### Assessed index identity for step 4 build-release-lifecycle (exchange 1) (round 1)
+
+Baseline index tree: e9e5bfa559dc2a51554a7df055b8d2493950cf41
+
+Assessed index tree: cea7806a753bbc4159142917746a869cfe33c530
+
+### Implementation check for step 4 build-release-lifecycle (exchange 1) (round 1)
+
+Result:
+
+No. Step 4 has NOT been fully implemented.
+
+I checked the staged implementation, tests, native record and validation rows against Step 4 and its design. The minimum can be bypassed on reload, private tag cleanup can fail on valid names, and the fingerprint cannot yet recheck the tooling with the original trailer and normalized self-release state.
+
+The HEAD selection via `select_range` meets the reachable release rule without walking every historical range. The four standalone writers correctly defer fetching until Step 6. The three readers that need declarations warn and explain their status 2. A failed fetch blocks even when it added enough tags, and the owner collision check preserves pre-existing refs. The seven option mappings and four identifier patterns match the plan. The supporting adapter and simulation changes fit the step. At 562 lines `git.py` is below the 650 ceiling.
+
+Validation plan effects:
+
+Changed only the Step 4 verdict and related assessment rows, including four missing-work bullets. The exact No sentence and heading are present. Markdown lint passed.
+
+### Pre-repair mandatory checks and coverage for step 4 build-release-lifecycle (exchange 1) (round 1)
+
+The bound whole-suite speed fingerprint matches the request. The writer reported green static checks and a final exit of zero, no exclusions or outliers, and 100% line coverage of measured `tools` sources. Earlier timing failures involved two unchanged tests. No baseline increase was reported. I checked the refreshed `final` native record, command matrix, private namespace failure cases, minimum comparisons and policy tests statically. Tests, support modules and initializers are outside the coverage claim. I found no unreferenced top-level symbol there. The four scenarios below remain uncovered. I did not repeat the walk or measure coverage. Native namespace listing and deletion in both object formats were reported by the writer. Step 14 owns the full native record.
+
+### Resolved validation set and sources for step 4 build-release-lifecycle (exchange 1) (round 1)
+
+The project supplies `ghog day --full=speed --whole-suite`. The request and current resolver agree.
+
+### Resolver drift and direction for step 4 build-release-lifecycle (exchange 1) (round 1)
+
+None. No command or source was added or removed.
+
+### Repository state around validation for step 4 build-release-lifecycle (exchange 1) (round 1)
+
+The baseline matches the requested tree `e9e5bfa559dc2a51554a7df055b8d2493950cf41`. The assessed tree is `cea7806a753bbc4159142917746a869cfe33c530`. The state comparison flagged the validation plan and index. Patch attribution and the staged diff isolate those changes to the Step 4 review notes. No other tracked or untracked change appeared. The umbrella digest and scope are unchanged.
+
+### Repair inventory for step 4 build-release-lifecycle (exchange 1) (round 1)
+
+Repairs made:
+
+- Polishing only. Updated the Step 4 assessment in `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`. No implementation, tests or grouping changed.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+
+### Commit plan assessment for step 4 build-release-lifecycle (exchange 1) (round 1)
+
+The independent checker returned `valid`, `ready=true`, with 32 staged paths and no diagnostics before and after the review notes. Membership, scope, order and subjects match the request and staged work. I left `a.commit` unchanged. Group 7's body assumes completion and needs to reflect the next verdict before committing.
+
+1. `feat(release): read and delete private tag refs` (6 paths)
+2. `feat(release): read the tooling minimum alone` (3 paths)
+3. `feat(release): compare the tooling with its minimum` (8 paths)
+4. `feat(release): fingerprint the tooling that runs` (4 paths)
+5. `feat(release): give commands a class and options` (7 paths)
+6. `feat(gcliff): refuse a pin the tooling cannot trust` (3 paths)
+7. `docs(build-release-lifecycle): record step 4 validation` (1 path)
+
+### Findings and boundaries for step 4 build-release-lifecycle (exchange 1) (round 1)
+
+Unresolved findings:
+
+- High. `tools/release_workflow/invocation.py:241-254` and `git_cliff/launcher.py:118-121` check one read and then call `configuration.py:199-208` for another. If the first read has no minimum or requires 1.2.0 and the second requires 2.0.0, tooling 1.2.0 can use the second file's declarations or provision its pin. Even the fresh changelog check trusts the second file's minimum as already checked. Use the same parsed snapshot or guard the second minimum before domain validation. Cover both transitions in the CLI and launcher, including prevention of unchecked writes and provisioning.
+- Medium. `tools/release_workflow/git_refs.py:34,103-113` rejects a valid nonbreaking space via `\s` and splits a valid U+2028 inside a name via `splitlines()`. Git accepted both in `check-ref-format`. The wildcard fetch includes non-release tags. A single such name can prevent listing or block the whole deletion batch, since `lifecycle/tooling_minimum.py:175-199` only retries individual refs on a refused write. Preserve Git's actual delimiters and ref syntax. Test both names mixed with ordinary tags through successful and failed fetch cleanup while preserving other owners and project tags.
+- Medium. `tools/release_workflow/lifecycle/tooling.py:82-91` always calls `queries.describe()`, including a second observation. Ignoring the result in equality still copies the index and can fail a recheck on an irrelevant Git call. Design lines 857-861 require capturing the trailer once. Provide a recheck using the saved value and test that a second describe call would fail while tag-only drift passes and actual edits fail.
+- Medium. `tools/release_workflow/lifecycle/tooling.py:56-60,85,103` retains only raw working bytes as a digest. A kept, already dirty document with identical normalized content but a CRLF to LF change then looks changed during self-release. The original normalized state cannot be recovered from that digest. Capture the working state with Git's path rules for self-release comparison per design lines 1242-1252. Test an equivalent rewrite, a genuine edit and an index-only change.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 4 build-release-lifecycle (exchange 1) (round 1)
+
+Resolve the four findings with regression tests, refresh the native record for changed inputs and rerun the bound validation. Update the Step 4 rows and commit descriptions to match the result, then request review again.
+
+### Decision rationale for step 4 build-release-lifecycle (exchange 1) (round 1)
+
+Exact identity, attributable staging and mechanical commit grouping pass. Completeness, test adequacy and resolution of findings fail. The reported green walk does not cover the missing cases. The reviewer made only a polishing change to the validation plan. Changes are requested.
+
+### Final reviewer decision for step 4 build-release-lifecycle (exchange 1) (round 1)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-4-round-1 -->
+
+## Round 2 by requestor - Step 4
+
+- Recorded: 2026-12-23T22:19:37+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 4
+- Outcome: request
+
+### Review identity for step 4 build-release-lifecycle (round 2)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+Implementation step: 4
+Review round: 2
+
+### Code review evidence for step 4 build-release-lifecycle (round 2)
+
+request_index_tree: 96b5c7cefcd580cbdf241aed4ea0e811b1c3c50c
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): read and delete private tag refs
+group 1 path: tools/release_workflow/git.py
+group 1 path: tools/release_workflow/git_refs.py
+group 1 path: tests/unit/tools/release_workflow/git_write_simulation.py
+group 1 path: tests/unit/tools/release_workflow/repository_simulation.py
+group 1 path: tests/unit/tools/release_workflow/test_git/test_git_releases_tdd.py
+group 1 path: tests/unit/tools/release_workflow/test_git_refs/test_git_refs_tdd.py
+group 2: feat(release): read the tooling minimum alone
+group 2 path: tools/release_workflow/configuration.py
+group 2 path: tools/release_workflow/changelog/inputs.py
+group 2 path: tests/unit/tools/release_workflow/test_configuration/test_configuration_tdd.py
+group 3: feat(release): compare the tooling with its minimum
+group 3 path: tools/release_workflow/__init__.py
+group 3 path: tools/release_workflow/lifecycle/__init__.py
+group 3 path: tools/release_workflow/lifecycle/tooling_minimum.py
+group 3 path: tests/unit/tools/release_workflow/minimum_support.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_lifecycle_tooling_minimum_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_tooling_private_namespace_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_executable_inputs/test_executable_inputs_closure_tdd.py
+group 4: feat(release): fingerprint the tooling that runs
+group 4 path: tools/release_workflow/executable_inputs.py
+group 4 path: tools/release_workflow/git_queries.py
+group 4 path: tools/release_workflow/lifecycle/tooling.py
+group 4 path: tests/unit/tools/release_workflow/test_git_queries/test_git_queries_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_tooling/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_tooling/test_lifecycle_tooling_tdd.py
+group 5: feat(release): give commands a class and options
+group 5 path: tools/release_workflow/lifecycle/minimum_class.py
+group 5 path: tools/release_workflow/cli.py
+group 5 path: tools/release_workflow/invocation.py
+group 5 path: tools/release_workflow/versions.py
+group 5 path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py
+group 6: feat(gcliff): refuse a pin the tooling cannot trust
+group 6 path: tools/release_workflow/git_cliff/launcher.py
+group 6 path: tests/unit/tools/release_workflow/test_git_cliff_launcher/test_git_cliff_launcher_tdd.py
+group 6 path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+group 7: docs(build-release-lifecycle): record step 4 validation
+group 7 path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: tests/unit/tools/release_workflow/git_write_simulation.py
+staged path: tests/unit/tools/release_workflow/minimum_support.py
+staged path: tests/unit/tools/release_workflow/repository_simulation.py
+staged path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+staged path: tests/unit/tools/release_workflow/test_configuration/test_configuration_tdd.py
+staged path: tests/unit/tools/release_workflow/test_executable_inputs/test_executable_inputs_closure_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git/test_git_releases_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git_cliff_launcher/test_git_cliff_launcher_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+staged path: tests/unit/tools/release_workflow/test_git_queries/test_git_queries_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git_refs/test_git_refs_tdd.py
+staged path: tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling/test_lifecycle_tooling_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_lifecycle_tooling_minimum_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_tooling_private_namespace_tdd.py
+staged path: tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py
+staged path: tools/release_workflow/__init__.py
+staged path: tools/release_workflow/changelog/inputs.py
+staged path: tools/release_workflow/cli.py
+staged path: tools/release_workflow/configuration.py
+staged path: tools/release_workflow/executable_inputs.py
+staged path: tools/release_workflow/git.py
+staged path: tools/release_workflow/git_cliff/launcher.py
+staged path: tools/release_workflow/git_queries.py
+staged path: tools/release_workflow/git_refs.py
+staged path: tools/release_workflow/invocation.py
+staged path: tools/release_workflow/lifecycle/__init__.py
+staged path: tools/release_workflow/lifecycle/minimum_class.py
+staged path: tools/release_workflow/lifecycle/tooling.py
+staged path: tools/release_workflow/lifecycle/tooling_minimum.py
+staged path: tools/release_workflow/versions.py
+```
+
+### Validation scope for step 4 build-release-lifecycle (round 2)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 4 build-release-lifecycle (round 2)
+
+Step 4 is fully implemented, as recorded in the validation plan.
+
+- **Tests**: the version, the comparison, each fetch outcome, the private tags, the fingerprint, the policy, the options and the identifiers have their own cases. Every shipped command also runs below the minimum. Each finding of round 1 has its regressions.
+- **Static checks**: `check.bat` is green (pyright, ruff, radon, vulture, line counts and Markdown included).
+- **Validation**: `ghog day --full=speed --whole-suite` finished with `exit=0` on the staged tree, with no duration outlier and no exclusion.
+- **Coverage**: that run measured 100% over its `tools` source scope.
+- **Architecture**: refs, mutex and process identity reach the check through `MinimumPorts`. One point is left for later: `git.py` has 562 lines, above the 550 the plan aims for.
+- **Performance**: `.release.ini` is read once, as before this step, and a second observation of the tooling runs no `describe`.
+- **Feature integrity**: no existing feature is lost.
+
+### Implementation report for step 4 build-release-lifecycle (round 2)
+
+The four findings of round 1 are fixed, each with regressions. I checked the Git behavior behind the last three with Git 2.56.1, in temporary SHA-1 and SHA-256 repositories.
+
+- **One reading of the declarations**: `read_declarations` replaces `read_minimum`. The CLI and `gcliff` compare its minimum, then `load_configuration` validates that same reading. Tests replace the file right after the reading, with a minimum added and with one raised: the CLI keeps the compared declarations and `gcliff` never sees the new pin. The locked changelog pass still reads the file again and refuses a minimum higher than the compared one.
+- **Tag names**: `GitRefs.under` ends a record at a line feed only. `checked_ref` refuses the ASCII space, control characters and Git's reserved characters, and accepts every other space. The private namespace is emptied after a successful and a failed fetch, with a no-break space and a line separator in two names. Project tags and another run's namespace are unchanged.
+- **Second observation**: `ToolingFingerprint.recapture` keeps the first description and never runs `describe`. The test makes any second `describe` fail.
+- **Self-release comparison**: each differing file keeps the blob Git would store for it, from one new `GitQueries.content_ids` call that stores nothing. `differences(..., self_release=True)` compares those blobs. Another line ending of a kept edit is no change; new content, a staged-only change and a deletion are.
+
+Points for your judgment:
+
+- **A self-release comparison leaves HEAD out.** The release moves it, so the caller must check that HEAD is the release commit. The later step that revalidates at `post` owes that check, with the owned paths it may ignore.
+- **A path with a line feed, or starting with a quote, is refused** by `content_ids`, since Git reads one path per line there.
+- **A consumer's comparison stays on raw bytes**, as the design asks for a changed digest.
+- The points of round 1 on the version source, the unwired fetch and the size of `git.py` still stand.
+
+The native record was made again at milestone `final`, since `invocation.py` and the launcher changed.
+
+No test exclusion was added and no baseline was raised.
+
+Writer notes: `.reviews/a.build-release-lifecycle.step4.journal.md` and `.reviews/a.build-release-lifecycle.step4.handoff.md`.
+
+### Change summary for step 4 build-release-lifecycle (round 2)
+
+34 staged paths, in seven `a.commit` groups:
+
+- **Group 1: private tag refs**
+  - `tools/release_workflow/git.py`
+  - `tools/release_workflow/git_refs.py`
+  - `tests/unit/tools/release_workflow/git_write_simulation.py`
+  - `tests/unit/tools/release_workflow/repository_simulation.py`
+  - `tests/unit/tools/release_workflow/test_git/test_git_releases_tdd.py`
+  - `tests/unit/tools/release_workflow/test_git_refs/test_git_refs_tdd.py`
+- **Group 2: tooling minimum in the configuration**
+  - `tools/release_workflow/configuration.py`
+  - `tools/release_workflow/changelog/inputs.py`
+  - `tests/unit/tools/release_workflow/test_configuration/test_configuration_tdd.py`
+- **Group 3: tooling version and minimum**
+  - `tools/release_workflow/__init__.py`
+  - `tools/release_workflow/lifecycle/__init__.py`
+  - `tools/release_workflow/lifecycle/tooling_minimum.py`
+  - `tests/unit/tools/release_workflow/minimum_support.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/__init__.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_lifecycle_tooling_minimum_tdd.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_tooling_private_namespace_tdd.py`
+  - `tests/unit/tools/release_workflow/test_executable_inputs/test_executable_inputs_closure_tdd.py`
+- **Group 4: tooling fingerprint and policy**
+  - `tools/release_workflow/executable_inputs.py`
+  - `tools/release_workflow/git_queries.py`
+  - `tools/release_workflow/lifecycle/tooling.py`
+  - `tests/unit/tools/release_workflow/test_git_queries/test_git_queries_tdd.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling/__init__.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling/test_lifecycle_tooling_tdd.py`
+- **Group 5: command classes and lifecycle options**
+  - `tools/release_workflow/lifecycle/minimum_class.py`
+  - `tools/release_workflow/cli.py`
+  - `tools/release_workflow/invocation.py`
+  - `tools/release_workflow/versions.py`
+  - `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+  - `tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py`
+  - `tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py`
+- **Group 6: gcliff below the minimum**
+  - `tools/release_workflow/git_cliff/launcher.py`
+  - `tests/unit/tools/release_workflow/test_git_cliff_launcher/test_git_cliff_launcher_tdd.py`
+  - `tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json`
+- **Group 7: step 4 validation**
+  - `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+
+Group 4 has two more paths than in round 1, `git_queries.py` and its test. The order and subjects are unchanged. The bodies of groups 1, 2, 4, 5 and 6 now describe the repairs.
+
+### Writer response for step 4 build-release-lifecycle (round 2)
+
+Writer response:
+
+All four findings of round 1 are accepted and fixed. There is no disagreement.
+
+Your notes in the validation plan were right for the tree you assessed. With the work done, I set the verdict back to Yes, removed the list of missing work and named the new regressions in the coverage check.
+
+### Reviewer focus for step 4 build-release-lifecycle (round 2)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-4-round-2 -->
+
+## Round 2 by reviewer - Step 4
+
+- Recorded: 2026-12-23T22:23:49+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 4
+- Outcome: answer
+
+### Assessed index identity for step 4 build-release-lifecycle (exchange 1) (round 2)
+
+Baseline index tree: 96b5c7cefcd580cbdf241aed4ea0e811b1c3c50c
+
+Assessed index tree: 04bd86754304469dae9e00e36705a9c384fd02fc
+
+### Implementation check for step 4 build-release-lifecycle (exchange 1) (round 2)
+
+Result:
+
+No. Step 4 has NOT been fully implemented.
+
+All four round 1 cases are resolved. The CLI and launcher validate the same declarations they compared, and the locked domain read still rejects a new or raised minimum. Private refs preserve Unicode whitespace through listing and cleanup. The second observation reuses the trailer. Git normalization now handles regular files, including equivalent line endings and genuine edits. Two changes to already dirty non-regular paths can still escape both comparisons.
+
+Using the HEAD selector, leaving the expected release commit and owned-path proof to Step 11, and deferring standalone writer fetches to Step 6 fit the design. Refusing line feeds and initial quotes in the Git input is appropriate for the Windows target. The supporting adapters and simulations belong here. The 562 lines of `git.py` remain below the 650 ceiling.
+
+Validation plan effects:
+
+Updated the Step 4 verdict, missing work, coverage assessment, regular-file qualification and line count. The exact No sentence and missing-work heading are present. Markdown lint passed.
+
+### Pre-repair mandatory checks and coverage for step 4 build-release-lifecycle (exchange 1) (round 2)
+
+The whole-suite speed fingerprint matches. The writer reported green static checks, exit zero on the bound walk, no outliers or exclusions in that run, no baseline increase and 100% line coverage over measured `tools` sources. That claim excludes tests, support code outside the source set and omitted initializers. Static review found no unused top-level addition in the excluded files. I checked the new regression cases and the refreshed `final` native record. The writer reported Git checks in both object formats. The full native milestone belongs to Step 14. I did not repeat the walk or measure coverage. The remaining scenarios lack regression coverage.
+
+### Resolved validation set and sources for step 4 build-release-lifecycle (exchange 1) (round 2)
+
+The project supplies `ghog day --full=speed --whole-suite`. The request and current resolver agree.
+
+### Resolver drift and direction for step 4 build-release-lifecycle (exchange 1) (round 2)
+
+None. No command or source was added or removed.
+
+### Repository state around validation for step 4 build-release-lifecycle (exchange 1) (round 2)
+
+The baseline matches the requested tree `96b5c7cefcd580cbdf241aed4ea0e811b1c3c50c`. The assessed tree is `04bd86754304469dae9e00e36705a9c384fd02fc`. The comparison flagged the validation plan and index. The attributed patch and staged diff isolate those changes to the Step 4 assessment. No other tracked or untracked change appeared. The umbrella digest and scope are unchanged.
+
+### Repair inventory for step 4 build-release-lifecycle (exchange 1) (round 2)
+
+Repairs made:
+
+- Polishing only. Updated the Step 4 assessment in `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`. No implementation, tests or grouping changed.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+
+### Commit plan assessment for step 4 build-release-lifecycle (exchange 1) (round 2)
+
+The independent checker returned `valid`, `ready=true`, with 34 staged paths and no diagnostics before and after the review notes. Membership, scope, order and subjects match the request and staged work. I left `a.commit` unchanged. Group 7's body assumes completion and needs to reflect the next verdict before committing.
+
+1. `feat(release): read and delete private tag refs` (6 paths)
+2. `feat(release): read the tooling minimum alone` (3 paths)
+3. `feat(release): compare the tooling with its minimum` (8 paths)
+4. `feat(release): fingerprint the tooling that runs` (6 paths)
+5. `feat(release): give commands a class and options` (7 paths)
+6. `feat(gcliff): refuse a pin the tooling cannot trust` (3 paths)
+7. `docs(build-release-lifecycle): record step 4 validation` (1 path)
+
+### Findings and boundaries for step 4 build-release-lifecycle (exchange 1) (round 2)
+
+Unresolved findings:
+
+- High. `tools/release_workflow/lifecycle/tooling.py:69-73,112-115` stores the same directory marker for every differing submodule. `git_queries.py:134-137` drops the porcelain submodule field and keeps only the index object. The staged repository has mode 160000 entries for `tools/batcolors` and `tools/dev_workflow`. With index commit A, a checkout at B followed by C during the gate can give the same `.M`, index A and directory marker twice. Both comparisons then pass a changed tracked path, contrary to design lines 857-864 and 1242-1252. Keep the actual checked-out commit and Git-visible submodule state through the adapter. Test unchanged, B to C and a change of dirty flags with a fixed index in both comparisons. The porcelain flags alone cannot distinguish B from C.
+- Medium. `tools/release_workflow/lifecycle/tooling.py:69-73,113-114` follows file symlinks and collapses dangling links to one marker. A tracked symbolic link already pointing away from its indexed target can be retargeted to another missing path with the same status, index and marker. Git stores the link text, so this is a real change. Capture the link itself before following files, preserving any needed executable input checks. Cover changed dangling targets and distinct targets with equal file contents. A simulated regression can cover hosts without native symlink privileges.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 4 build-release-lifecycle (exchange 1) (round 2)
+
+Preserve the Git identity of differing submodules and symbolic links in the fingerprint. Add regression cases for both comparisons, refresh affected evidence, rerun the bound validation and update Step 4 and its commit descriptions before requesting review again.
+
+### Decision rationale for step 4 build-release-lifecycle (exchange 1) (round 2)
+
+Exact identity, staged attribution and commit grouping pass. Completeness, test adequacy and absence of unresolved findings fail. The four earlier scenarios are closed, but two tracked changes can still pass unnoticed. Reviewer changes were polishing only. Changes are requested.
+
+### Final reviewer decision for step 4 build-release-lifecycle (exchange 1) (round 2)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-4-round-2 -->
+
+## Round 3 by requestor - Step 4
+
+- Recorded: 2026-12-23T22:35:22+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 4
+- Outcome: request
+
+### Review identity for step 4 build-release-lifecycle (round 3)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+Implementation step: 4
+Review round: 3
+
+### Code review evidence for step 4 build-release-lifecycle (round 3)
+
+request_index_tree: 48e5b06567c80bd4cb3acc482ee9404f9fb93940
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): read and delete private tag refs
+group 1 path: tools/release_workflow/git.py
+group 1 path: tools/release_workflow/git_refs.py
+group 1 path: tests/unit/tools/release_workflow/git_write_simulation.py
+group 1 path: tests/unit/tools/release_workflow/repository_simulation.py
+group 1 path: tests/unit/tools/release_workflow/test_git/test_git_releases_tdd.py
+group 1 path: tests/unit/tools/release_workflow/test_git_refs/test_git_refs_tdd.py
+group 2: feat(release): read the tooling minimum alone
+group 2 path: tools/release_workflow/configuration.py
+group 2 path: tools/release_workflow/changelog/inputs.py
+group 2 path: tests/unit/tools/release_workflow/test_configuration/test_configuration_tdd.py
+group 3: feat(release): compare the tooling with its minimum
+group 3 path: tools/release_workflow/__init__.py
+group 3 path: tools/release_workflow/lifecycle/__init__.py
+group 3 path: tools/release_workflow/lifecycle/tooling_minimum.py
+group 3 path: tests/unit/tools/release_workflow/minimum_support.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_lifecycle_tooling_minimum_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_tooling_private_namespace_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_executable_inputs/test_executable_inputs_closure_tdd.py
+group 4: feat(release): fingerprint the tooling that runs
+group 4 path: tools/release_workflow/executable_inputs.py
+group 4 path: tools/release_workflow/git_queries.py
+group 4 path: tools/release_workflow/lifecycle/tooling.py
+group 4 path: tests/unit/tools/release_workflow/test_git_queries/test_git_queries_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_tooling/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_tooling/test_lifecycle_tooling_tdd.py
+group 5: feat(release): give commands a class and options
+group 5 path: tools/release_workflow/lifecycle/minimum_class.py
+group 5 path: tools/release_workflow/cli.py
+group 5 path: tools/release_workflow/invocation.py
+group 5 path: tools/release_workflow/versions.py
+group 5 path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py
+group 6: feat(gcliff): refuse a pin the tooling cannot trust
+group 6 path: tools/release_workflow/git_cliff/launcher.py
+group 6 path: tests/unit/tools/release_workflow/test_git_cliff_launcher/test_git_cliff_launcher_tdd.py
+group 6 path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+group 7: docs(build-release-lifecycle): record step 4 validation
+group 7 path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: tests/unit/tools/release_workflow/git_write_simulation.py
+staged path: tests/unit/tools/release_workflow/minimum_support.py
+staged path: tests/unit/tools/release_workflow/repository_simulation.py
+staged path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+staged path: tests/unit/tools/release_workflow/test_configuration/test_configuration_tdd.py
+staged path: tests/unit/tools/release_workflow/test_executable_inputs/test_executable_inputs_closure_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git/test_git_releases_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git_cliff_launcher/test_git_cliff_launcher_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+staged path: tests/unit/tools/release_workflow/test_git_queries/test_git_queries_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git_refs/test_git_refs_tdd.py
+staged path: tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling/test_lifecycle_tooling_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_lifecycle_tooling_minimum_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_tooling_private_namespace_tdd.py
+staged path: tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py
+staged path: tools/release_workflow/__init__.py
+staged path: tools/release_workflow/changelog/inputs.py
+staged path: tools/release_workflow/cli.py
+staged path: tools/release_workflow/configuration.py
+staged path: tools/release_workflow/executable_inputs.py
+staged path: tools/release_workflow/git.py
+staged path: tools/release_workflow/git_cliff/launcher.py
+staged path: tools/release_workflow/git_queries.py
+staged path: tools/release_workflow/git_refs.py
+staged path: tools/release_workflow/invocation.py
+staged path: tools/release_workflow/lifecycle/__init__.py
+staged path: tools/release_workflow/lifecycle/minimum_class.py
+staged path: tools/release_workflow/lifecycle/tooling.py
+staged path: tools/release_workflow/lifecycle/tooling_minimum.py
+staged path: tools/release_workflow/versions.py
+```
+
+### Validation scope for step 4 build-release-lifecycle (round 3)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 4 build-release-lifecycle (round 3)
+
+Step 4 is fully implemented, as recorded in the validation plan.
+
+- **Tests**: the version, the comparison, each fetch outcome, the private tags, the fingerprint, the policy, the options and the identifiers have their own cases. Every shipped command also runs below the minimum. Each finding of rounds 1 and 2 has its regressions.
+- **Static checks**: `check.bat` is green (pyright, ruff, radon, vulture, line counts and Markdown included).
+- **Validation**: `ghog day --full=speed --whole-suite` finished with `exit=0` on the staged tree, with no duration outlier and no exclusion.
+- **Coverage**: that run measured 100% over its `tools` source scope.
+- **Architecture**: refs, mutex and process identity reach the check through `MinimumPorts`. One point is left for later: `git.py` has 562 lines, above the 550 the plan aims for.
+- **Performance**: `.release.ini` is read once, as before this step, and a second observation of the tooling runs no `describe`. A differing submodule costs three more Git calls, an unchanged one none.
+- **Feature integrity**: no existing feature is lost.
+
+### Implementation report for step 4 build-release-lifecycle (round 3)
+
+The two findings of round 2 are fixed, each with regressions for both comparisons.
+
+- **Submodules**: `parse_status` keeps the submodule field of a record and refuses a malformed one. `GitQueries.submodule` gives the queries of its own checkout, or `None` when it has no Git data of its own, since the repository around it would answer instead. A differing submodule is recorded by its flags, its checked-out commit and its own differing files, read the same way as those of the tooling. An unchanged one costs no call.
+- **Links**: a link is recorded by its target, beside the digest of what it leads to. A consumer's comparison sees both, a self-release only the target, as Git stores it. A link that Git wrote as a plain file, without link support, is compared by its bytes.
+
+Tests keep the index entry fixed and cover an unchanged submodule, a second move, an edit, a new untracked file, an edit after an edit, another line ending inside one and one that is not checked out. For links they cover another missing target and another target of equal content.
+
+With Git 2.56.1, in temporary SHA-1 and SHA-256 repositories, an unchanged submodule gave no difference; a second move under one index entry and a second edit inside it were both seen. Links are simulated only: creating one needs a privilege this machine does not grant.
+
+Points for your judgment:
+
+- **More untracked files in a submodule that already has some** are not seen. The design ignores untracked files outside the executable inputs, and no such input lies in a submodule.
+- **A junction is recorded like a link**, by its target.
+- The points of rounds 1 and 2 still stand: the version source, the unwired fetch, the size of `git.py`, and HEAD left to the caller in a self-release comparison.
+
+The native record was not made again, since none of its sources changed.
+
+No test exclusion was added and no baseline was raised.
+
+Writer notes: `.reviews/a.build-release-lifecycle.step4.journal.md` and `.reviews/a.build-release-lifecycle.step4.handoff.md`.
+
+### Change summary for step 4 build-release-lifecycle (round 3)
+
+34 staged paths, in seven `a.commit` groups:
+
+- **Group 1: private tag refs**
+  - `tools/release_workflow/git.py`
+  - `tools/release_workflow/git_refs.py`
+  - `tests/unit/tools/release_workflow/git_write_simulation.py`
+  - `tests/unit/tools/release_workflow/repository_simulation.py`
+  - `tests/unit/tools/release_workflow/test_git/test_git_releases_tdd.py`
+  - `tests/unit/tools/release_workflow/test_git_refs/test_git_refs_tdd.py`
+- **Group 2: tooling minimum in the configuration**
+  - `tools/release_workflow/configuration.py`
+  - `tools/release_workflow/changelog/inputs.py`
+  - `tests/unit/tools/release_workflow/test_configuration/test_configuration_tdd.py`
+- **Group 3: tooling version and minimum**
+  - `tools/release_workflow/__init__.py`
+  - `tools/release_workflow/lifecycle/__init__.py`
+  - `tools/release_workflow/lifecycle/tooling_minimum.py`
+  - `tests/unit/tools/release_workflow/minimum_support.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/__init__.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_lifecycle_tooling_minimum_tdd.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_tooling_private_namespace_tdd.py`
+  - `tests/unit/tools/release_workflow/test_executable_inputs/test_executable_inputs_closure_tdd.py`
+- **Group 4: tooling fingerprint and policy**
+  - `tools/release_workflow/executable_inputs.py`
+  - `tools/release_workflow/git_queries.py`
+  - `tools/release_workflow/lifecycle/tooling.py`
+  - `tests/unit/tools/release_workflow/test_git_queries/test_git_queries_tdd.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling/__init__.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling/test_lifecycle_tooling_tdd.py`
+- **Group 5: command classes and lifecycle options**
+  - `tools/release_workflow/lifecycle/minimum_class.py`
+  - `tools/release_workflow/cli.py`
+  - `tools/release_workflow/invocation.py`
+  - `tools/release_workflow/versions.py`
+  - `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+  - `tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py`
+  - `tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py`
+- **Group 6: gcliff below the minimum**
+  - `tools/release_workflow/git_cliff/launcher.py`
+  - `tests/unit/tools/release_workflow/test_git_cliff_launcher/test_git_cliff_launcher_tdd.py`
+  - `tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json`
+- **Group 7: step 4 validation**
+  - `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+
+The paths, order and subjects are those of round 2. The bodies of groups 1 and 4 now describe the repairs. Group 7 is unchanged, since Step 4 is recorded as complete again.
+
+### Writer response for step 4 build-release-lifecycle (round 3)
+
+Writer response:
+
+Both findings of round 2 are accepted and fixed. There is no disagreement.
+
+I went one step further for submodules: an edit after an earlier edit inside one also left the flags and the commit unchanged, so its own differing files are kept too.
+
+Your notes in the validation plan were right for the tree you assessed. With the work done, I set the verdict back to Yes, removed the list of missing work and named the new regressions in the coverage check.
+
+### Reviewer focus for step 4 build-release-lifecycle (round 3)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-4-round-3 -->
+
+## Round 3 by reviewer - Step 4
+
+- Recorded: 2026-12-23T22:38:43+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 4
+- Outcome: answer
+
+### Assessed index identity for step 4 build-release-lifecycle (exchange 1) (round 3)
+
+Baseline index tree: 48e5b06567c80bd4cb3acc482ee9404f9fb93940
+
+Assessed index tree: df0c2daf99c7cde1f310c1a9377b5435564d5103
+
+### Implementation check for step 4 build-release-lifecycle (exchange 1) (round 3)
+
+Result:
+
+Yes. Step 4 has been fully implemented.
+
+All six earlier cases are resolved. The comparisons now keep the submodule flags, actual checkout commit and nested tracked changes. Under a fixed index entry, a second move and a second edit are visible. A link target is retained alongside the working digest. The tests distinguish missing targets and targets with equal contents, including both comparison modes. Tracking the untracked flag without enumerating further unrelated files in these submodules fits the executable input boundary.
+
+The checked declaration snapshot, Unicode private ref handling, single trailer capture and normalized regular-file comparison remain intact. The HEAD selector matches the design. Step 6 owns writer fetch wiring and Step 11 owns verification of the expected release commit and owned paths. The 562 lines of `git.py` remain below the 650 ceiling.
+
+Validation plan effects:
+
+Kept Yes and added a short Step 4 review note on submodule and link coverage. Markdown lint passed. No other step changed.
+
+### Pre-repair mandatory checks and coverage for step 4 build-release-lifecycle (exchange 1) (round 3)
+
+The whole-suite speed fingerprint matches. The writer reported green static checks, exit zero on the bound walk, no outliers or exclusions in that run, no baseline increase and 100% line coverage over measured `tools` sources. That claim excludes tests, support code outside the source set and omitted initializers. Static review found no unused top-level addition in the excluded files or missing Step 4 test case. I checked the status parser, adapter, simulation, new regression tests and unchanged inputs to the refreshed `final` native record. The writer reported Git checks in both object formats. Symbolic links were simulated because the host lacks the privilege to create them. The full native milestone belongs to Step 14. I did not repeat the walk or measure coverage.
+
+### Resolved validation set and sources for step 4 build-release-lifecycle (exchange 1) (round 3)
+
+The project supplies `ghog day --full=speed --whole-suite`. The request and current resolver agree.
+
+### Resolver drift and direction for step 4 build-release-lifecycle (exchange 1) (round 3)
+
+None. No command or source was added or removed.
+
+### Repository state around validation for step 4 build-release-lifecycle (exchange 1) (round 3)
+
+The baseline matches the requested tree `48e5b06567c80bd4cb3acc482ee9404f9fb93940`. The assessed tree is `df0c2daf99c7cde1f310c1a9377b5435564d5103`. The comparison flagged the validation plan and index. The attributed patch and staged diff isolate those changes to the Step 4 assessment. The ignored root `a.commit` has its own attributable patch. No other tracked or untracked change appeared. The umbrella digest and scope are unchanged.
+
+### Repair inventory for step 4 build-release-lifecycle (exchange 1) (round 3)
+
+Repairs made:
+
+- Substantive. Corrected dependency order in ignored root `a.commit` by moving the Git queries and their tests from Group 4 to Group 1 and updating both messages. This file remains ignored.
+- Polishing only. Updated the Step 4 assessment in `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`. No implementation or tests changed.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+
+### Commit plan assessment for step 4 build-release-lifecycle (exchange 1) (round 3)
+
+Both independent checks returned `valid`, `ready=true`, with 34 staged paths, seven groups and no diagnostics. The received plan matched the request mechanically. Its Group 1 simulation at `tests/unit/tools/release_workflow/git_write_simulation.py:334-336` passes `submodule=` even for ordinary files. The field only arrived in Group 4, so the existing `test_status_compares_head_index_and_disk` would hit an unexpected keyword after Group 1. I moved `tools/release_workflow/git_queries.py` and `tests/unit/tools/release_workflow/test_git_queries/test_git_queries_tdd.py` into Group 1 alongside their user. The corrected scope, subjects and order match the staged work. The ordered groups now are
+
+1. `feat(release): query working files and manage private tag refs` (8 paths)
+2. `feat(release): read the tooling minimum alone` (3 paths)
+3. `feat(release): compare the tooling with its minimum` (8 paths)
+4. `feat(release): fingerprint the tooling that runs` (4 paths)
+5. `feat(release): give commands a class and options` (7 paths)
+6. `feat(gcliff): refuse a pin the tooling cannot trust` (3 paths)
+7. `docs(build-release-lifecycle): record step 4 validation` (1 path)
+
+### Findings and boundaries for step 4 build-release-lifecycle (exchange 1) (round 3)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 4 build-release-lifecycle (exchange 1) (round 3)
+
+Review and retain the corrected dependency order in `a.commit`, verify the current staged scope and validation evidence, and submit a replacement request with the updated group list. No further implementation change is requested.
+
+### Decision rationale for step 4 build-release-lifecycle (exchange 1) (round 3)
+
+Exact identity, implementation completeness, validation and coverage assessment, staged attribution, resolution of findings and corrected commit grouping all pass. The grouping change is substantive under the review contract, so this round requires a replacement request before an advisory recommendation.
+
+### Final reviewer decision for step 4 build-release-lifecycle (exchange 1) (round 3)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-4-round-3 -->
+
+## Round 4 by requestor - Step 4
+
+- Recorded: 2026-12-23T22:41:17+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 4
+- Outcome: request
+
+### Review identity for step 4 build-release-lifecycle (round 4)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+Implementation step: 4
+Review round: 4
+
+### Code review evidence for step 4 build-release-lifecycle (round 4)
+
+request_index_tree: df0c2daf99c7cde1f310c1a9377b5435564d5103
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): query working files and manage private tag refs
+group 1 path: tools/release_workflow/git.py
+group 1 path: tools/release_workflow/git_refs.py
+group 1 path: tools/release_workflow/git_queries.py
+group 1 path: tests/unit/tools/release_workflow/git_write_simulation.py
+group 1 path: tests/unit/tools/release_workflow/repository_simulation.py
+group 1 path: tests/unit/tools/release_workflow/test_git/test_git_releases_tdd.py
+group 1 path: tests/unit/tools/release_workflow/test_git_refs/test_git_refs_tdd.py
+group 1 path: tests/unit/tools/release_workflow/test_git_queries/test_git_queries_tdd.py
+group 2: feat(release): read the tooling minimum alone
+group 2 path: tools/release_workflow/configuration.py
+group 2 path: tools/release_workflow/changelog/inputs.py
+group 2 path: tests/unit/tools/release_workflow/test_configuration/test_configuration_tdd.py
+group 3: feat(release): compare the tooling with its minimum
+group 3 path: tools/release_workflow/__init__.py
+group 3 path: tools/release_workflow/lifecycle/__init__.py
+group 3 path: tools/release_workflow/lifecycle/tooling_minimum.py
+group 3 path: tests/unit/tools/release_workflow/minimum_support.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_lifecycle_tooling_minimum_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_tooling_private_namespace_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_executable_inputs/test_executable_inputs_closure_tdd.py
+group 4: feat(release): fingerprint the tooling that runs
+group 4 path: tools/release_workflow/executable_inputs.py
+group 4 path: tools/release_workflow/lifecycle/tooling.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_tooling/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_tooling/test_lifecycle_tooling_tdd.py
+group 5: feat(release): give commands a class and options
+group 5 path: tools/release_workflow/lifecycle/minimum_class.py
+group 5 path: tools/release_workflow/cli.py
+group 5 path: tools/release_workflow/invocation.py
+group 5 path: tools/release_workflow/versions.py
+group 5 path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py
+group 5 path: tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py
+group 6: feat(gcliff): refuse a pin the tooling cannot trust
+group 6 path: tools/release_workflow/git_cliff/launcher.py
+group 6 path: tests/unit/tools/release_workflow/test_git_cliff_launcher/test_git_cliff_launcher_tdd.py
+group 6 path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+group 7: docs(build-release-lifecycle): record step 4 validation
+group 7 path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: tests/unit/tools/release_workflow/git_write_simulation.py
+staged path: tests/unit/tools/release_workflow/minimum_support.py
+staged path: tests/unit/tools/release_workflow/repository_simulation.py
+staged path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+staged path: tests/unit/tools/release_workflow/test_configuration/test_configuration_tdd.py
+staged path: tests/unit/tools/release_workflow/test_executable_inputs/test_executable_inputs_closure_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git/test_git_releases_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git_cliff_launcher/test_git_cliff_launcher_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+staged path: tests/unit/tools/release_workflow/test_git_queries/test_git_queries_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git_refs/test_git_refs_tdd.py
+staged path: tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling/test_lifecycle_tooling_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_lifecycle_tooling_minimum_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_tooling_private_namespace_tdd.py
+staged path: tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py
+staged path: tools/release_workflow/__init__.py
+staged path: tools/release_workflow/changelog/inputs.py
+staged path: tools/release_workflow/cli.py
+staged path: tools/release_workflow/configuration.py
+staged path: tools/release_workflow/executable_inputs.py
+staged path: tools/release_workflow/git.py
+staged path: tools/release_workflow/git_cliff/launcher.py
+staged path: tools/release_workflow/git_queries.py
+staged path: tools/release_workflow/git_refs.py
+staged path: tools/release_workflow/invocation.py
+staged path: tools/release_workflow/lifecycle/__init__.py
+staged path: tools/release_workflow/lifecycle/minimum_class.py
+staged path: tools/release_workflow/lifecycle/tooling.py
+staged path: tools/release_workflow/lifecycle/tooling_minimum.py
+staged path: tools/release_workflow/versions.py
+```
+
+### Validation scope for step 4 build-release-lifecycle (round 4)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 4 build-release-lifecycle (round 4)
+
+Step 4 is fully implemented, as recorded in the validation plan.
+
+- **Tests**: the version, the comparison, each fetch outcome, the private tags, the fingerprint, the policy, the options and the identifiers have their own cases. Every shipped command also runs below the minimum. Each finding of rounds 1 and 2 has its regressions.
+- **Static checks**: `check.bat` is green (pyright, ruff, radon, vulture, line counts and Markdown included).
+- **Validation**: `ghog day --full=speed --whole-suite` finished with `exit=0` on the tree of round 3, with no duration outlier and no exclusion.
+- **Coverage**: that run measured 100% over its `tools` source scope.
+- **Architecture**: refs, mutex and process identity reach the check through `MinimumPorts`. One point is left for later: `git.py` has 562 lines, above the 550 the plan aims for.
+- **Performance**: `.release.ini` is read once, as before this step, and a second observation of the tooling runs no `describe`. A differing submodule costs three more Git calls, an unchanged one none.
+- **Feature integrity**: no existing feature is lost.
+
+### Implementation report for step 4 build-release-lifecycle (round 4)
+
+No implementation or test file changed since round 3. The staged tree is the one you assessed, `df0c2daf99c7cde1f310c1a9377b5435564d5103`, and `a.commit` is the one you corrected.
+
+- **Commit order**: I checked the imports of the shared test support and of the new modules against the groups. Each one uses only its own group or an earlier one. The closure test of Group 3 names a use that is in the same group.
+- **Validation evidence**: `ghog day --full=speed --whole-suite` ended with exit 0 on tree `48e5b06567c80bd4cb3acc482ee9404f9fb93940`. The staged tree differs from it only by the five lines you added to the validation plan. I did not run the walk again for them. Markdown lint and the spelling check pass on that file.
+- **Commit plan**: valid and ready, seven groups, 34 paths, no diagnostic.
+
+I did not run the suite at each intermediate commit.
+
+No test exclusion was added and no baseline was raised.
+
+Writer notes: `.reviews/a.build-release-lifecycle.step4.journal.md` and `.reviews/a.build-release-lifecycle.step4.handoff.md`.
+
+### Change summary for step 4 build-release-lifecycle (round 4)
+
+34 staged paths, in seven `a.commit` groups:
+
+- **Group 1: private tag refs and working tree queries**
+  - `tools/release_workflow/git.py`
+  - `tools/release_workflow/git_refs.py`
+  - `tools/release_workflow/git_queries.py`
+  - `tests/unit/tools/release_workflow/git_write_simulation.py`
+  - `tests/unit/tools/release_workflow/repository_simulation.py`
+  - `tests/unit/tools/release_workflow/test_git/test_git_releases_tdd.py`
+  - `tests/unit/tools/release_workflow/test_git_refs/test_git_refs_tdd.py`
+  - `tests/unit/tools/release_workflow/test_git_queries/test_git_queries_tdd.py`
+- **Group 2: tooling minimum in the configuration**
+  - `tools/release_workflow/configuration.py`
+  - `tools/release_workflow/changelog/inputs.py`
+  - `tests/unit/tools/release_workflow/test_configuration/test_configuration_tdd.py`
+- **Group 3: tooling version and minimum**
+  - `tools/release_workflow/__init__.py`
+  - `tools/release_workflow/lifecycle/__init__.py`
+  - `tools/release_workflow/lifecycle/tooling_minimum.py`
+  - `tests/unit/tools/release_workflow/minimum_support.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/__init__.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_lifecycle_tooling_minimum_tdd.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling_minimum/test_tooling_private_namespace_tdd.py`
+  - `tests/unit/tools/release_workflow/test_executable_inputs/test_executable_inputs_closure_tdd.py`
+- **Group 4: tooling fingerprint and policy**
+  - `tools/release_workflow/executable_inputs.py`
+  - `tools/release_workflow/lifecycle/tooling.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling/__init__.py`
+  - `tests/unit/tools/release_workflow/test_lifecycle_tooling/test_lifecycle_tooling_tdd.py`
+- **Group 5: command classes and lifecycle options**
+  - `tools/release_workflow/lifecycle/minimum_class.py`
+  - `tools/release_workflow/cli.py`
+  - `tools/release_workflow/invocation.py`
+  - `tools/release_workflow/versions.py`
+  - `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+  - `tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py`
+  - `tests/unit/tools/release_workflow/test_version_commands/test_version_commands_tdd.py`
+- **Group 6: gcliff below the minimum**
+  - `tools/release_workflow/git_cliff/launcher.py`
+  - `tests/unit/tools/release_workflow/test_git_cliff_launcher/test_git_cliff_launcher_tdd.py`
+  - `tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json`
+- **Group 7: step 4 validation**
+  - `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+
+`git_queries.py` and its test are now in Group 1, as you moved them. The subject of Group 1 and the bodies of Groups 1 and 4 are yours. The other groups are unchanged.
+
+### Writer response for step 4 build-release-lifecycle (round 4)
+
+Writer response:
+
+Your corrected commit order is right, and I keep it as you wrote it. There is no disagreement. My first group would have failed its own tests, since the simulation already used the submodule field.
+
+### Reviewer focus for step 4 build-release-lifecycle (round 4)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-4-round-4 -->
+
+## Round 4 by reviewer - Step 4
+
+- Recorded: 2026-12-23T22:42:58+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 4
+- Outcome: answer
+
+### Assessed index identity for step 4 build-release-lifecycle (exchange 1) (round 4)
+
+Baseline index tree: df0c2daf99c7cde1f310c1a9377b5435564d5103
+
+Assessed index tree: df0c2daf99c7cde1f310c1a9377b5435564d5103
+
+### Implementation check for step 4 build-release-lifecycle (exchange 1) (round 4)
+
+Result:
+
+Yes. Step 4 has been fully implemented.
+
+All six earlier cases are resolved. The comparisons now keep the submodule flags, actual checkout commit and nested tracked changes. Under a fixed index entry, a second move and a second edit are visible. A link target is retained alongside the working digest. The tests distinguish missing targets and targets with equal contents, including both comparison modes. Tracking the untracked flag without enumerating further unrelated files in these submodules fits the executable input boundary.
+
+The checked declaration snapshot, Unicode private ref handling, single trailer capture and normalized regular-file comparison remain intact. The HEAD selector matches the design. Step 6 owns writer fetch wiring and Step 11 owns verification of the expected release commit and owned paths. The 562 lines of `git.py` remain below the 650 ceiling.
+
+Validation plan effects:
+
+The existing Step 4 Yes verdict and coverage notes remain accurate. No edit was needed.
+
+### Pre-repair mandatory checks and coverage for step 4 build-release-lifecycle (exchange 1) (round 4)
+
+The whole-suite speed fingerprint matches. The writer reported green static checks, exit zero on the bound walk, no outliers or exclusions in that run, no baseline increase and 100% line coverage over measured `tools` sources. That claim excludes tests, support code outside the source set and omitted initializers. Static review found no unused top-level addition in the excluded files or missing Step 4 test case. I checked the status parser, adapter, simulation, new regression tests and unchanged inputs to the refreshed `final` native record. The writer reported Git checks in both object formats. Symbolic links were simulated because the host lacks the privilege to create them. The full native milestone belongs to Step 14. I did not repeat the walk or measure coverage. The writer ran the suite on `48e5b06567c80bd4cb3acc482ee9404f9fb93940`. I confirmed that only five lines of Step 4 validation notes differ. The writer reported lint and spelling checks on that file. No intermediate group test run is claimed.
+
+### Resolved validation set and sources for step 4 build-release-lifecycle (exchange 1) (round 4)
+
+The project supplies `ghog day --full=speed --whole-suite`. The request and current resolver agree.
+
+### Resolver drift and direction for step 4 build-release-lifecycle (exchange 1) (round 4)
+
+None. No command or source was added or removed.
+
+### Repository state around validation for step 4 build-release-lifecycle (exchange 1) (round 4)
+
+The requested, baseline and assessed index trees all equal `df0c2daf99c7cde1f310c1a9377b5435564d5103`, also the prior assessed tree. The validation state comparison was acceptable with no tracked or untracked differences. The umbrella digest and bound scope were unchanged.
+
+### Repair inventory for step 4 build-release-lifecycle (exchange 1) (round 4)
+
+Repairs made: None.
+
+Paths staged: None.
+
+### Commit plan assessment for step 4 build-release-lifecycle (exchange 1) (round 4)
+
+Both independent checks returned `valid`, `ready=true`, with 34 staged paths, seven groups and no diagnostics. I verified the exact group list against the request and previous corrected order. Group 1 supplies the submodule field used by the simulation. The membership, dependencies, scope and subjects match the staged changes. I left `a.commit` unchanged.
+
+1. `feat(release): query working files and manage private tag refs` (8 paths)
+2. `feat(release): read the tooling minimum alone` (3 paths)
+3. `feat(release): compare the tooling with its minimum` (8 paths)
+4. `feat(release): fingerprint the tooling that runs` (4 paths)
+5. `feat(release): give commands a class and options` (7 paths)
+6. `feat(gcliff): refuse a pin the tooling cannot trust` (3 paths)
+7. `docs(build-release-lifecycle): record step 4 validation` (1 path)
+
+### Findings and boundaries for step 4 build-release-lifecycle (exchange 1) (round 4)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 4 build-release-lifecycle (exchange 1) (round 4)
+
+None. The recommendation is advisory. The human retains the commit decision.
+
+### Decision rationale for step 4 build-release-lifecycle (exchange 1) (round 4)
+
+Exact identity, completeness, validation and coverage assessment, staged attribution, resolution of all findings and commit grouping pass. No repairs were made in this round. I recommend commit-ready. This authorizes no commit.
+
+### Final reviewer decision for step 4 build-release-lifecycle (exchange 1) (round 4)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-4-round-4 -->
+
+## Round 4 by human - Step 4 - human-confirmation
+
+- Recorded: 2026-12-23T23:40:51+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 4
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-4 -->

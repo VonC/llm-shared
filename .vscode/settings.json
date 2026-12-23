@@ -159,6 +159,7 @@
     "noconftest",
     "NOCOV",
     "nonblocking",
+    "nonbreaking",
     "nonfunction",
     "noninherited",
     "noninteractive",
