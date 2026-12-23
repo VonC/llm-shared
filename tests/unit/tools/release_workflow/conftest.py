@@ -11,10 +11,14 @@ them too; no composition case feeds Git an input stream.
 Step 1 of v0.14.0 build-release-lifecycle: `bootstrap_state` restores the
 `tools` package and the bound review modules instead of the import path, which
 the bootstrap no longer changes.
+
+Step 3 of v0.14.0 build-release-lifecycle: `vector_git` records the exact
+process calls of the lifecycle's Git adapters.
 """
 
 from __future__ import annotations
 
+import subprocess
 from contextlib import nullcontext
 from typing import TYPE_CHECKING
 
@@ -30,6 +34,7 @@ from tests.unit.tools.release_workflow.git_test_support import (
     copy_template,
     create_template,
 )
+from tests.unit.tools.release_workflow.git_vector_support import VectorGit
 from tests.unit.tools.release_workflow.invocation_test_support import probe_result
 from tests.unit.tools.release_workflow.launcher_simulation import (
     ToolingSimulation,
@@ -83,6 +88,16 @@ def read_only_git(git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch) -> N
         return probe_result(git_sandbox, context, arguments, cwd=cwd, check=check)
 
     monkeypatch.setattr(GitExecutionContext, "_execute", execute)
+
+
+@pytest.fixture
+def vector_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> VectorGit:
+    """Answer every Git process from declared replies, for a worktree with an index."""
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git/index").write_bytes(b"original index")
+    recorder = VectorGit(tmp_path)
+    monkeypatch.setattr(subprocess, "run", recorder)
+    return recorder
 
 
 @pytest.fixture(scope="session")
