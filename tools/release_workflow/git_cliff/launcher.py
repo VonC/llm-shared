@@ -15,6 +15,8 @@ and Q11; requirement clarifications Q08 to Q12). The bootstrap's
    and `configured_pin` gives `[git-cliff] version`, declared or defaulted;
    outside one, the manifest default applies. git-cliff's arguments never
    choose the project, so `--workdir` or `--repository` select no pin.
+   Since Step 4 of v0.14.0 build-release-lifecycle, the project's declared
+   tooling minimum is compared first (plan decision Q04).
 4. The download budget is resolved once, then the provisioning service
    returns the invocation object of the verified, guarded entry.
 5. git-cliff runs once under the passthrough policy: the caller's arguments,
@@ -22,7 +24,11 @@ and Q11; requirement clarifications Q08 to Q12). The bootstrap's
    `ignore_console_interrupts` makes the launcher ignore Ctrl+C, so git-cliff
    alone decides how it stops. Its status is returned unchanged.
 
-Every failure before git-cliff starts, a refused creation and an unconfirmed
+A tooling below that minimum, or of unknown version, cannot trust the declared
+pin: one `gcliff:` line names both sides and the status is 2, before any
+provisioning and without a fetch.
+
+Every other failure before git-cliff starts, a refused creation and an unconfirmed
 end too, writes one `gcliff:` diagnostic line on standard error and returns
 69 (`GCLIFF_UNAVAILABLE`), which the evidence bundle's exit-path audit showed
 git-cliff 2.14.2 never returns. The parent console's environment and PATH are
@@ -42,7 +48,11 @@ import sys
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from tools.release_workflow.configuration import load_configuration
+from tools.release_workflow.configuration import (
+    UntrustedConfigurationError,
+    load_configuration,
+    read_declarations,
+)
 from tools.release_workflow.git import GitExecutionContext
 from tools.release_workflow.git_cliff import provisioning
 from tools.release_workflow.git_cliff.invocation import Policy
@@ -57,6 +67,7 @@ from tools.release_workflow.git_cliff.provisioning import (
     provisioning_budget,
 )
 from tools.release_workflow.invocation import validate_arguments
+from tools.release_workflow.lifecycle.tooling_minimum import MinimumCheck
 from tools.release_workflow.paths import find_worktree
 from tools.release_workflow.runtime_identity import RuntimeIdentity
 from tools.release_workflow.windows_child import ignore_console_interrupts
@@ -70,9 +81,11 @@ if TYPE_CHECKING:
     from tools.release_workflow.git_cliff.invocation import GitCliffInvocation
     from tools.release_workflow.git_cliff.manifest import AdmittedPin
     from tools.release_workflow.git_cliff.provisioning import ProvisioningSeams
+    from tools.release_workflow.paths import ProjectIdentity
     from tools.release_workflow.windows_child import ChildOutcome
 
 GCLIFF_UNAVAILABLE = 69
+_UNTRUSTED = 2
 ENTRY_KIND = "gcliff-batch"
 _CALLER = "gcliff"
 _UNSAFE = 'an argument holds %, ^, ! or ", which the batch launcher cannot pass safely; put such values in cliff.toml'
@@ -100,11 +113,20 @@ def _check_arguments(arguments: list[str]) -> None:
         raise ValueError(_UNSAFE) from error
 
 
-def _pin(original_cwd: Path, environment: Mapping[str, str], pins: tuple[AdmittedPin, ...]) -> AdmittedPin | None:
+def _project_version(project: ProjectIdentity, tooling_root: Path, git: GitExecutionContext) -> str | None:
+    """Return the version the project pins, once this tooling reaches the minimum the project declares."""
+    declarations = read_declarations(project)
+    verdict = MinimumCheck(project, declarations.minimum, tooling_root, git).compare()
+    if not verdict.satisfied:
+        raise verdict.refusal()
+    return configured_pin(load_configuration(project, declarations=declarations))
+
+
+def _pin(original_cwd: Path, tooling_root: Path, environment: Mapping[str, str], pins: tuple[AdmittedPin, ...]) -> AdmittedPin | None:
     """Select the pin of the worktree containing the caller's directory, or the default outside any worktree."""
     git = GitExecutionContext.create(environment, original_cwd=original_cwd, non_interactive=True)
     project = find_worktree(original_cwd, git)
-    version = default_version(pins) if project is None else configured_pin(load_configuration(project))
+    version = default_version(pins) if project is None else _project_version(project, tooling_root, git)
     return None if version is None else admitted(version, pins)
 
 
@@ -112,7 +134,7 @@ def _provisioned(arguments: list[str], original_cwd: Path, tooling_root: Path, e
                  seams: LauncherSeams) -> GitCliffInvocation:
     """Check the arguments, select the pin, resolve the budget and provision the guarded entry."""
     _check_arguments(arguments)
-    pin = _pin(original_cwd, environment, seams.pins)
+    pin = _pin(original_cwd, tooling_root, environment, seams.pins)
     budget = provisioning_budget(environment, tooling_root=tooling_root, pin=pin)
     return provision(tooling_root, pin, budget, seams=seams.provisioning, caller=_CALLER)
 
@@ -162,12 +184,15 @@ def main(arguments: list[str], *, original_cwd: Path, tooling_root: Path, runtim
         seams: The provisioning seams, the console filter and the pin table; None binds the production ones.
 
     Returns:
-        git-cliff's status, or 69 for any failure before it started.
+        git-cliff's status, 2 when the tooling is below the project's minimum, or 69 for any other failure before it started.
     """
     bound = production_seams(RuntimeIdentity(runtime.root, runtime.environment).executable) if seams is None else seams
     source = os.environ if environment is None else environment
     try:
         invocation = _provisioned(arguments, original_cwd, tooling_root, source, bound)
+    except UntrustedConfigurationError as error:
+        _report(error)
+        return _UNTRUSTED
     except (Exception, KeyboardInterrupt) as error:  # noqa: BLE001 - every failure before git-cliff starts is 69
         return _unavailable(error)
     return _run(invocation, arguments, cwd=original_cwd, environment=environment, console=bound.console)
