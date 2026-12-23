@@ -15,6 +15,9 @@ of either domain with a notice and stops with status 2 on any other evidence
 this call does not own, naming its directory, owner, state and write set, the
 paths still unrestored with their retained copies, or the files an unreadable
 directory holds.
+
+Step 2 of v0.14.0 build-release-lifecycle: a path rewritten by someone else
+before the read-back keeps that content when the run is undone, status 3.
 """
 
 from __future__ import annotations
@@ -171,7 +174,7 @@ def test_each_write_needs_one_capture_of_its_original(tmp_path: Path, writes: tu
     (NEW_ARCHIVE, b"tampered\n", "does not hold its planned bytes"), (OLD_ARCHIVE, b"back\n", "exists, expected absent"),
 ])
 def test_read_back_requires_the_planned_bytes_or_absence(tmp_path: Path, name: str, content: bytes, expected: str) -> None:
-    """A path rewritten after its write fails the read-back before `complete`; every write is undone."""
+    """A path rewritten after its write fails the read-back before `complete`; it keeps its new content and every other write is undone."""
     project = managed_project(tmp_path, BEFORE)
 
     def rewrite(position: int) -> None:
@@ -180,10 +183,11 @@ def test_read_back_requires_the_planned_bytes_or_absence(tmp_path: Path, name: s
 
     recorder = Recorder(project.home, after=rewrite)
     result = apply_writes(changelog_call(project, recorder), design_order(tmp_path), verify=no_check)
-    assert (result.outcome, result.status) == (TransitionOutcome.RESTORED, 1)
+    assert (result.outcome, result.status) == (TransitionOutcome.RESTORATION_INCOMPLETE, 3)
     assert result.diagnostics[0] == f"verification failed: {tmp_path / name} {expected}"
-    assert tree(tmp_path) == {**BEFORE, NEW_ARCHIVE: None}
-    assert recorder.states() == [EvidenceState.WRITING]
+    assert result.diagnostics[1].startswith(f"{tmp_path / name} was ")
+    assert tree(tmp_path) == {**BEFORE, NEW_ARCHIVE: None, name: content}
+    assert recorder.states() == [EvidenceState.WRITING, EvidenceState.RESTORATION_INCOMPLETE]
 
 
 def test_verification_reads_the_read_back_view_before_completion(tmp_path: Path) -> None:

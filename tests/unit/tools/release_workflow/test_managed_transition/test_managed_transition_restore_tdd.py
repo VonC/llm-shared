@@ -11,6 +11,10 @@ Windows capture and its write spell the path with other capitals. After the
 `complete` marker, a cleanup failure keeps the written files and returns
 status 1 with the domain's applied message. Evidence that cannot be written
 fails before any project write.
+
+Step 2 of v0.14.0 build-release-lifecycle: the rollback compares each file just
+before putting it back. A file someone changed since the transition wrote it
+keeps its content and is reported unrestored, status 3, while the others return.
 """
 
 from __future__ import annotations
@@ -119,6 +123,112 @@ def test_a_path_that_cannot_be_put_back_returns_status_3(tmp_path: Path, *, mark
     assert copy.read_bytes() == OLD_BEFORE
     assert recorder.states() == [EvidenceState.WRITING, *([] if mark else [EvidenceState.RESTORATION_INCOMPLETE])]
     assert mark == any("the evidence manifest still says writing" in diagnostic for diagnostic in result.diagnostics)
+
+
+_THEIRS = b"# someone else's text\n"
+_CHANGED = "it changed since this transition wrote it and keeps that content"
+
+
+@pytest.mark.parametrize(("name", "content", "reported"), [
+    (ROOT_CHANGELOG, _THEIRS, "was not restored; its original is retained at {copies}original.1; "),
+    (ROOT_CHANGELOG, None, "was not restored; its original is retained at {copies}original.1; "),
+    (OLD_ARCHIVE, _THEIRS, "was not restored; its original is retained at {copies}original.3; "),
+    (NEW_ARCHIVE, _THEIRS, "was created by this transition and was not removed; "),
+], ids=["replaced-edited", "replaced-removed", "deleted-written-again", "created-edited"])
+def test_a_file_changed_since_it_was_written_keeps_its_content(tmp_path: Path, name: str, content: bytes | None, reported: str) -> None:
+    """The rollback of a failed run puts back the three others only."""
+    project = managed_project(tmp_path, BEFORE)
+    recorder = Recorder(project.home)
+
+    def interfere(view: FileView) -> None:
+        if content is None:
+            (tmp_path / name).unlink()
+        else:
+            (tmp_path / name).write_bytes(content)
+        _refuse(view)
+
+    result = apply_writes(changelog_call(project, recorder), design_order(tmp_path), verify=interfere)
+    assert (result.outcome, result.status) == (TransitionOutcome.RESTORATION_INCOMPLETE, 3)
+    assert tree(tmp_path) == {**BEFORE, NEW_ARCHIVE: None, name: content}
+    copies = f"{project.home / CHANGELOG_EVIDENCE}\\"
+    assert result.diagnostics[-1] == f"{tmp_path / name} {reported.format(copies=copies)}{_CHANGED}"
+    assert recorder.states()[-1] is EvidenceState.RESTORATION_INCOMPLETE
+
+
+@pytest.mark.parametrize("twin", [True, False])
+def test_a_folder_redirected_after_the_writes_is_left_alone(tmp_path: Path, *, twin: bool) -> None:
+    """Files of another folder survive, identical ones included, and an absence seen through the link proves nothing: status 3."""
+    project = managed_project(tmp_path, BEFORE)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    written = {NEW_ARCHIVE: AFTER[NEW_ARCHIVE], PROVENANCE: AFTER[PROVENANCE]} if twin else {OLD_ARCHIVE: BEFORE[OLD_ARCHIVE], PROVENANCE: BEFORE[PROVENANCE]}
+    theirs = {elsewhere / (tmp_path / name).name: content for name, content in written.items()}
+
+    def redirect(view: FileView) -> None:
+        for path, content in theirs.items():
+            path.write_bytes(content)
+        (tmp_path / "docs").rename(tmp_path / "moved")
+        (tmp_path / "docs").symlink_to(elsewhere, target_is_directory=True)
+        _refuse(view)
+
+    recorder = Recorder(project.home)
+    result = apply_writes(changelog_call(project, recorder), design_order(tmp_path), verify=redirect)
+    assert (result.outcome, result.status) == (TransitionOutcome.RESTORATION_INCOMPLETE, 3)
+    assert {path: path.read_bytes() for path in elsewhere.iterdir()} == theirs
+    assert (tmp_path / ROOT_CHANGELOG).read_bytes() == BEFORE[ROOT_CHANGELOG]
+    assert (tmp_path / "moved" / (tmp_path / NEW_ARCHIVE).name).read_bytes() == AFTER[NEW_ARCHIVE]
+    reported = [diagnostic for diagnostic in result.diagnostics if diagnostic.endswith("its path no longer leads where this transition wrote it")]
+    assert [diagnostic.split(" was ")[0] for diagnostic in reported] == [str(tmp_path / name) for name in (NEW_ARCHIVE, PROVENANCE, OLD_ARCHIVE)]
+
+
+def test_a_failed_verification_restores_files_nobody_else_touched(tmp_path: Path) -> None:
+    """Every file still holds the planned bytes, so all four go back: status 1."""
+    project = managed_project(tmp_path, BEFORE)
+    result = apply_writes(changelog_call(project, Recorder(project.home)), design_order(tmp_path), verify=_refuse)
+    assert (result.outcome, result.status) == (TransitionOutcome.RESTORED, 1)
+    assert tree(tmp_path) == {**BEFORE, NEW_ARCHIVE: None}
+
+
+def test_the_later_handle_still_restores_over_a_newer_content(tmp_path: Path) -> None:
+    """The in-process handle of a completed transition keeps its behavior: its caller owns what came after."""
+    project = managed_project(tmp_path, BEFORE)
+    result = apply_writes(changelog_call(project, Recorder(project.home), "release-0.14.0"), design_order(tmp_path), verify=no_check)
+    (tmp_path / ROOT_CHANGELOG).write_bytes(_THEIRS)
+    assert result.restore is not None
+    assert result.restore.restore().outcome is TransitionOutcome.RESTORED
+    assert tree(tmp_path) == {**BEFORE, NEW_ARCHIVE: None}
+
+
+def test_a_file_appearing_just_before_a_deleted_one_returns_keeps_its_content(tmp_path: Path) -> None:
+    """The deleted file comes back only while its path is still absent."""
+    project = managed_project(tmp_path, BEFORE)
+    recorder = Recorder(project.home)
+
+    def appear(path: Path) -> None:
+        if path.name == (tmp_path / OLD_ARCHIVE).name:
+            path.write_bytes(_THEIRS)
+
+    recorder.before_create = appear
+    result = apply_writes(changelog_call(project, recorder), design_order(tmp_path), verify=_refuse)
+    assert result.status == TransitionOutcome.RESTORATION_INCOMPLETE.status
+    assert tree(tmp_path) == {**BEFORE, NEW_ARCHIVE: None, OLD_ARCHIVE: _THEIRS}
+    assert result.diagnostics[-1].endswith(_CHANGED)
+
+
+def test_a_file_someone_already_put_back_counts_as_restored(tmp_path: Path) -> None:
+    """Status 1, without writing the same bytes again."""
+    project = managed_project(tmp_path, BEFORE)
+    writes = design_order(tmp_path)
+    last = len(writes) - 1
+
+    def put_back_by_hand(position: int) -> None:
+        if position == last - 1:
+            (tmp_path / ROOT_CHANGELOG).write_bytes(BEFORE[ROOT_CHANGELOG])
+
+    recorder = Recorder(project.home, fail_at=last, after=put_back_by_hand)
+    result = apply_writes(changelog_call(project, recorder), writes, verify=no_check)
+    assert (result.outcome, tree(tmp_path)) == (TransitionOutcome.RESTORED, {**BEFORE, NEW_ARCHIVE: None})
+    assert recorder.events.count(("write", "CHANGELOG.md")) == 1
 
 
 def _refuse(view: FileView) -> None:

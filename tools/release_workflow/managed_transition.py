@@ -22,7 +22,10 @@ the domain's verification over that same view, and durably marks the evidence
 
 Before that boundary, any failure restores the written paths in reverse
 order, writing back the original of a replaced or deleted file and removing a
-created one, and verifies them in a fresh view: status 1 with the domain's
+created one, each only while it still holds what this transition wrote: a file
+someone changed since, or a path that now leads elsewhere, is left alone (Step
+2 of v0.14.0 build-release-lifecycle; the later `RestoreHandle` is unchanged).
+The paths are then verified in a fresh view: status 1 with the domain's
 restored message when every path is back, status 3 otherwise, naming each
 unrestored path with its retained copy or as a file this transition created,
 the manifest then marked `restoration-incomplete`. After the boundary, a
@@ -34,8 +37,9 @@ returns a `RestoreHandle` that reapplies the same restoration later.
 decision Q31): it lists the evidence of both prefixes once, removes completed
 standalone residue with a notice, and stops with status 2 on `writing`,
 `restoration-incomplete` or unreadable evidence of either domain and on
-evidence another lifecycle transaction owns. The diagnostic names the
-directory, its owner and state, each path of its write set with its action
+evidence another lifecycle transaction owns, unless the caller names that
+transaction as finished: its evidence then stays in place. The diagnostic names
+the directory, its owner and state, each path of its write set with its action
 and, for `restoration-incomplete`, each path still unrestored with its retained
 copy; an unreadable manifest is reported with the files its directory holds.
 `TransitionPorts`, `TransitionOutcome`, `TransitionError` and
@@ -46,11 +50,11 @@ them.
 from __future__ import annotations
 
 import contextlib
-import hashlib
 import os
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Protocol
 
 from tools.release_workflow.managed_evidence import (
@@ -62,7 +66,9 @@ from tools.release_workflow.managed_evidence import (
     EvidenceState,
     FileAction,
     allocate,
+    content_digest,
     evidence_files,
+    file_digest,
     find_all_evidence,
     remove_managed,
     write_evidence,
@@ -74,12 +80,13 @@ from tools.release_workflow.managed_files import (
     create_bytes,
     replace_bytes,
 )
+from tools.release_workflow.managed_restoration import FileState, put_back
 from tools.release_workflow.operation_lock import OperationLock
 from tools.release_workflow.sources.model import FileView
 from tools.release_workflow.windows_process import process_state
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Mapping, Sequence
     from pathlib import Path
 
     from tools.release_workflow.artifacts import ArtifactDeclaration, PreparedArtifacts
@@ -171,6 +178,9 @@ class TransitionPorts:
 
 
 DEFAULT_PORTS = TransitionPorts()
+_CHANGED = "it changed since this transition wrote it and keeps that content"
+_REDIRECTED = "its path no longer leads where this transition wrote it"
+_NOTHING_LEFT: Mapping[Path, str] = MappingProxyType({})
 
 
 @dataclass(frozen=True)
@@ -245,6 +255,7 @@ class _Written:
 
     write: PlannedWrite
     before: bytes | None
+    target: ManagedTarget
 
 
 def add_problem(outcome: TransitionOutcome, diagnostics: tuple[str, ...], problem: str, applied: str) -> tuple[TransitionOutcome, tuple[str, ...]]:
@@ -256,7 +267,12 @@ def add_problem(outcome: TransitionOutcome, diagnostics: tuple[str, ...], proble
 
 @dataclass(frozen=True)
 class RestoreHandle:
-    """Item 5's later restoration of a lifecycle transition, with the same routine."""
+    """The later in-process restoration of a completed lifecycle transition, over whatever the paths then hold.
+
+    It does not compare first, so a caller can go back past its own later
+    transitions. A restoration that must respect someone else's edit, or that
+    runs in another process, uses `managed_restoration`.
+    """
 
     call: TransitionCall
     evidence: EvidenceDirectory
@@ -264,7 +280,9 @@ class RestoreHandle:
 
     def restore(self) -> ManagedResult:
         """Put every written path back and verify it; the evidence stays for item 5."""
-        return _restore(self.call, self.evidence, self.written, ())
+        for item in reversed(self.written):
+            _overwrite(self.call, item)
+        return _restored(self.call, self.evidence, self.written, ())
 
     def discard(self) -> None:
         """Delete the transaction's evidence once item 5 no longer needs it."""
@@ -313,7 +331,8 @@ def apply_writes(call: TransitionCall, writes: Sequence[PlannedWrite], *, verify
         _read_back(call, writes, verify)
         evidence = evidence.mark(EvidenceState.COMPLETE, ports.replace)
     except (ValueError, OSError) as exc:
-        return _restore(call, evidence, tuple(written), (str(exc),))
+        left = {item.write.path: reason for item in reversed(written) if (reason := _put_back(call, item)) is not None}
+        return _restored(call, evidence, tuple(written), (str(exc),), left)
     if not call.standalone:
         return ManagedResult(TransitionOutcome.APPLIED, (), RestoreHandle(call, evidence, tuple(written)))
     applied = ManagedResult(TransitionOutcome.APPLIED)
@@ -351,13 +370,13 @@ def _write(call: TransitionCall, writes: Sequence[PlannedWrite], written: list[_
         if current != write.captured:
             raise ManagedWriteError(_collision(write))
         try:
-            _publish(call, write)
+            target = _publish(call, write)
         except DestinationExistsError as exc:
             raise ManagedWriteError(_collision(write)) from exc
         except (ManagedWriteError, OSError) as exc:
             msg = f"{'deleting' if write.new is None else 'writing'} {write.path} failed: {exc}"
             raise ManagedWriteError(msg) from exc
-        written.append(_Written(write, current))
+        written.append(_Written(write, current, target))
 
 
 def _collision(write: PlannedWrite) -> str:
@@ -366,8 +385,8 @@ def _collision(write: PlannedWrite) -> str:
     return f"{write.path} {change}; it keeps the other writer's content"
 
 
-def _publish(call: TransitionCall, write: PlannedWrite) -> None:
-    """Delete, create only while still absent, or replace one path through the managed-write boundary."""
+def _publish(call: TransitionCall, write: PlannedWrite) -> ManagedTarget:
+    """Delete, create only while still absent, or replace one path through the managed-write boundary; return where it wrote."""
     target = authorize_write(call.project, write.path)
     if write.new is None:
         call.ports.remove(target)
@@ -375,6 +394,7 @@ def _publish(call: TransitionCall, write: PlannedWrite) -> None:
         call.ports.create(target, write.new)
     else:
         call.ports.replace(target, write.new)
+    return target
 
 
 def _read_back(call: TransitionCall, writes: Sequence[PlannedWrite], verify: Callable[[FileView], None]) -> None:
@@ -396,7 +416,7 @@ def _holds(view: FileView, path: Path, content: bytes | None) -> bool:
         return False
 
 
-def _put_back(call: TransitionCall, item: _Written) -> None:
+def _overwrite(call: TransitionCall, item: _Written) -> None:
     """Write back the original of a replaced or deleted file, or remove a created one; a failure is checked afterwards."""
     with contextlib.suppress(ManagedWriteError, OSError):
         target = authorize_write(call.project, item.write.path)
@@ -406,8 +426,28 @@ def _put_back(call: TransitionCall, item: _Written) -> None:
             call.ports.replace(target, item.before)
 
 
-def _unrestored(call: TransitionCall, evidence: EvidenceDirectory, items: Sequence[_Written]) -> tuple[str, ...]:
+def _put_back(call: TransitionCall, item: _Written) -> str | None:
+    """Put one path back while it is the file this transition wrote; say why it was left alone, `None` otherwise.
+
+    A failed write is found by the verification that follows.
+    """
+    try:
+        item.target.revalidate()
+    except (ManagedWriteError, OSError):
+        return _REDIRECTED
+    try:
+        state = put_back(item.target, written=content_digest(item.write.new), original=item.before, ports=call.ports)
+    except DestinationExistsError:
+        return _CHANGED
+    except (ManagedWriteError, OSError):
+        return None
+    return _CHANGED if state is FileState.OTHER else None
+
+
+def _unrestored(call: TransitionCall, evidence: EvidenceDirectory, items: Sequence[_Written], left: Mapping[Path, str]) -> tuple[str, ...]:
     """Name each unrestored path with its retained copy, or as a file this transition created; one lookup per path.
+
+    `left` gives the reason of each path left alone.
 
     A path written over existing bytes always has a copy: the write compared
     those bytes with the captured ones, which `_recorded` requires the
@@ -418,17 +458,22 @@ def _unrestored(call: TransitionCall, evidence: EvidenceDirectory, items: Sequen
     """
     root = call.project.root
     copies = {root / item.path: item.copy for item in evidence.manifest.files if item.copy is not None}
-    return tuple(f"{item.write.path} was created by this transition and could not be removed" if item.before is None
-                 else f"{item.write.path} was not restored; its original is retained at {evidence.path / copies[item.write.path]}"
-                 for item in items)
+    problems: list[str] = []
+    for item in items:
+        path = item.write.path
+        since = f"; {left[path]}" if path in left else ""
+        if item.before is None:
+            problems.append(f"{path} was created by this transition and {'was not' if since else 'could not be'} removed{since}")
+        else:
+            problems.append(f"{path} was not restored; its original is retained at {evidence.path / copies[path]}{since}")
+    return tuple(problems)
 
 
-def _restore(call: TransitionCall, evidence: EvidenceDirectory, written: tuple[_Written, ...], diagnostics: tuple[str, ...]) -> ManagedResult:
-    """Put every written path back in reverse order, verify it, then delete or keep the evidence."""
-    for item in reversed(written):
-        _put_back(call, item)
+def _restored(call: TransitionCall, evidence: EvidenceDirectory, written: tuple[_Written, ...], diagnostics: tuple[str, ...],
+              left: Mapping[Path, str] = _NOTHING_LEFT) -> ManagedResult:
+    """Verify that every written path is back, then delete or keep the evidence; a path in `left`, left alone, is never back."""
     view = call.ports.view()
-    unrestored = [item for item in written if not _holds(view, item.write.path, item.before)]
+    unrestored = [item for item in written if item.write.path in left or not _holds(view, item.write.path, item.before)]
     if not unrestored:
         restored = ManagedResult(TransitionOutcome.RESTORED, (*diagnostics, call.domain.restored.format(count=len(written))))
         if not call.standalone:
@@ -439,7 +484,7 @@ def _restore(call: TransitionCall, evidence: EvidenceDirectory, written: tuple[_
             return restored.with_problem(f"the restored evidence {evidence.path} could not be deleted: {exc}; inspect it and remove it",
                                          call.domain.applied)
         return restored
-    incomplete = ManagedResult(TransitionOutcome.RESTORATION_INCOMPLETE, (*diagnostics, *_unrestored(call, evidence, unrestored)))
+    incomplete = ManagedResult(TransitionOutcome.RESTORATION_INCOMPLETE, (*diagnostics, *_unrestored(call, evidence, unrestored, left)))
     try:
         evidence.mark(EvidenceState.RESTORATION_INCOMPLETE, call.ports.replace)
     except EvidenceError as exc:
@@ -447,15 +492,22 @@ def _restore(call: TransitionCall, evidence: EvidenceDirectory, written: tuple[_
     return incomplete
 
 
-def check_leftover(declaration: ArtifactDeclaration, owner: str, ports: TransitionPorts) -> tuple[str, ...]:
-    """Remove completed standalone residue of either domain with a notice; stop on any other evidence this owner does not hold."""
+def check_leftover(declaration: ArtifactDeclaration, owner: str, ports: TransitionPorts, *,
+                   finished: frozenset[str] = frozenset()) -> tuple[str, ...]:
+    """Remove completed standalone residue of either domain with a notice; stop on any other evidence this owner does not hold.
+
+    `finished` names the lifecycle transactions a readable record proves
+    finished: their evidence stays in place, for their own cleanup, without
+    stopping this writer. Any other transaction, pending or unknown, stops it.
+    """
+    passing = finished | {owner}
     notices: list[str] = []
     for entry in find_all_evidence(declaration):
         kind = entry.kind
         if kind is EvidenceKind.RESIDUE:
             entry.delete(declaration.project, ports.remove)
             notices.append(f"removed {kind} {entry.path}")
-        elif not (kind is EvidenceKind.LIFECYCLE and entry.owner == owner):
+        elif kind is not EvidenceKind.LIFECYCLE or entry.owner not in passing:
             raise TransitionError(_stopping(declaration.project, entry), exit_code=2)
     return tuple(notices)
 
@@ -489,11 +541,7 @@ def _retained(directory: Path, item: EvidenceFile) -> str:
 def _is_original(project: ProjectIdentity, item: EvidenceFile) -> bool:
     """Tell whether a recorded path holds its original bytes or absence again; one that cannot be read does not."""
     try:
-        path = authorize_write(project, item.path).path
-        try:
-            current = hashlib.sha256(path.read_bytes()).hexdigest()
-        except FileNotFoundError:
-            current = None
+        current = file_digest(authorize_write(project, item.path))
     except (ManagedWriteError, OSError):
         return False
     return current == (item.sha256 if item.exists else None)

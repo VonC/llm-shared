@@ -19,7 +19,9 @@ retained copy, whatever secondary failure follows. After the durable
 cleanup failed` (status 1) with the new versions in place, and the next `set`
 removes the completed residue. `writing` evidence stops a same-target rerun,
 and an `unchanged` run whose lock release fails stops with status 1 (code
-review, step 4 round 1).
+review, step 4 round 1). Step 2 of v0.14.0 build-release-lifecycle: a source that
+no longer holds the bytes this run wrote is never overwritten, so a source
+altered after its write ends in status 3.
 """
 
 from __future__ import annotations
@@ -176,14 +178,15 @@ def test_concurrent_change_before_a_replacement_restores_and_keeps_it(git_sandbo
     assert _clean(inputs)
 
 
-def test_failed_verification_restores(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:
-    """A source not holding its expected value after the writes restores every file."""
+def test_altered_sources_fail_the_verification_and_are_kept(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:
+    """A source not holding the bytes written is someone else's: it is reported with its retained copy, status 3."""
     inputs = _pattern_project(git_sandbox)
     faults = Faults(inputs.artifacts.home, tamper=lambda _path, content: content.replace(b"0.14.0", b"0.14.9"))
     outcome, status, diagnostics = _run(inputs, faults.ports(lock_facts.probe))
-    assert (outcome, status) == (TransitionOutcome.RESTORED, _RESTORED)
-    assert source_bytes(inputs.project.root, list(_PATTERN.files)) == dict(_PATTERN.files)
+    assert (outcome, status) == (TransitionOutcome.RESTORATION_INCOMPLETE, TransitionOutcome.RESTORATION_INCOMPLETE.status)
+    assert all(b"0.14.9" in content for content in source_bytes(inputs.project.root, list(_PATTERN.files)).values())
     assert any("verification" in diagnostic for diagnostic in diagnostics)
+    assert sum("was not restored; its original is retained at" in diagnostic for diagnostic in diagnostics) == len(_PATTERN.files)
 
 
 def test_failed_completion_marker_restores(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:
