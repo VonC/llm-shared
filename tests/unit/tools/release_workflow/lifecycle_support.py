@@ -9,21 +9,41 @@ home a test fills with records, handoffs and evidence.
 wrote and can stop the run just before or just after a chosen write, as a
 killed process would: `Stopped` is no `Exception`, so no handler of the engine
 takes it for a failure. `Home.crash` then declares that process dead.
+
+Step 7 adds `ReleasedProject`: a release that wrote its files, commit, branch,
+index entries and tag on a simulated repository. A test puts any part of it at
+its original, written or another value, gives each intent any state, and
+restores through the production adapters.
 """
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-from tests.unit.tools.release_workflow.managed_transition_support import managed_project
+from tests.unit.tools.release_workflow.git_write_simulation import (
+    FILE_MODE,
+    MAIN,
+    SimulatedCommit,
+    WriteSimulation,
+)
+from tests.unit.tools.release_workflow.managed_transition_support import (
+    Recorder,
+    digest,
+    managed_project,
+    write_plainly,
+)
 from tests.unit.tools.release_workflow.version_support import declare_evidence
 from tools.release_workflow.git_index import IndexEntry
 from tools.release_workflow.lifecycle.handoff import Handoff, handoff_name
 from tools.release_workflow.lifecycle.record import (
     GateResult,
+    Intent,
+    IntentKind,
+    IntentState,
     KeptPath,
     Kind,
     Original,
@@ -33,6 +53,14 @@ from tools.release_workflow.lifecycle.record import (
     Step,
     Target,
     TransactionRecord,
+)
+from tools.release_workflow.lifecycle.restoration import (
+    INDEX_ELEMENT,
+    Assessment,
+    ProjectAccess,
+    Restoration,
+    classify,
+    run,
 )
 from tools.release_workflow.lifecycle.tooling import (
     SubmoduleState,
@@ -46,6 +74,7 @@ from tools.release_workflow.lifecycle.transaction import (
     directory_name,
 )
 from tools.release_workflow.managed_evidence import (
+    CHANGELOG_DOMAIN,
     VERSION_DOMAIN,
     EvidenceFile,
     EvidenceManifest,
@@ -53,13 +82,18 @@ from tools.release_workflow.managed_evidence import (
 )
 from tools.release_workflow.managed_files import replace_bytes
 from tools.release_workflow.operation_lock import OperationLock, inspect_lock
-from tools.release_workflow.windows_process import ProcessIdentity, ProcessState
+from tools.release_workflow.windows_process import (
+    MutexBusyError,
+    ProcessIdentity,
+    ProcessState,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Generator, Mapping
     from pathlib import Path
 
     from tests.unit.tools.release_workflow.acceptance_support import LockFacts
+    from tests.unit.tools.release_workflow.git_test_support import GitSandbox
     from tests.unit.tools.release_workflow.managed_transition_support import (
         ManagedProject,
     )
@@ -237,6 +271,171 @@ class Home:
 def lifecycle_home(root: Path, facts: LockFacts) -> Home:
     """Prepare a project and its artifact home below `root`."""
     return Home(managed_project(root, {"version.txt": b"0.15.0-SNAPSHOT -- Title\n\nNotes\n"}), facts)
+
+
+TAG = "refs/tags/v0.15.0"
+VERSION, ROOT, CREATED, DELETED = "version.txt", "CHANGELOG.md", "docs/CHANGELOG.new.md", "docs/CHANGELOG.old.md"
+ORIGINAL: Mapping[str, bytes | None] = MappingProxyType({VERSION: b"0.15.0-SNAPSHOT -- Title\n", CREATED: None, ROOT: b"# Changelog\n", DELETED: b"# Old\n"})
+WRITTEN: Mapping[str, bytes | None] = MappingProxyType({VERSION: b"0.15.0 -- Title\n", CREATED: b"# New\n", ROOT: b"# Changelog\n\n## v0.15.0\n", DELETED: None})
+UNRELATED = "notes.txt"
+_DOMAINS = MappingProxyType({VERSION: VERSION_DOMAIN, CREATED: CHANGELOG_DOMAIN, ROOT: CHANGELOG_DOMAIN, DELETED: CHANGELOG_DOMAIN})
+_TAGGER = "Release User <user@example.invalid> 1731400000 +0100"
+
+
+@dataclass
+class ReleasedProject:
+    """A project at its original state, everything its release may write, and the record that says so."""
+
+    home: Home
+    simulation: WriteSimulation
+    recorder: Recorder
+    head: str
+    commit: str
+    tag: str
+    record: TransactionRecord
+    busy: bool = False
+
+    @property
+    def root(self) -> Path:
+        """Return the project root."""
+        return self.home.project.root
+
+    @contextmanager
+    def _mutex(self, _common: Path) -> Generator[None]:
+        """Record the repository mutex, or fail as when another run keeps it."""
+        if self.busy:
+            message = "another release operation still holds the repository"
+            raise MutexBusyError(message)
+        self.simulation.facts.calls.append(("mutex",))
+        try:
+            yield
+        finally:
+            self.simulation.facts.calls.append(("released",))
+
+    def access(self) -> ProjectAccess:
+        """Return the adapters of the project, on the simulated repository and the recorded file writes."""
+        simulation, root = self.simulation, self.root
+        return ProjectAccess(self.home.project.declaration, simulation.refs(root), simulation.queries(root), simulation.index_update(root),
+                             self.recorder.ports(), self._mutex)
+
+    def entry(self, content: bytes | None) -> IndexEntry | None:
+        """Return the index entry of a file with this content."""
+        return None if content is None else IndexEntry(FILE_MODE, self.simulation.hashed("any", content))
+
+    def write(self, name: str, content: bytes | None) -> None:
+        """Write or remove one file."""
+        path = self.root / name
+        if content is None:
+            path.unlink(missing_ok=True)
+        else:
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(content)
+
+    def stage(self, name: str, entry: IndexEntry | None) -> None:
+        """Set or remove one index entry."""
+        entries = self.simulation.index(self.root)
+        entries.pop(name, None)
+        self.simulation.stage(self.root, entries if entry is None else {**entries, name: entry})
+
+    def keep_evidence(self, domain: EvidenceDomain, state: EvidenceState = EvidenceState.COMPLETE) -> Path:
+        """Declare what a domain kept before its first write."""
+        names = [name for name in ORIGINAL if _DOMAINS[name] is domain]
+        copies = {name: f"original.{position}" for position, name in enumerate(names, 1) if ORIGINAL[name] is not None}
+        files = tuple(EvidenceFile(name, _digest(ORIGINAL[name]), exists=name in copies, copy=copies.get(name)) for name in names)
+        manifest = EvidenceManifest(ID, "0.15.0", state, AT, files)
+        return declare_evidence(self.home.path, f"{domain.prefix}20261216T101503+0100-1", manifest.encode(),
+                                {copy: ORIGINAL[name] or b"" for name, copy in copies.items()})
+
+    def release(self) -> None:
+        """Write everything, as a release that awaits its gate has done."""
+        for domain in (VERSION_DOMAIN, CHANGELOG_DOMAIN):
+            self.keep_evidence(domain)
+        for name, content in WRITTEN.items():
+            self.write(name, content)
+        entries = {**self.simulation.index(self.root), **{name: self.entry(content) for name, content in WRITTEN.items()}}
+        self.simulation.stage(self.root, {name: entry for name, entry in entries.items() if entry is not None})
+        self.simulation.point(MAIN, self.commit)
+        self.simulation.point(TAG, self.tag)
+
+    def user_commit(self, parent: str) -> str:
+        """Store a commit someone made on top of another one."""
+        return self.simulation.store_commit(SimulatedCommit(self.simulation.facts.commits[parent].tree, parent, "user work\n"))
+
+    def intents(self, states: Mapping[IntentKind, IntentState]) -> TransactionRecord:
+        """Return the record with only these intents, each in its state."""
+        kept = [replace(intent, state=states[intent.kind]) for intent in self.record.intents if intent.kind in states]
+        return replace(self.record, intents=tuple(kept))
+
+    def save(self, record: TransactionRecord | None = None) -> None:
+        """Put the record on disk, and keep the lock for it as `pre` does."""
+        saved = self.record if record is None else record
+        self.home.directory(files={RECORD_NAME: saved.encode()})
+        secret = saved.capability
+        self.home.lock().acquire().retain(ID, secret=secret)
+
+    def ports(self) -> TransactionPorts:
+        """Return the ports of a transaction whose record is stored by a plain write.
+
+        A restoration writes its record more than twenty times. The tests of
+        the transaction prove the atomic writer, which these need not repeat.
+        """
+        return replace(self.home.ports(), replace=write_plainly)
+
+    def resume(self) -> Transaction:
+        """Take the transaction back in the current process."""
+        return Transaction.resume(self.home.project.prepared, ID, ports=self.ports())
+
+    def disk(self) -> TransactionRecord:
+        """Read the record as another process would."""
+        return TransactionRecord.decode((self.home.path / directory_name(ID) / RECORD_NAME).read_bytes())
+
+    def assess(self, record: TransactionRecord | None = None) -> Assessment:
+        """Run the first pass alone."""
+        used = self.record if record is None else record
+        return classify(used, self.access().observe(used))
+
+    def restore(self, transaction: Transaction) -> Restoration:
+        """Run a whole restoration."""
+        access = self.access()
+        return run(transaction, classify(transaction.record, access.observe(transaction.record)), access)
+
+    def state(self) -> tuple[dict[str, str], dict[str, IndexEntry], dict[str, bytes | None]]:
+        """Read the refs, the index and the files."""
+        names = (*ORIGINAL, UNRELATED)
+        return (dict(self.simulation.facts.refs), self.simulation.index(self.root),
+                {name: (self.root / name).read_bytes() if (self.root / name).exists() else None for name in names})
+
+
+def _digest(content: bytes | None) -> str | None:
+    """Return a digest as a record holds it."""
+    return None if content is None else digest(content)
+
+
+def _path_state(project: WriteSimulation, content: bytes | None) -> PathState:
+    """Return one side of an owned path."""
+    return PathState(_digest(content), None if content is None else IndexEntry(FILE_MODE, project.hashed("any", content)))
+
+
+def released_project(sandbox: GitSandbox, facts: LockFacts) -> ReleasedProject:
+    """Declare a project at its original state, with the commit and the tag of its release already stored."""
+    root, simulation = sandbox.home / "A", WriteSimulation(sandbox.context())
+    files = {name: content for name, content in ORIGINAL.items() if content is not None} | {UNRELATED: b"mine\n"}
+    head = simulation.declare_commit(root, files)
+    home = Home(managed_project(root, files), facts)
+    entries = {**simulation.index(root), **{name: IndexEntry(FILE_MODE, simulation.hashed(name, content))
+                                            for name, content in WRITTEN.items() if content is not None}}
+    del entries[DELETED]
+    commit = simulation.store_commit(SimulatedCommit(simulation.store_tree(entries), head, "chore(release): set new 'v0.15.0'\n"))
+    tag = simulation.objects(root).tag(commit, "v0.15.0", _TAGGER, "Title\n")
+    paths = tuple(OwnedPath(name, _DOMAINS[name].name, _path_state(simulation, ORIGINAL[name]), _path_state(simulation, WRITTEN[name])) for name in ORIGINAL)
+    applied = IntentState.APPLIED
+    intents = (Intent(IntentKind.DOMAIN, "version", state=applied), Intent(IntentKind.DOMAIN, "changelog", state=applied),
+               Intent(IntentKind.BRANCH, MAIN, head, commit, applied), Intent(IntentKind.INDEX, INDEX_ELEMENT, state=applied),
+               Intent(IntentKind.TAG, TAG, None, tag, applied))
+    record = replace(first_record(root), original=Original("main", head, ("v0.15.0", "0.15.0")), paths=paths, intents=intents,
+                     owner=OWNER, capability="ab" * 32)
+    simulation.facts.calls.clear()
+    return ReleasedProject(home, simulation, Recorder(home.path, writer=write_plainly), head, commit, tag, reach(record, State.AWAITING_GATE))
 
 
 def finding_names(state: RootState) -> dict[str | None, list[str]]:
