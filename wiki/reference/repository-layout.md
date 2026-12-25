@@ -95,11 +95,12 @@ session journal in `%USERPROFILE%\.llm-shared`. See
 ```txt
 bin/                         self-locating .bat launchers: prompt_workflow (pw),
                              ghog, gcba, gcmp, wac, oqm, covg, ghd, tth,
-                             copy_conversation, new_draft, python_check,
+                             copy_conversation, review_state_transfer,
+                             new_draft, python_check,
                              review_exchange, the
                              family review renderers, codex_skills_link (llmup),
                              plus bundled venvs/
-tools/                       the Python behind the launchers:
+tools/                       implementations behind the launchers:
 ├─ prompt_workflow*.py       pw: menu, handoff, skill modes
 ├─ review_exchange*.py       durable exchange state and transitions
 ├─ code_review*.py           immutable evidence and answer rendering
@@ -110,6 +111,7 @@ tools/                       the Python behind the launchers:
 ├─ wrap_commit*.py           wac
 ├─ trim_thinking*.py         tth: trim an exported conversation
 ├─ copy_conversation*.py     copy-conversation: render a session transcript
+├─ review_state_transfer.ps1  Windows review-state snapshots and overlay restore
 ├─ groundhog/                the ghog CLI: runner, gate, snapshot, durations
 ├─ git_history_dashboard/    the ghd builder
 ├─ git_history_diagrams/     deterministic prepare-release SVG histories

@@ -240,6 +240,7 @@ Recipes for a precise goal, for readers who already know the basics.
 - 📊 [Update a Git history diagram](how-to/update-git-history-diagrams.md)
 - 🤖 [Serve a Markdown folder as a local website](how-to/serve-a-docs-folder-as-a-website.md)
 - 🤖 [Trim an exported conversation](how-to/trim-an-exported-conversation.md)
+- 🤖 [Transfer private review state between computers](how-to/transfer-review-state-between-computers.md)
 - 🤖 [Set up the shared Python tools](how-to/set-up-shared-python-tools.md)
 
 ## 📖 Reference
@@ -265,6 +266,7 @@ Exact descriptions of commands, formats, files, and supported behavior.
 
 - 🤖 [Project logo prompt template and asset conventions](reference/project-logo-prompt-template.md)
 - 🤖 [Aliases and bin launchers](reference/aliases-and-launchers.md)
+- 🤖 [Review-state transfer command](reference/review-state-transfer.md)
 - 📊 [Commit message format](reference/commit-message-format.md)
 - 📊 [Spell check command](reference/spell-check-command.md)
 - 🧪 [ghog commands and exit codes](reference/ghog-commands-and-exit-codes.md)
