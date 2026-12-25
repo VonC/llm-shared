@@ -3240,3 +3240,630 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-1 -->
+
+## Round 1 by requestor - Step 7
+
+- Recorded: 2026-12-25T20:22:52+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 7
+- Outcome: request
+
+### Review identity for step 7 build-release-lifecycle (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+Implementation step: 7
+Review round: 1
+
+### Code review evidence for step 7 build-release-lifecycle (round 1)
+
+request_index_tree: c7e88b450d37492e4cb7d38758f73df8a47c0ef1
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: perf(release): skip the fence scan without fences
+group 1 path: tools/release_workflow/changelog/text.py
+group 1 path: tests/unit/tools/release_workflow/managed_transition_support.py
+group 1 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_generated_acceptance_tdd.py
+group 2: feat(release): tell why a file cannot be restored
+group 2 path: tools/release_workflow/managed_restoration.py
+group 2 path: tools/release_workflow/lifecycle/record.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_record/test_lifecycle_record_tdd.py
+group 3: feat(release): undo only what a release wrote
+group 3 path: tools/release_workflow/lifecycle/messages.py
+group 3 path: tools/release_workflow/lifecycle/restoration.py
+group 3 path: tests/unit/tools/release_workflow/lifecycle_support.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_restoration/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_restoration/test_lifecycle_restoration_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_restoration/test_lifecycle_restoration_intents_tdd.py
+group 4: feat(release): add the recover command
+group 4 path: tools/release_workflow/lifecycle/recover.py
+group 4 path: tools/release_workflow/cli.py
+group 4 path: tests/unit/tools/release_workflow/recover_support.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_recover/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_recover/test_lifecycle_recover_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_recover/test_lifecycle_abandoned_lock_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+group 5: docs(build-release-lifecycle): record step 7 validation
+group 5 path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: tests/unit/tools/release_workflow/lifecycle_support.py
+staged path: tests/unit/tools/release_workflow/managed_transition_support.py
+staged path: tests/unit/tools/release_workflow/recover_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_generated_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_record/test_lifecycle_record_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_recover/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_recover/test_lifecycle_abandoned_lock_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_recover/test_lifecycle_recover_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_restoration/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_restoration/test_lifecycle_restoration_intents_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_restoration/test_lifecycle_restoration_tdd.py
+staged path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+staged path: tools/release_workflow/changelog/text.py
+staged path: tools/release_workflow/cli.py
+staged path: tools/release_workflow/lifecycle/messages.py
+staged path: tools/release_workflow/lifecycle/record.py
+staged path: tools/release_workflow/lifecycle/recover.py
+staged path: tools/release_workflow/lifecycle/restoration.py
+staged path: tools/release_workflow/managed_restoration.py
+```
+
+### Validation scope for step 7 build-release-lifecycle (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 7 build-release-lifecycle (round 1)
+
+Step 7 is fully implemented.
+
+- **Tests and coverage**: `ghog day --full=speed --whole-suite` ended with exit 0:
+  every test passes, coverage is 100, with 0 duration outliers and 0 exclusions.
+- **Static checks**: `check.bat` passes: ty, pyright, ruff, radon, vulture, file
+  size, Markdown and end of file.
+- **Architecture**: `classify` takes a record and a view and writes nothing. Refs,
+  index entries, files and the lock are written by their existing owners.
+- **Performance**: classification is O(n) in the owned paths, with one Git call for
+  all index entries.
+- **Features**: `version`, `versions`, `changelog` and `fixes` behave as before.
+- **Search of the plan**: `reset|stash|clean` in the lifecycle finds one docstring
+  word and no Git call.
+
+### Implementation report for step 7 build-release-lifecycle (round 1)
+
+- **Restoration**: `classify` compares every element with the record and the
+  evidence. `run` undoes tag, branch, files in reverse, then index entries, each
+  as an intent that compares its element again. A second reading decides the
+  outcome.
+- **Conflicts**: one found in the first pass changes nothing. A later one stops the
+  writes and names every element that is not back.
+- **`recover`**: finds the pending transaction, proves its owner dead before the lock
+  and again under it, then restores or completes a release whose own valid tag is
+  in place. One question offers to remove the lock of a lost record.
+
+Differences from the plan's text:
+
+- `restore` returns a `Restoration`, the outcome plus its details, and takes the
+  `ProjectAccess` that holds the injected adapters.
+- `managed_restoration.py` and `record.py` changed, though the plan does not list
+  them. The record gains `physical` with its schema number still 1, since no
+  command has written a record yet.
+- A repository mutex timeout is tested as status 3 during a restoration. Status 1
+  before the first write belongs to Steps 9 and 12.
+- `changelog/text.py` skips the fence scan for a text without a fence mark. The
+  first full walk had failed on the CPU limit of an existing changelog test; no
+  limit was raised.
+- Restorations in tests store their files with a plain write, `write_plainly`.
+
+Points worth a close look:
+
+- The table of 48 intent cases in `test_lifecycle_restoration_intents_tdd.py`.
+- The tag kept, with its manual command, when its creation was never confirmed.
+- The abandoned lock: record and lock are read again before the removal.
+
+No exclusion was added or raised.
+
+Writer notes: `.reviews/a.build-release-lifecycle.step7.journal.md` and
+`.reviews/a.build-release-lifecycle.step7.handoff.md`.
+
+### Change summary for step 7 build-release-lifecycle (round 1)
+
+Groups of `a.commit`, in order:
+
+1. `perf(release): skip the fence scan without fences`
+2. `feat(release): tell why a file cannot be restored`
+3. `feat(release): undo only what a release wrote`
+4. `feat(release): add the recover command`
+5. `docs(build-release-lifecycle): record step 7 validation`
+
+Staged paths (21):
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/lifecycle_support.py`
+- `tests/unit/tools/release_workflow/managed_transition_support.py`
+- `tests/unit/tools/release_workflow/recover_support.py`
+- `tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_generated_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_record/test_lifecycle_record_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_recover/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_recover/test_lifecycle_abandoned_lock_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_recover/test_lifecycle_recover_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_restoration/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_restoration/test_lifecycle_restoration_intents_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_restoration/test_lifecycle_restoration_tdd.py`
+- `tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py`
+- `tools/release_workflow/changelog/text.py`
+- `tools/release_workflow/cli.py`
+- `tools/release_workflow/lifecycle/messages.py`
+- `tools/release_workflow/lifecycle/record.py`
+- `tools/release_workflow/lifecycle/recover.py`
+- `tools/release_workflow/lifecycle/restoration.py`
+- `tools/release_workflow/managed_restoration.py`
+
+### Writer response for step 7 build-release-lifecycle (round 1)
+
+Writer response:
+
+This is the first round: there is no earlier feedback and no disagreement.
+
+### Reviewer focus for step 7 build-release-lifecycle (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-7-round-1 -->
+
+## Round 1 by reviewer - Step 7
+
+- Recorded: 2026-12-25T23:13:01+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 7
+- Outcome: answer
+
+### Assessed index identity for step 7 build-release-lifecycle (exchange 1) (round 1)
+
+Baseline index tree: c7e88b450d37492e4cb7d38758f73df8a47c0ef1
+
+Assessed index tree: d752aea100acf9ce6e6a841534d695bd156ac2d1
+
+### Implementation check for step 7 build-release-lifecycle (exchange 1) (round 1)
+
+Result:
+
+No. Step 7 has NOT been fully implemented.
+
+The restoration and recover command cover the stated intent and conflict rules, but classification violates the plan's O(p) per-phase bound. In `tools/release_workflow/lifecycle/restoration.py`, `_Assessor.files` calls `_state` for every owned path; `_state` calls `TransactionRecord.intent`, which scans the retained history in reverse. The restoration itself appends an intent per file, so the final classification and later recovery perform O(p * m) work for p paths and m intents, quadratic when m grows with p. Cache the latest applicable intent states once per classification and preserve last-intent-wins semantics.
+
+I inspected the restoration order, conditional ref/index writes, retained file comparisons, the 48 intent cases, late failures, lock handling, owner probes before and under the lock, completion of an owned valid tag, and the abandoned-lock cases. The new adapters retain their existing owners; no additional architecture or feature-integrity defect was established. The file sizes remain below the plan's ceiling. The current unit tests do not constrain repeated intent visits on a large retained history.
+
+Validation plan effects:
+
+The reviewed Step 7 rows already record the exact No verdict, the quadratic scan, and the missing bounded-work regression. I independently confirmed that assessment and reused the retained metadata unchanged. Only the Step 7 validation rows differ from the request baseline; the umbrella is unchanged. The retained manifest's assessed tree matches the live index. No implementation or test repair was made by this session.
+
+### Pre-repair mandatory checks and coverage for step 7 build-release-lifecycle (exchange 1) (round 1)
+
+The request reports a green ghog day --full=speed --whole-suite run, check.bat success, 100% measured line coverage, zero duration outliers, and zero exclusions. These are requestor results. The reviewer did not repeat the full walk, run coverage, or claim a fresh test pass. The bound scope is whole-suite with speed proof and fingerprint 686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6.
+
+Static review confirms the 48 parametrized intent cases and coverage of restoration order, stops, repeated recovery, abandoned locks, and newer record refusal. pyproject.toml measures tools, excluding tests and initializers among other configured omissions. Test support is exercised by the reviewed tests; no unreferenced top-level support symbol was identified. A non-timing regression bounding intent visits remains missing. A green line-coverage percentage does not prove that complexity bound.
+
+### Resolved validation set and sources for step 7 build-release-lifecycle (exchange 1) (round 1)
+
+The request records ghog day --full=speed --whole-suite, source project. No .review-validation declaration is present. The current resolver's built-in default is ghog day --full=speed, completed with the bound whole-suite selector. The resolved command and its project provenance agree with the request. The reviewer did not run that requestor-owned command.
+
+### Resolver drift and direction for step 7 build-release-lifecycle (exchange 1) (round 1)
+
+No resolver drift was found: the project default plus the bound whole-suite selector matches the request's command.
+
+### Repository state around validation for step 7 build-release-lifecycle (exchange 1) (round 1)
+
+The request index tree and retained baseline are c7e88b450d37492e4cb7d38758f73df8a47c0ef1. The retained assessed tree and live index are d752aea100acf9ce6e6a841534d695bd156ac2d1. The retained manifest was read before reuse and matches that assessed tree. The validation-state comparison reports the exact validation plan and `<index>`; the retained staged change is confined to the Step 7 reviewer metadata. No other tracked or untracked validation-side-effect path was reported. The umbrella digest comparison is unchanged, f83d5a00a1ee52a7e11775d47aeecfba5c731bb045933f5aefc78dac61855e7a.
+
+### Repair inventory for step 7 build-release-lifecycle (exchange 1) (round 1)
+
+Repairs made:
+
+- No implementation or test repairs were made.
+- The retained staged Step 7 validation update is review metadata only; this session reused it unchanged.
+- The current a.commit wording records the incomplete verdict; no commit was authorized or performed.
+
+Paths staged:
+
+- docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+- tests/unit/tools/release_workflow/lifecycle_support.py
+- tests/unit/tools/release_workflow/managed_transition_support.py
+- tests/unit/tools/release_workflow/recover_support.py
+- tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_generated_acceptance_tdd.py
+- tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+- tests/unit/tools/release_workflow/test_lifecycle_record/test_lifecycle_record_tdd.py
+- `tests/unit/tools/release_workflow/test_lifecycle_recover/__init__.py`
+- tests/unit/tools/release_workflow/test_lifecycle_recover/test_lifecycle_abandoned_lock_tdd.py
+- tests/unit/tools/release_workflow/test_lifecycle_recover/test_lifecycle_recover_tdd.py
+- `tests/unit/tools/release_workflow/test_lifecycle_restoration/__init__.py`
+- tests/unit/tools/release_workflow/test_lifecycle_restoration/test_lifecycle_restoration_intents_tdd.py
+- tests/unit/tools/release_workflow/test_lifecycle_restoration/test_lifecycle_restoration_tdd.py
+- tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+- tools/release_workflow/changelog/text.py
+- tools/release_workflow/cli.py
+- tools/release_workflow/lifecycle/messages.py
+- tools/release_workflow/lifecycle/record.py
+- tools/release_workflow/lifecycle/recover.py
+- tools/release_workflow/lifecycle/restoration.py
+- tools/release_workflow/managed_restoration.py
+
+### Commit plan assessment for step 7 build-release-lifecycle (exchange 1) (round 1)
+
+The independent checker succeeds with state valid, ready true, 21 staged paths, five ordered groups, and no diagnostics when given the explicit repository root. Its default root-discovery invocation failed to locate the linked checkout; the explicit-root rerun produced the trustworthy result. Group order is changelog parsing cost, restoration prerequisites, checked restoration, recover command, then Step 7 validation. I read a.commit and its subjects and file membership agree with the staged work. That mechanical pass does not establish implementation completeness.
+
+### Findings and boundaries for step 7 build-release-lifecycle (exchange 1) (round 1)
+
+Unresolved findings:
+
+- P2: Cache intent state once per classification. _Assessor.files repeatedly calls TransactionRecord.intent for each owned path, crossing the O(p) restoration-intent suffix each time. This makes the final classification and a retry O(p * m), quadratic for m proportional to p, contrary to the plan's O(p) per-phase bound. Index the latest intents once, or cache domain lookups, and add a unit test that bounds intent visits for many paths and retained restoration intents without using a timing threshold.
+
+Boundary-crossing work:
+
+- No boundary-crossing repair was made. The review-wait ownership and observability issue was diagnosed separately and does not change this staged Step 7 implementation.
+
+### Writer instructions for step 7 build-release-lifecycle (exchange 1) (round 1)
+
+Cache the last intent state by (kind, element), or cache each domain lookup used by the assessment, so classification takes O(p + m) for p owned paths and m retained intents. Preserve last-intent-wins semantics. Add a unit regression with many owned paths and a retained restoration history that counts intent visits or lookups instead of wall time. Update Step 7's performance and missing-work rows after the fix, refresh the required requestor validation evidence, and publish the next round from the resulting staged tree.
+
+### Decision rationale for step 7 build-release-lifecycle (exchange 1) (round 1)
+
+Identity, attributable staged scope, and mechanical commit grouping pass. The requestor reports green validation, and static review establishes the intent-table and recovery coverage, but completeness and resolution of findings fail on the quadratic classification scan and its absent bounded-work regression. The readiness floor is incomplete. Recommend changes-requested; this advisory answer authorizes no commit.
+
+### Final reviewer decision for step 7 build-release-lifecycle (exchange 1) (round 1)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-7-round-1 -->
+
+## Round 2 by requestor - Step 7
+
+- Recorded: 2026-12-25T23:28:02+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 7
+- Outcome: request
+
+### Review identity for step 7 build-release-lifecycle (round 2)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+Implementation step: 7
+Review round: 2
+
+### Code review evidence for step 7 build-release-lifecycle (round 2)
+
+request_index_tree: a4ea4e31628bdba263b63361bf666210f2ef0246
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: perf(release): skip the fence scan without fences
+group 1 path: tools/release_workflow/changelog/text.py
+group 1 path: tests/unit/tools/release_workflow/managed_transition_support.py
+group 1 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_generated_acceptance_tdd.py
+group 2: feat(release): tell why a file cannot be restored
+group 2 path: tools/release_workflow/managed_restoration.py
+group 2 path: tools/release_workflow/lifecycle/record.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_record/test_lifecycle_record_tdd.py
+group 3: feat(release): undo only what a release wrote
+group 3 path: tools/release_workflow/lifecycle/messages.py
+group 3 path: tools/release_workflow/lifecycle/restoration.py
+group 3 path: tests/unit/tools/release_workflow/lifecycle_support.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_restoration/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_restoration/test_lifecycle_restoration_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_restoration/test_lifecycle_restoration_intents_tdd.py
+group 4: feat(release): add the recover command
+group 4 path: tools/release_workflow/lifecycle/recover.py
+group 4 path: tools/release_workflow/cli.py
+group 4 path: tests/unit/tools/release_workflow/recover_support.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_recover/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_recover/test_lifecycle_recover_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_recover/test_lifecycle_abandoned_lock_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+group 5: test(release): check the imports module by module
+group 5 path: tests/unit/tools/test_package_exports.py
+group 6: docs(build-release-lifecycle): record step 7 validation
+group 6 path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: tests/unit/tools/release_workflow/lifecycle_support.py
+staged path: tests/unit/tools/release_workflow/managed_transition_support.py
+staged path: tests/unit/tools/release_workflow/recover_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_generated_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_record/test_lifecycle_record_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_recover/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_recover/test_lifecycle_abandoned_lock_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_recover/test_lifecycle_recover_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_restoration/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_restoration/test_lifecycle_restoration_intents_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_restoration/test_lifecycle_restoration_tdd.py
+staged path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+staged path: tests/unit/tools/test_package_exports.py
+staged path: tools/release_workflow/changelog/text.py
+staged path: tools/release_workflow/cli.py
+staged path: tools/release_workflow/lifecycle/messages.py
+staged path: tools/release_workflow/lifecycle/record.py
+staged path: tools/release_workflow/lifecycle/recover.py
+staged path: tools/release_workflow/lifecycle/restoration.py
+staged path: tools/release_workflow/managed_restoration.py
+```
+
+### Validation scope for step 7 build-release-lifecycle (round 2)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 7 build-release-lifecycle (round 2)
+
+Step 7 is fully implemented.
+
+- **Tests and coverage**: `ghog day --full=speed --whole-suite` ended with exit 0:
+  every test passes, coverage is 100, with 0 duration outliers and 0 exclusions.
+- **Static checks**: `check.bat` passes: ty, pyright, ruff, radon, vulture, file
+  size, Markdown and end of file.
+- **Architecture**: `classify` takes a record and a view and writes nothing. Refs,
+  index entries, files and the lock are written by their existing owners.
+- **Performance**: classification is O(n + m) in the owned paths and kept intents, with
+  one Git call for all index entries.
+- **Features**: `version`, `versions`, `changelog` and `fixes` behave as before.
+- **Search of the plan**: `reset|stash|clean` in the lifecycle finds one docstring
+  word and no Git call.
+
+### Implementation report for step 7 build-release-lifecycle (round 2)
+
+- **Restoration**: `classify` compares every element with the record and the
+  evidence. `run` undoes tag, branch, files in reverse, then index entries, each
+  as an intent that compares its element again. A second reading decides the
+  outcome.
+- **Conflicts**: one found in the first pass changes nothing. A later one stops the
+  writes and names every element that is not back.
+- **`recover`**: finds the pending transaction, proves its owner dead before the lock
+  and again under it, then restores or completes a release whose own valid tag is
+  in place. One question offers to remove the lock of a lost record.
+
+Differences from the plan's text:
+
+- `restore` returns a `Restoration`, the outcome plus its details, and takes the
+  `ProjectAccess` that holds the injected adapters.
+- `managed_restoration.py` and `record.py` changed, though the plan does not list
+  them. The record gains `physical` with its schema number still 1, since no
+  command has written a record yet.
+- A repository mutex timeout is tested as status 3 during a restoration. Status 1
+  before the first write belongs to Steps 9 and 12.
+- `changelog/text.py` skips the fence scan for a text without a fence mark. The
+  first full walk had failed on the CPU limit of an existing changelog test; no
+  limit was raised.
+- Restorations in tests store their files with a plain write, `write_plainly`.
+
+Change of this round:
+
+- `_Assessor` reads the kept intents once, into a dictionary where a later intent for
+  the same element replaces the earlier. Two tests cover it.
+- `test_package_exports.py` changed too. Its test of the engine's import graph took
+  0.23 s of CPU and had lost its local proof. Each engine module is now executed
+  alone and checked for what it imports itself, all 108 of them.
+
+Points worth a close look:
+
+- The table of 48 intent cases in `test_lifecycle_restoration_intents_tdd.py`.
+- The tag kept, with its manual command, when its creation was never confirmed.
+- The abandoned lock: record and lock are read again before the removal.
+
+No exclusion was added or raised.
+
+Writer notes: `.reviews/a.build-release-lifecycle.step7.journal.md` and
+`.reviews/a.build-release-lifecycle.step7.handoff.md`.
+
+### Change summary for step 7 build-release-lifecycle (round 2)
+
+Groups of `a.commit`, in order:
+
+1. `perf(release): skip the fence scan without fences`
+2. `feat(release): tell why a file cannot be restored`
+3. `feat(release): undo only what a release wrote`
+4. `feat(release): add the recover command`
+5. `test(release): check the imports module by module`
+6. `docs(build-release-lifecycle): record step 7 validation`
+
+Staged paths (22):
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/lifecycle_support.py`
+- `tests/unit/tools/release_workflow/managed_transition_support.py`
+- `tests/unit/tools/release_workflow/recover_support.py`
+- `tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_generated_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_record/test_lifecycle_record_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_recover/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_recover/test_lifecycle_abandoned_lock_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_recover/test_lifecycle_recover_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_restoration/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_restoration/test_lifecycle_restoration_intents_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_restoration/test_lifecycle_restoration_tdd.py`
+- `tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py`
+- `tests/unit/tools/test_package_exports.py`
+- `tools/release_workflow/changelog/text.py`
+- `tools/release_workflow/cli.py`
+- `tools/release_workflow/lifecycle/messages.py`
+- `tools/release_workflow/lifecycle/record.py`
+- `tools/release_workflow/lifecycle/recover.py`
+- `tools/release_workflow/lifecycle/restoration.py`
+- `tools/release_workflow/managed_restoration.py`
+
+### Writer response for step 7 build-release-lifecycle (round 2)
+
+Writer response:
+
+The finding of round 1 is accepted; there is no disagreement.
+
+- **Quadratic scan**: for each owned file, `_Assessor` searched the
+  whole intent history. It now reads the history once per classification, into a
+  dictionary keyed by kind and element, where the last intent wins.
+- **Bounded work**: `test_a_classification_reads_a_long_history_once` counts the
+  intents read for 30 files and 30 kept intents. It reads 30; with the old lookup
+  put back, the same test failed with 960.
+- **Last intent wins**: `test_the_last_intent_of_an_element_decides` puts older
+  intents before the current ones and expects the same classification.
+- **Validation plan**: the Step 7 rows say Yes again, with the new bound, and the
+  missing-work section is removed. The last group of `a.commit` follows.
+
+### Reviewer focus for step 7 build-release-lifecycle (round 2)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-7-round-2 -->
+
+## Round 2 by reviewer - Step 7
+
+- Recorded: 2026-12-25T23:32:57+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 7
+- Outcome: answer
+
+### Assessed index identity for step 7 build-release-lifecycle (exchange 1) (round 2)
+
+Baseline index tree: a4ea4e31628bdba263b63361bf666210f2ef0246
+
+Assessed index tree: 120113e39579027afab69eca7d3c5f7af504a1b6
+
+### Implementation check for step 7 build-release-lifecycle (exchange 1) (round 2)
+
+Result:
+
+Yes. Step 7 has been fully implemented.
+
+The restoration classifies the tag, branch, owned files and index before changing them, respects the four intent states, retains ambiguous tag creations, and restores in the required order through the existing adapters. Recovery checks a build that awaits its gate before and under the lock, completes an owned valid tag, and handles a lost record with a confirmed, revalidated abandoned-lock removal.
+
+The carried round-1 performance finding is resolved: the assessor builds one dictionary of latest intents, then uses constant-time lookups. The count-based regression test reads a 30-intent history exactly 30 times, and the companion test proves the last intent wins. Classification is O(n + m), apart from bounded filesystem and Git work. No performance issue needs addressing.
+
+Architecture: effects stay with the injected ref, index, managed-file, mutex and lock adapters. Reporting executes no proposed manual command. The new view, assessment, difference, restoration-step and recovery types fit the existing boundaries. No architecture issue needs fixing.
+
+Static unit coverage: the restoration tests include all 48 intent cases, first-pass and late conflicts, retries, missing evidence, linked paths and index locks; recovery tests cover pending states, owner uncertainty, valid-tag completion, schema refusal and abandoned-lock races. Existing tests exercise the modified record, file-restoration, changelog and CLI code. All changed executable production modules are inside the configured tools source scope; test support and omitted initializers have no production coverage percentage. No unit-tested class was found below 100% requiring completion. Coverage was not measured again.
+
+Feature integrity: no reset, stash or clean command is introduced, unrelated values are preserved, and a valid or ambiguously owned tag is not rolled back. The fence fast path preserves parsing, and the import test checks each engine module directly. No feature loss found.
+
+Validation plan effects:
+
+Updated only Step 7's unit-coverage and independent-evidence notes in docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md. The exact Yes verdict remains. No other step, document-level status or umbrella row changed.
+
+### Pre-repair mandatory checks and coverage for step 7 build-release-lifecycle (exchange 1) (round 2)
+
+No implementation repair was authorized or made. ghog check passed with exit 0, fail=0 and warn=0. ghog affected --no-cov --scope-file=.reviews/a.review-scope.code.v0.14.0.build-release-lifecycle.json passed with exit 0, fail=0 and warn=0. Both logs passed the freshness-flag check. The affected run used the published whole-suite capture. Neither command measured coverage.
+
+### Resolved validation set and sources for step 7 build-release-lifecycle (exchange 1) (round 2)
+
+The current resolver returns ghog day --full=speed --whole-suite, source project, matching the request. That validation remains requestor-owned and was not repeated by the reviewer.
+
+### Resolver drift and direction for step 7 build-release-lifecycle (exchange 1) (round 2)
+
+None. The built-in project default, whole-suite selector and absence of plan/request additions match the request.
+
+### Repository state around validation for step 7 build-release-lifecycle (exchange 1) (round 2)
+
+The received index matched a4ea4e31628bdba263b63361bf666210f2ef0246. The assessed index is 120113e39579027afab69eca7d3c5f7af504a1b6. The umbrella digest remained f83d5a00a1ee52a7e11775d47aeecfba5c731bb045933f5aefc78dac61855e7a. Before/after comparison found only the permitted Step 7 validation metadata among tracked paths, plus ignored logs, and no untracked effect. The raw comparison reports acceptable=false for that tracked metadata edit; inspection and attribution confirm it is confined to the reviewed step.
+
+### Repair inventory for step 7 build-release-lifecycle (exchange 1) (round 2)
+
+Repairs made:
+
+- Polishing-only review metadata: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md. Clarify production coverage scope and record independent round-2 evidence. The attributed patch matches the staged delta. No substantive repair.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/lifecycle_support.py`
+- `tests/unit/tools/release_workflow/managed_transition_support.py`
+- `tests/unit/tools/release_workflow/recover_support.py`
+- `tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_generated_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_record/test_lifecycle_record_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_recover/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_recover/test_lifecycle_abandoned_lock_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_recover/test_lifecycle_recover_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_restoration/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_restoration/test_lifecycle_restoration_intents_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_restoration/test_lifecycle_restoration_tdd.py`
+- `tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py`
+- `tests/unit/tools/test_package_exports.py`
+- `tools/release_workflow/changelog/text.py`
+- `tools/release_workflow/cli.py`
+- `tools/release_workflow/lifecycle/messages.py`
+- `tools/release_workflow/lifecycle/record.py`
+- `tools/release_workflow/lifecycle/recover.py`
+- `tools/release_workflow/lifecycle/restoration.py`
+- `tools/release_workflow/managed_restoration.py`
+
+### Commit plan assessment for step 7 build-release-lifecycle (exchange 1) (round 2)
+
+The independent checker reports state=valid, ready=true, 22 staged paths, six ordered groups and no diagnostics, both before assessment and after staging metadata. The changelog optimization precedes the restoration foundation, checked restoration and recover command; the module import test and validation documentation follow. Subjects and bodies describe those changes accurately. a.commit remains accurate and was not amended.
+
+### Findings and boundaries for step 7 build-release-lifecycle (exchange 1) (round 2)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 7 build-release-lifecycle (exchange 1) (round 2)
+
+No further rework is required by this review. The earlier quadratic-scan finding is resolved. Commit-ready is advisory and leaves the human convergence choice with the requestor workflow.
+
+### Decision rationale for step 7 build-release-lifecycle (exchange 1) (round 2)
+
+All six readiness results pass: exact identity and request-time index; complete Step 7 implementation; green reviewer checks and no static unit-coverage gap found; attributable staged scope; no unresolved current or carried finding; accurate a.commit grouping and subjects. Only permitted validation metadata changed. No literal Human guidance block authorized an implementation repair. Recommend commit-ready.
+
+### Final reviewer decision for step 7 build-release-lifecycle (exchange 1) (round 2)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-7-round-2 -->
+
+## Round 2 by human - Step 7 - human-confirmation
+
+- Recorded: 2026-12-25T23:43:45+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 7
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-2 -->
