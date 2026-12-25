@@ -26,6 +26,10 @@ only the commands of Steps 10 to 13 take. Until those ship, every handler
 refuses them, naming the commands. Each handler also declares its class below
 the project's tooling minimum; `reads` names the operations of a writer that
 only read, so they warn instead of stopping.
+
+Step 5 sends the tokens of `pre` through its own scanner before `argparse`,
+which then sees the engine options alone: a build argument such as `-k` is
+never a parser error. The words travel on as ordinary operation tokens.
 """
 
 from __future__ import annotations
@@ -51,6 +55,7 @@ if TYPE_CHECKING:
 
     from tools.release_workflow.bootstrap import Identity
     from tools.release_workflow.invocation import InvocationContext, InvocationRequest
+    from tools.release_workflow.lifecycle.words import BuildWords
 
 
 @dataclass(frozen=True)
@@ -138,6 +143,17 @@ def _single(values: list[str] | None, name: str) -> str | None:
     return values[0]
 
 
+def _build_words(argv: Sequence[str]) -> BuildWords | None:
+    """Scan the tokens of `pre`; any other command has no build words."""
+    if "pre" not in argv:
+        return None
+    # Only `pre` pays for the import of its scanner.
+    from tools.release_workflow.lifecycle.words import pre_tokens, scan  # noqa: PLC0415
+
+    tokens = pre_tokens(argv)
+    return None if tokens is None else scan(tokens)
+
+
 def _parse(argv: Sequence[str]) -> tuple[str, InvocationRequest]:
     """Keep parsing separate from identity, input reads and domain dispatch."""
     # Parsing loads configuration types only when an invocation needs them.
@@ -152,12 +168,14 @@ def _parse(argv: Sequence[str]) -> tuple[str, InvocationRequest]:
     parser.add_argument("--non-interactive", action="store_true")
     for option in _OPTIONS:
         parser.add_argument(f"--{option}", action="store_true" if option in _FLAGS else "append")
+    words = _build_words(argv)
     # Options may sit before, between or after the operation tokens.
-    parsed = parser.parse_intermixed_args(argv, namespace=_Arguments())
+    parsed = parser.parse_intermixed_args(argv if words is None else ("pre", *words.options), namespace=_Arguments())
     return parsed.command, InvocationRequest(
         _single(parsed.project_root, "project root"), _single(parsed.project_root_env, "project root selector"),
         _single(parsed.input_file, "input file"), _single(parsed.input_file_env, "input file selector"),
-        _single(parsed.text, "text"), parsed.input_stdin, parsed.non_interactive, tuple(parsed.operation),
+        _single(parsed.text, "text"), parsed.input_stdin, parsed.non_interactive,
+        tuple(parsed.operation) if words is None else words.tokens,
         parsed.accept, _single(parsed.commit_list_lines, "--commit-list-lines"),
         parsed.allow_unrelated_dirty, parsed.allow_modified_tooling, _single(parsed.transaction, "--transaction"),
         _single(parsed.invocation, "--invocation"), _single(parsed.admission_file, "--admission-file"),
