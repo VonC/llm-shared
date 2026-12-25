@@ -2868,3 +2868,375 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-4 -->
+
+## Round 1 by requestor - Step 6
+
+- Recorded: 2026-12-25T18:12:58+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 6
+- Outcome: request
+
+### Review identity for step 6 build-release-lifecycle (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+Implementation step: 6
+Review round: 1
+
+### Code review evidence for step 6 build-release-lifecycle (round 1)
+
+request_index_tree: ca0d07b6585e360dbe4dbe42d3ab902384bc3881
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): keep a durable transaction record
+group 1 path: tools/release_workflow/lifecycle/record_codec.py
+group 1 path: tools/release_workflow/lifecycle/record.py
+group 1 path: tools/release_workflow/lifecycle/transaction.py
+group 1 path: tests/unit/tools/release_workflow/lifecycle_support.py
+group 1 path: tests/unit/tools/release_workflow/test_lifecycle_record/__init__.py
+group 1 path: tests/unit/tools/release_workflow/test_lifecycle_record/test_lifecycle_record_tdd.py
+group 1 path: tests/unit/tools/release_workflow/test_lifecycle_record/test_lifecycle_record_pbt.py
+group 1 path: tests/unit/tools/release_workflow/test_lifecycle_transaction/__init__.py
+group 1 path: tests/unit/tools/release_workflow/test_lifecycle_transaction/test_lifecycle_transaction_tdd.py
+group 1 path: tests/unit/tools/release_workflow/test_lifecycle_transaction/test_lifecycle_transaction_pbt.py
+group 2: feat(release): find what a release left pending
+group 2 path: tools/release_workflow/managed_evidence.py
+group 2 path: tools/release_workflow/lifecycle/pending.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_pending/__init__.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_pending/test_lifecycle_pending_tdd.py
+group 3: feat(release): stop writers beside a pending one
+group 3 path: tools/release_workflow/lifecycle/__init__.py
+group 3 path: tools/release_workflow/lifecycle/admission.py
+group 3 path: tools/release_workflow/invocation.py
+group 3 path: tools/release_workflow/managed_transition.py
+group 3 path: tools/release_workflow/version_transition.py
+group 3 path: tools/release_workflow/versions.py
+group 3 path: tools/release_workflow/changelog/transition.py
+group 3 path: tools/release_workflow/changelog/commands.py
+group 3 path: tools/release_workflow/changelog/fixes_command.py
+group 3 path: tests/unit/tools/release_workflow/changelog_command_support.py
+group 3 path: tests/unit/tools/release_workflow/changelog_transition_support.py
+group 3 path: tests/unit/tools/release_workflow/minimum_support.py
+group 3 path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_recovery_acceptance_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+group 3 path: tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_admission/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_admission/test_lifecycle_admission_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_version_acceptance/test_version_acceptance_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_version_transition/test_version_cross_domain_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_version_transition/test_version_restoration_tdd.py
+group 4: docs(build-release-lifecycle): record step 6 validation
+group 4 path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: tests/unit/tools/release_workflow/changelog_command_support.py
+staged path: tests/unit/tools/release_workflow/changelog_transition_support.py
+staged path: tests/unit/tools/release_workflow/lifecycle_support.py
+staged path: tests/unit/tools/release_workflow/minimum_support.py
+staged path: tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_recovery_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json
+staged path: tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_admission/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_admission/test_lifecycle_admission_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_pending/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_pending/test_lifecycle_pending_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_record/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_record/test_lifecycle_record_pbt.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_record/test_lifecycle_record_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_transaction/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_transaction/test_lifecycle_transaction_pbt.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_transaction/test_lifecycle_transaction_tdd.py
+staged path: tests/unit/tools/release_workflow/test_version_acceptance/test_version_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_version_transition/test_version_cross_domain_tdd.py
+staged path: tests/unit/tools/release_workflow/test_version_transition/test_version_restoration_tdd.py
+staged path: tools/release_workflow/changelog/commands.py
+staged path: tools/release_workflow/changelog/fixes_command.py
+staged path: tools/release_workflow/changelog/transition.py
+staged path: tools/release_workflow/invocation.py
+staged path: tools/release_workflow/lifecycle/__init__.py
+staged path: tools/release_workflow/lifecycle/admission.py
+staged path: tools/release_workflow/lifecycle/pending.py
+staged path: tools/release_workflow/lifecycle/record.py
+staged path: tools/release_workflow/lifecycle/record_codec.py
+staged path: tools/release_workflow/lifecycle/transaction.py
+staged path: tools/release_workflow/managed_evidence.py
+staged path: tools/release_workflow/managed_transition.py
+staged path: tools/release_workflow/version_transition.py
+staged path: tools/release_workflow/versions.py
+```
+
+### Validation scope for step 6 build-release-lifecycle (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 6 build-release-lifecycle (round 1)
+
+Step 6 is fully implemented.
+
+- **Tests and coverage**: `ghog day --full=speed --whole-suite` ended with exit 0:
+  every test passes, coverage is 100, with 0 duration outliers and 0 exclusions.
+- **Static checks**: `check.bat` passes: ty, pyright, ruff, radon, vulture, file
+  size, Markdown and end of file.
+- **Native evidence**: `invocation.py` changed, so the git-cliff checks were run
+  again with git-cliff 2.14.2. All passed.
+- **Architecture**: `record.py` and `record_codec.py` are pure; the transaction,
+  the scan and the admission receive their writer, clock and process probe.
+- **Performance**: the artifact home is listed once for each scan, at its top
+  level. Each record change writes the record once.
+- **Features**: nothing changes for a standalone writer when nothing is pending.
+
+### Implementation report for step 6 build-release-lifecycle (round 1)
+
+- **Record**: one strict JSON record holds a transaction's baseline, plan, states,
+  intents and capability. It is replaced whole before each step it announces.
+- **Transaction**: `begin`, `advance`, `record_gate`, `plan`, `perform`, `retain`,
+  `resume` and `close`. An intent reads possibly applied before its write is issued.
+- **Scan**: `pending.scan` joins records, evidence, handoffs and the lock by id, and
+  names what no readable record explains.
+- **Admission**: `versions set`, `changelog`, `fixes init` and `fixes convert` stop
+  with status 2 beside a pending transaction. Below the minimum they are admitted,
+  fetch once, and are admitted again under their own lock.
+
+Differences from the plan's text:
+
+- The codec is a separate module, `record_codec.py`, for the size of `record.py`.
+- `admit_writer` also takes the process probe, as a keyword.
+- `changelog/commands.py`, `invocation.py`, `managed_evidence.py` and
+  `managed_transition.py` changed, though the plan does not list them.
+  `invocation.py` now lets a writer below the minimum start with a configuration it
+  may not read, so that it can fetch.
+- Two older tests expect the new message for evidence a release owns, and two
+  others the new behavior below the minimum.
+
+Points worth a close look:
+
+- `managed_transition.py` has exactly 550 lines.
+- Evidence whose owner cannot be read is left to `check_leftover`, which each
+  writer calls next and which names its files.
+
+No exclusion was added or raised.
+
+Writer notes: `.reviews/a.build-release-lifecycle.step6.journal.md` and
+`.reviews/a.build-release-lifecycle.step6.handoff.md`.
+
+### Change summary for step 6 build-release-lifecycle (round 1)
+
+Groups of `a.commit`, in order:
+
+1. `feat(release): keep a durable transaction record`
+2. `feat(release): find what a release left pending`
+3. `feat(release): stop writers beside a pending one`
+4. `docs(build-release-lifecycle): record step 6 validation`
+
+Staged paths (36):
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/changelog_command_support.py`
+- `tests/unit/tools/release_workflow/changelog_transition_support.py`
+- `tests/unit/tools/release_workflow/lifecycle_support.py`
+- `tests/unit/tools/release_workflow/minimum_support.py`
+- `tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_recovery_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+- `tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json`
+- `tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_admission/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_admission/test_lifecycle_admission_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pending/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pending/test_lifecycle_pending_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_record/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_record/test_lifecycle_record_pbt.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_record/test_lifecycle_record_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_transaction/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_transaction/test_lifecycle_transaction_pbt.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_transaction/test_lifecycle_transaction_tdd.py`
+- `tests/unit/tools/release_workflow/test_version_acceptance/test_version_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_version_transition/test_version_cross_domain_tdd.py`
+- `tests/unit/tools/release_workflow/test_version_transition/test_version_restoration_tdd.py`
+- `tools/release_workflow/changelog/commands.py`
+- `tools/release_workflow/changelog/fixes_command.py`
+- `tools/release_workflow/changelog/transition.py`
+- `tools/release_workflow/invocation.py`
+- `tools/release_workflow/lifecycle/__init__.py`
+- `tools/release_workflow/lifecycle/admission.py`
+- `tools/release_workflow/lifecycle/pending.py`
+- `tools/release_workflow/lifecycle/record.py`
+- `tools/release_workflow/lifecycle/record_codec.py`
+- `tools/release_workflow/lifecycle/transaction.py`
+- `tools/release_workflow/managed_evidence.py`
+- `tools/release_workflow/managed_transition.py`
+- `tools/release_workflow/version_transition.py`
+- `tools/release_workflow/versions.py`
+
+### Writer response for step 6 build-release-lifecycle (round 1)
+
+Writer response:
+
+This is the first round: there is no earlier feedback and no disagreement.
+
+### Reviewer focus for step 6 build-release-lifecycle (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-6-round-1 -->
+
+## Round 1 by reviewer - Step 6
+
+- Recorded: 2026-12-25T18:31:24+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 6
+- Outcome: answer
+
+### Assessed index identity for step 6 build-release-lifecycle (exchange 1) (round 1)
+
+Baseline index tree: ca0d07b6585e360dbe4dbe42d3ab902384bc3881
+
+Assessed index tree: da9b58c6101d04ba165452f23043ffb93c21f3fd
+
+### Implementation check for step 6 build-release-lifecycle (exchange 1) (round 1)
+
+Result:
+
+Yes. Step 6 has been fully implemented.
+
+The strict record and codec retain the captured baseline, append-only history, immutable gate result and forward-only intents. Transaction writes persist before their announced actions; retention saves the capability before handing off the lock, and resume reads again under ownership. Pending discovery joins records, handoffs, domain evidence and retained ownership. Each standalone writer checks admission under its own lock, including the second acquisition after a tooling-minimum fetch.
+
+Architecture: the record and codec are pure; transaction side effects use injected ports and the existing managed-write and lock boundaries. The codec split and the additional writer wiring are within step 6. No architecture issue needs fixing.
+
+Performance: discovery sorts entries in O(n log n), then joins by id in O(n). Complete record replacement is O(r) per saved record, as required. No performance issue needs fixing for the bounded artifact sets.
+
+Unit test coverage: the configured source is tools, with initializers and protocol-only files omitted. Static inspection of test_lifecycle_record, test_lifecycle_transaction, test_lifecycle_pending and test_lifecycle_admission found no missing executable branch requiring completion. Tests cover strict decoding, all states, durable intent boundaries, retention and transfer interruptions, orphan classification, all four writers, the one fetch and re-admission. Existing version and changelog tests exercise the modified wiring. No unit-tested class was found below 100% that needs completing. No new executable production module is outside the configured coverage scope. Coverage was not measured again.
+
+Feature integrity: ordinary standalone behavior remains intact without pending lifecycle work; finished lifecycle evidence remains retained and permits writers. The intentional minimum-version behavior fetches before trusting domain configuration. No feature loss found.
+
+Validation plan effects:
+
+Updated only the performance and unit-test evidence paragraphs under Step 6 in docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md. The exact Yes verdict remains. The other steps and document-level status remain as received; no umbrella row was completed.
+
+### Pre-repair mandatory checks and coverage for step 6 build-release-lifecycle (exchange 1) (round 1)
+
+No implementation repair was authorized or made. ghog check completed with exit 0, fail=0 and warn=0. ghog affected --no-cov --scope-file=.reviews/a.review-scope.code.v0.14.0.build-release-lifecycle.json completed with exit 0, fail=0 and warn=0. Both used the request-bound whole-suite scope; neither measured coverage. The check runner's timestamp helper failed because it did not import its PowerShell module; the executed check itself succeeded, and its fresh completed log was independently verified newer than the runner file. The affected runner's freshness flag succeeded. No validation command was repeated.
+
+### Resolved validation set and sources for step 6 build-release-lifecycle (exchange 1) (round 1)
+
+The current resolver returns ghog day --full=speed --whole-suite, source project, exactly matching the request. This is requestor-owned evidence and was not rerun by the reviewer.
+
+### Resolver drift and direction for step 6 build-release-lifecycle (exchange 1) (round 1)
+
+No resolver drift. The current policy uses the built-in project default and the whole-suite selector; no plan or request additions are present.
+
+### Repository state around validation for step 6 build-release-lifecycle (exchange 1) (round 1)
+
+The received index matched ca0d07b6585e360dbe4dbe42d3ab902384bc3881. The umbrella digest remained f83d5a00a1ee52a7e11775d47aeecfba5c731bb045933f5aefc78dac61855e7a. Before/after validation comparison found only the permitted Step 6 validation-plan edit among tracked paths, plus ignored validation logs; no untracked side effect. The helper's raw acceptable=false reflects that tracked metadata edit, which was inspected and attributed. The resulting assessed index is da9b58c6101d04ba165452f23043ffb93c21f3fd.
+
+### Repair inventory for step 6 build-release-lifecycle (exchange 1) (round 1)
+
+Repairs made:
+
+- Polishing-only review metadata: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md. Correct the sorting complexity description and record independent focused checks and the static coverage limit. The launcher proved the patch attributable; the staged delta exactly matches it. No substantive repair.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/changelog_command_support.py`
+- `tests/unit/tools/release_workflow/changelog_transition_support.py`
+- `tests/unit/tools/release_workflow/lifecycle_support.py`
+- `tests/unit/tools/release_workflow/minimum_support.py`
+- `tests/unit/tools/release_workflow/test_changelog_acceptance/test_changelog_recovery_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+- `tests/unit/tools/release_workflow/test_git_cliff_native_evidence/native_checks.v1.json`
+- `tests/unit/tools/release_workflow/test_invocation/test_invocation_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_admission/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_admission/test_lifecycle_admission_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pending/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pending/test_lifecycle_pending_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_record/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_record/test_lifecycle_record_pbt.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_record/test_lifecycle_record_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_transaction/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_transaction/test_lifecycle_transaction_pbt.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_transaction/test_lifecycle_transaction_tdd.py`
+- `tests/unit/tools/release_workflow/test_version_acceptance/test_version_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_version_transition/test_version_cross_domain_tdd.py`
+- `tests/unit/tools/release_workflow/test_version_transition/test_version_restoration_tdd.py`
+- `tools/release_workflow/changelog/commands.py`
+- `tools/release_workflow/changelog/fixes_command.py`
+- `tools/release_workflow/changelog/transition.py`
+- `tools/release_workflow/invocation.py`
+- `tools/release_workflow/lifecycle/__init__.py`
+- `tools/release_workflow/lifecycle/admission.py`
+- `tools/release_workflow/lifecycle/pending.py`
+- `tools/release_workflow/lifecycle/record.py`
+- `tools/release_workflow/lifecycle/record_codec.py`
+- `tools/release_workflow/lifecycle/transaction.py`
+- `tools/release_workflow/managed_evidence.py`
+- `tools/release_workflow/managed_transition.py`
+- `tools/release_workflow/version_transition.py`
+- `tools/release_workflow/versions.py`
+
+### Commit plan assessment for step 6 build-release-lifecycle (exchange 1) (round 1)
+
+The independent checker reports state=valid, ready=true, all 36 staged paths accounted for and no diagnostics. Automatic root discovery initially refused this linked worktree; --root supplied the exact checkout, and the check then succeeded. It was checked again after staging the validation metadata.
+
+The four groups remain accurate and ordered from the durable record to pending discovery, writer admission and validation documentation:
+
+1. feat(release): keep a durable transaction record
+2. feat(release): find what a release left pending
+3. feat(release): stop writers beside a pending one
+4. docs(build-release-lifecycle): record step 6 validation
+
+No a.commit amendment was needed.
+
+### Findings and boundaries for step 6 build-release-lifecycle (exchange 1) (round 1)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 6 build-release-lifecycle (exchange 1) (round 1)
+
+No rework is required by this review. The commit-ready recommendation is advisory; the human convergence choice remains with the requestor workflow.
+
+### Decision rationale for step 6 build-release-lifecycle (exchange 1) (round 1)
+
+All six readiness results pass: exact identity and request-time index; complete Step 6 implementation; green reviewer checks and no static unit-coverage gap found; attributable staged scope; no unresolved or carried findings; accurate a.commit membership, subjects and dependency order. Only permitted validation metadata changed. No literal Human guidance block was present, so no implementation repair was made. Recommend commit-ready.
+
+### Final reviewer decision for step 6 build-release-lifecycle (exchange 1) (round 1)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-6-round-1 -->
+
+## Round 1 by human - Step 6 - human-confirmation
+
+- Recorded: 2026-12-25T19:36:33+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 6
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-1 -->
