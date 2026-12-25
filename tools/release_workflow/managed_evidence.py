@@ -34,7 +34,8 @@ directory holds, or `None` when it cannot be listed.
 Step 2 of v0.14.0 build-release-lifecycle: `content_digest` and `file_digest`
 give the one form in which a recorded file, its copy and the file on disk are
 compared, `None` standing for absence, and `EvidenceEntry.read_copy` reads a
-retained copy from inside its directory.
+retained copy from inside its directory. Step 6 splits `evidence_among` from the
+listing, for the scan of pending transactions, which lists the home once.
 """
 
 from __future__ import annotations
@@ -49,7 +50,7 @@ from typing import TYPE_CHECKING, Protocol, cast
 from tools.release_workflow.managed_files import ManagedWriteError, authorize_write
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
     from datetime import datetime
     from pathlib import Path
 
@@ -445,8 +446,13 @@ def find_all_evidence(declaration: ArtifactDeclaration, *, domains: Sequence[Evi
     home = declaration.home
     if not home.is_dir():
         return ()
+    return evidence_among(sorted(home.iterdir()), domains=domains)
+
+
+def evidence_among(paths: Iterable[Path], *, domains: Sequence[EvidenceDomain] = DOMAINS) -> tuple[EvidenceEntry, ...]:
+    """Read the evidence directories of these domains among paths the caller already listed."""
     entries: list[EvidenceEntry] = []
-    for path in sorted(home.iterdir()):
+    for path in paths:
         domain = next((domain for domain in domains if path.name.startswith(domain.prefix)), None)
         if domain is not None and path.is_dir():
             entries.append(_entry(path, domain))
