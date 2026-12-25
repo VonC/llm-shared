@@ -717,8 +717,12 @@ No feature lost: a file replaced after the comparison is not used.
 
 ### Analysis of Step 5 implementation state
 
-Not started. Step 5 is not implemented because no module reads the legacy build
-words, recognizes a build owner or writes a handoff file.
+Yes. Step 5 has been fully implemented.
+
+`pre`'s tokens go through their own ordered scanner before `argparse`. The
+handoff file is encoded for both expansion modes, published without replacing
+anything, and read back strictly. The build owner is matched on the nearest
+command processor. No shipped command uses the last two yet: Step 10 ships `pre`.
 
 ### Goal for Step 5
 
@@ -735,27 +739,98 @@ is encoded, published and decoded exactly.
 
 ### What was implemented for Step 5
 
-_(empty — no check has taken place yet.)_.
+- **Words**: `words.scan` reads the tokens once, in order. An engine option is
+  read wherever it sits, with its value. Every row of the design's word table has
+  one result; a doubled word, `prj_error` included, is refused.
+- **Characters**: a word or build argument that holds `& | < > ^ % ! "` is
+  refused by name, whatever the entry kind. The value of an engine option is not
+  checked there, since a project root may hold `&`.
+- **Arguments for the gate**: `build_params` puts each argument between quotes.
+  Backslashes that end an argument are doubled, so they cannot escape the closing
+  quote.
+- **Dispatcher**: `cli._parse` finds the command `pre` behind any engine option
+  and gives `argparse` the engine options only. The words travel on in
+  `request.operation`, in a form that scans to the same words, so
+  `invocation.py` did not change and the native record stays valid.
+- **Handoff**: `Handoff` derives the eleven variables of each kind of build from
+  its fields, and refuses a mixed kind or the other kind's id. The file has the
+  owner comment, the mode detection and one block of assignments for each mode.
+- **Strict reader**: `decode` reads the first block, encodes the values again and
+  requires the same bytes. A cut or edited file is undecodable, never ordinary.
+- **Limits**: `check_size` counts the UTF-16 code units of the longer encoding:
+  7000 pass and 7001 are refused. A line break, NUL, the end-of-file character
+  and an unpaired surrogate are refused too.
+- **Build owner**: `build_owner` wants the whole owner command line on the
+  nearest `cmd.exe`, and `release_build_root` naming this root. A process whose
+  executable cannot be read ends the search, since it might be a nearer `cmd`.
+- **Changes from the plan's text**: `publish` takes the prepared artifacts alone,
+  which already hold the home. A build without an owner writes `unknown` in the
+  owner comment; a release without one stays refused by Step 10.
+- **Validation evidence**: `ghog day --whole-suite` ended with exit 0, and the speed
+  run before the review gives the coverage. A scratch run called real handoffs
+  through `cmd` in both modes: 18 titles, among them long non-ASCII ones, and
+  each control character a line can hold, at the start, middle and end of a title.
+  All arrived unchanged. The owner idiom of the plan was found through a real
+  process chain, and a nested `cmd /c` was not. Step 10 records these checks.
+- **Line counts**: `words.py` has 155 lines, `handoff.py` 203 and `owner.py` 62,
+  against estimates of 210, 330 and 130. `cli.py` has 267.
 
 ### New types or classes introduced for Step 5
 
-_(empty — no check has taken place yet.)_.
+- `BuildKind`: an ordinary build, a release or a snapshot.
+- `BuildWords`: the meaning of the tokens, with the arguments and engine options.
+- `WordsError`: words `pre` cannot accept, status 2.
+- `Handoff`: the values one `pre` hands to its build.
+- `HandoffError`: a value no handoff can carry, or an undecodable file, status 2.
+- `UnexpectedCommandError`: test support, a command the model of `cmd` does not
+  expect in a handoff.
 
 ### Architecture check for Step 5
 
-_(empty — no check has taken place yet.)_.
+- **Pure rules**: `words.py` and the codec of `handoff.py` read no file, process
+  or environment. Publication goes through `managed_files`, as every other write.
+- **Injected facts**: `owner.py` receives the ancestors, the environment and the
+  root. It queries no process itself.
+- **Dependency direction**: `words` depends on `handoff` for the size limit, and
+  `handoff` on the identifier forms of `invocation.py`. Neither knows the
+  dispatcher, which imports the scanner only for `pre`.
+- **One option list each**: the scanner names the options of `pre`; a test
+  compares them with the dispatcher's table.
+
+No, there is nothing that needs to be done at this stage.
 
 ### Performance check for Step 5
 
-_(empty — no check has taken place yet.)_.
+- **Scanner, encoder and reader**: O(n) in the length of the tokens or the file.
+- **Owner**: O(a) in the ancestors, stopping at the first command processor.
+- **Files**: one handoff is written; no directory is listed.
+
+No, there is nothing that needs to be done at this stage.
 
 ### Unit test coverage check for Step 5
 
-_(empty — no check has taken place yet.)_.
+- **`lifecycle/words.py`**: `test_lifecycle_words/` has a case for each row of the
+  table, each option position and each refused character, and a property on order
+  and spelling. It also covers the change of `cli.py`.
+- **`lifecycle/handoff.py`**: `test_lifecycle_handoff/` covers the three kinds, the
+  limits, publication and its failure, and sixteen damaged files. A property
+  takes any title through the model of `cmd` in both modes; another case takes
+  every supported character of three blocks of 4096.
+- **`lifecycle/owner.py`**: `test_lifecycle_owner/` covers the idiom, a prompt, a
+  nested processor, another root and unreadable processes.
+- **Scope of the evidence**: `pyproject.toml` measures `tools`; the speed run
+  gives the line coverage.
+
+No class to complete to reach 100%.
 
 ### Feature integrity for Step 5
 
-_(empty — no check has taken place yet.)_.
+- **Shipped commands**: every command but `pre` parses as before, even with a token
+  `pre` among its arguments.
+- **`pre`**: still unavailable, with status 2; contradictory words are now named
+  before that message.
+
+No feature lost.
 
 ---
 
