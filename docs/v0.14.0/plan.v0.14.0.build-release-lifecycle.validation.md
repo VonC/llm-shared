@@ -838,8 +838,12 @@ No feature lost.
 
 ### Analysis of Step 6 implementation state
 
-Not started. Step 6 is not implemented because no transaction record or pending
-scan exists, and the standalone writers know nothing of a release.
+Yes. Step 6 has been fully implemented.
+
+A transaction keeps one strict JSON record, replaced whole before each step it
+announces. One scan of the artifact home says what is pending, and the four
+standalone writers ask it under their own lock. No command starts a transaction
+yet: Steps 7 to 11 do.
 
 ### Goal for Step 6
 
@@ -855,27 +859,118 @@ four standalone writers consult it on admission.
 
 ### What was implemented for Step 6
 
-_(empty — no check has taken place yet.)_.
+- **Record**: `TransactionRecord` holds the design's fields and refuses a history
+  that does not follow the allowed changes. An unknown, missing, doubled or
+  mistyped field makes it unverifiable; another schema is refused by name.
+- **Private values**: the capability and the digest of the gate secret stay out of
+  `repr`, and no message repeats a value it refuses.
+- **Later versions**: `check_successor` lets a record add states, evidence and
+  intents. What was captured, the first gate result and the build are settled.
+- **Transaction**: `begin`, `advance`, `record_gate`, `plan`, `perform`, `retain`,
+  `resume` and `close`. The disk is written before the memory follows.
+- **Intents**: a write is recorded as possibly applied before it is issued. Only a
+  refusal the caller names proves a failure; any other error leaves it possibly
+  applied.
+- **Lock between processes**: the capability is saved before the lock is kept.
+  `resume` transfers a kept lock, or acquires one, then reads the record again. A
+  failure there gives the lock back as it was.
+- **Scan**: records, evidence, handoffs and the kept lock are joined by transaction
+  id. What no readable record explains is pending and named. An empty transaction
+  directory is residue only when nothing else has its id.
+- **Admission**: `versions set`, `changelog`, `fixes init` and `fixes convert` stop
+  with status 2 beside a pending transaction and pass beside a finished one.
+- **Below the minimum**: a writer takes the lock, admits itself, makes the one
+  fetch and compares again before any domain is read. It then releases the lock,
+  and its own locked run admits itself again.
+- **Changes from the plan's text**: the codec is a module of its own,
+  `record_codec.py`, since `record.py` had reached 539 lines. `admit_writer` also
+  takes the process probe.
+- **Files changed beyond the plan's list**: `changelog/commands.py` calls
+  `prepare_minimum`. `invocation.py` hands a writer below the minimum an untrusted
+  configuration instead of stopping, so that it can fetch.
+  `managed_evidence.py` classifies names already listed, and the lock protocol of
+  `managed_transition.py` gains `verify_held`.
+- **Native record**: the change of `invocation.py` made the git-cliff record stale.
+  Its checks were run again with git-cliff 2.14.2, and all passed.
+- **Validation evidence**: `ghog day --whole-suite` ended with exit 0. The search of
+  `record.py` for `capability|token` shows no value reaching a message.
+- **Line counts**: `record.py` has 475 lines, `record_codec.py` 102,
+  `transaction.py` 339, `pending.py` 239 and `admission.py` 183.
+  `managed_transition.py` has exactly 550 and `changelog/transition.py` 536.
 
 ### New types or classes introduced for Step 6
 
-_(empty — no check has taken place yet.)_.
+- `TransactionRecord`: everything a later process needs of one transaction.
+- `Kind`, `State`, `Outcome`, `Step`: what the transaction is, where it stands and
+  with which status it ends.
+- `Intent`, `IntentKind`, `IntentState`: one visible write and what is known of it.
+- `PathState`, `OwnedPath`, `KeptPath`, `Original`, `Target`,
+  `EvidenceDirectoryName`, `GateResult`: the parts of a record.
+- `RecordError`, `RecordSchemaError`, `RecordChangeError`: an unverifiable record,
+  another schema, and a change that is not allowed.
+- `Transaction`, `TransactionPorts`, `TransactionError`: the durable changes, their
+  injected boundaries and their failure.
+- `RootState`, `KnownTransaction`, `Orphan`, `Finding`: the result of one scan.
+- `WriterContext`, `PreparedWriter`: what an admission needs, and a writer whose
+  declarations can be trusted.
 
 ### Architecture check for Step 6
 
-_(empty — no check has taken place yet.)_.
+- **Pure data**: `record.py` and `record_codec.py` read no file, clock or process.
+- **Injected boundaries**: a transaction receives its writer, clock, probe and
+  capability source; the scan receives the probe.
+- **Existing owners kept**: record writes go through `managed_files`, the lock
+  through `operation_lock` and evidence through `managed_evidence`.
+- **Dependency direction**: the lifecycle depends on the managed transitions. The
+  four writers call the admission; `managed_transition.py` does not know it.
+
+No, there is nothing that needs to be done at this stage.
 
 ### Performance check for Step 6
 
-_(empty — no check has taken place yet.)_.
+- **Scan**: one listing of the artifact home and each transaction directory,
+  with O(n log n) sorting for deterministic order and O(n) joins by id.
+  The bounded artifact sets introduce no performance issue.
+- **Record**: each change writes the whole record once, in O(r) of its size, as
+  the design asks. Its owned paths are the release files of one project.
+- **Writers**: one scan for each admission; the fetch stays a single attempt.
+
+No, there is nothing that needs to be done at this stage.
 
 ### Unit test coverage check for Step 6
 
-_(empty — no check has taken place yet.)_.
+- **`record.py` and `record_codec.py`**: `test_lifecycle_record/` covers every state,
+  every pair of states, 30 damaged documents and what a later version may change.
+  A property reads back any text.
+- **`transaction.py`**: `test_lifecycle_transaction/` stops a run around the writes
+  of states, intents and the capability, then resumes from the disk. A property
+  checks the ids against the pattern of `invocation.py`.
+- **`pending.py`**: `test_lifecycle_pending/` covers each row of the design's table.
+- **`admission.py`**: `test_lifecycle_admission/` runs the four writers through
+  `cli.main`, above and below the minimum.
+- **Scope of the evidence**: `pyproject.toml` measures `tools`. A full run before
+  the native record was refreshed measured 100% of every file, with that record's
+  test as its one failure. The speed run before the review measures it again.
+
+- **Reviewer evidence**: `ghog check` and
+  `ghog affected --no-cov --scope-file=<round scope>` passed for round 1.
+  The scope is the whole suite, bound to the published request. Coverage was
+  assessed statically rather than measured again; the source files changed
+  in this step are inside the configured `tools` coverage scope. The tests
+  exercise the state, intent, lock, pending and admission branches.
+
+No unit-tested class was found below 100% that needs completing.
 
 ### Feature integrity for Step 6
 
-_(empty — no check has taken place yet.)_.
+- **Standalone writers**: unchanged when nothing is pending. Evidence left by a
+  standalone command keeps its own rules and messages.
+- **Evidence a release owns**: still stops a writer with status 2; the message now
+  names the transaction that is pending.
+- **Below the minimum**: the four writers used to stop at once. They now prepare the
+  artifact home and try one fetch first.
+
+No feature lost.
 
 ---
 
