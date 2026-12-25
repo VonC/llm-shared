@@ -1126,8 +1126,11 @@ No feature lost.
 
 ### Analysis of Step 8 implementation state
 
-Not started. Step 8 is not implemented because no code combines the Git,
-version, changelog, dirty, tooling and signing checks of a release.
+Yes. Step 8 has been fully implemented.
+
+`ReleasePreflight` runs the eleven checks and returns one `ReleasePlan`, before
+the lock with `run` and under it with `replan`. No command calls it yet: Step 9
+writes what it plans.
 
 ### Goal for Step 8
 
@@ -1143,27 +1146,127 @@ one plan the locked replan rebuilds.
 
 ### What was implemented for Step 8
 
-_(empty — no check has taken place yet.)_.
+- **Annotations**: `annotation.py` builds the prepared and the finalized tag
+  message, and item 2's reader classifies both. Notes that would mislead it are
+  refused, with the line named. A NUL is refused too, since Git ends a message
+  there.
+- **Dirty policy**: `dirty.py` sorts one listing into managed, exempt and unrelated
+  differences. A managed path is refused on either side of a rename or a copy,
+  whatever the option and the patterns say.
+- **Exemption patterns**: each is searched at the end of the root-relative path, as
+  the design says. The legacy filter anchored it on the whole path, so a pattern
+  that names only the end of a path now matches where it did not. Review round 1
+  found that a line with several leading flag groups was refused. A line is now
+  compiled as it is written, and its match must reach the end of the path.
+- **Order**: checks 2, 3, 4 and 10 run before the single tag fetch, and the others
+  after it. When no fetch is needed, check 10 runs between checks 9 and 11.
+- **Second plan**: `replan` reads the project and its declarations again, never
+  fetches and never asks. It refuses a minimum raised meanwhile. An unchanged
+  tooling keeps its first description and its consent.
+- **One listing**: each pass lists the project once and the tooling once. The digests
+  of the changelog files are taken just before that listing and compared after
+  the changelog is planned, so an edit made in between is refused.
+- **Interrupted writers**: check 3 also refuses the evidence of a `versions set` or a
+  `changelog` that did not end. It would stop the release after its first write.
+- **Owned paths**: check 11 refuses a path Git does not track as a regular file, and
+  a version source that lies in a changelog file. It records where a linked path
+  leads.
+- **Statuses**: every refusal is status 2, a Git or git-cliff failure included. Only a
+  repository another run keeps busy is status 1.
+- **Found by this check**: the worktree was listed twice in each pass, against the
+  design's cost section, and no test proved that git-cliff is downloaded only
+  after the fetch and the passing comparison. Both are corrected.
+- **AC1 rows**: the preflight half of each row has a named test in Step 1, 3, 4, 6 or 8.
+  Some rows also describe commands that do not exist yet: the warnings of `b`,
+  its `post` and the `build` route, `status` on a live namespace, `uver patch`,
+  the signature that fails at the commit, and the staged file that stays out of
+  the release commit. Those halves stay with the steps that add the commands.
+- **Test support**: the releasable project is in the new `preflight_support.py`. The
+  plan named `lifecycle_support.py`, which it would have taken to 533 lines.
+- **Validation evidence**: `ghog day --full=speed --whole-suite` ended with exit 0 and
+  coverage 100. The search of `preflight.py` for `write_bytes|write_text` finds
+  nothing.
+- **Line counts**: `annotation.py` has 85 lines, `dirty.py` 142 and `preflight.py` 481.
+  No split was needed.
 
 ### New types or classes introduced for Step 8
 
-_(empty — no check has taken place yet.)_.
+- `AnnotationError`, `DirtyError`, `PreflightError`: the refusals, each with its
+  status.
+- `KeptWork`: the exempt and the unrelated differences a release leaves as they are.
+- `PreflightPorts`: the queries, the minimum's adapters, git-cliff, the question, the
+  clock and the process probe.
+- `ReleasePlan`: the target, both domain plans, the owned paths, the kept work, the
+  tooling fingerprint and the tag message.
+- `ReleasePreflight`: the checks, inside one `with` block that deletes private tags.
 
 ### Architecture check for Step 8
 
-_(empty — no check has taken place yet.)_.
+- **Pure decisions**: `annotation.py` starts no process and reads no file. `dirty.py`
+  sorts a listing it is given, and reads only `.exempt-files`.
+- **Existing planners kept**: versions, changelog, tags, tooling and minimum are
+  checked by the modules that own them, used as they are.
+- **Injected boundaries**: Git runs through the invocation's own context. The
+  queries, git-cliff, the clock and the question are `PreflightPorts`, with
+  production defaults.
+- **Dependency direction**: the preflight depends on both domains, and neither knows
+  it: they still call only the lifecycle's admission. The default git-cliff
+  starter is the one `changelog` runs, taken from `changelog/commands.py`, so
+  both provision the same binary.
+- **Shared checks**: checks 2, 3, 4 and 10 are module functions, so Step 12 can call
+  them without a release.
+
+No, there is nothing that needs to be addressed.
 
 ### Performance check for Step 8
 
-_(empty — no check has taken place yet.)_.
+- **Dirty policy**: O(s × p) for s differences and p patterns, each path being tried
+  against the project's few patterns. A pattern found in a path is tried again
+  from each later character of that path, until a match reaches its end. Managed
+  paths are looked up in a set.
+- **Planning**: the version sources are planned twice in a pass, once at the snapshot
+  and once at the target, from one read of each file.
+- **Files**: each changelog file is read twice more in a pass, for its digest.
+- **Git**: one listing of each repository and one call for all index entries.
+
+No, there is no performance issue that needs to be addressed.
 
 ### Unit test coverage check for Step 8
 
-_(empty — no check has taken place yet.)_.
+- **`annotation.py`**: `test_lifecycle_annotation/` classifies both forms, and refuses
+  each misleading line, the NUL and a broken trailer.
+- **`dirty.py`**: `test_lifecycle_dirty/` covers the three classes, renames, copies,
+  unmerged paths and each invalid `.exempt-files`. Round 1's regressions run several
+  flag groups, verbose mode with a trailing comment, and longer suffixes.
+- **`preflight.py`**: `test_lifecycle_preflight/` has a refusal and a pass for each
+  check. A second file covers the order around the fetch, the second plan, the
+  private tags and contention.
+- **Nothing written**: `refused` compares the project files, the artifact home, the
+  index and the refs before and after a refusal. A test whose refusal follows an
+  edit made during the run cannot use it, and checks the message only.
+- **Scope of the evidence**: `pyproject.toml` measures `tools`, which holds the three
+  new modules. Test support carries no coverage percentage.
+- **Independent review evidence**: round 1 passed `ghog check` and
+  `ghog affected --no-cov --scope-file=<round scope>` using the published
+  whole-suite capture. Coverage was not measured again by the reviewer. The
+  validation resolver matched the request.
+
+- **Replacement review evidence**: round 2 passed `ghog check` and the bound
+  whole-suite `ghog affected --no-cov --scope-file=<round scope>` once each.
+  Freshness checks passed, and the current resolver still matches the request.
+  Static inspection confirms the flag, verbose-comment and suffix regressions
+  exercise the replacement matcher through `assess`. The carried finding is
+  resolved; coverage was not measured again.
+
+No, there is no unit-tested class below 100% that needs completing.
 
 ### Feature integrity for Step 8
 
-_(empty — no check has taken place yet.)_.
+- **Existing modules**: none is changed, so every shipped command behaves as before.
+- **`brel`**: the old alias and its dirty filter stay until the step that replaces
+  them.
+
+No feature lost.
 
 ---
 
