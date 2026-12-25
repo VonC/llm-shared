@@ -188,8 +188,12 @@ REM The package base drops the trailing `/simple/` of the index URL:
 REM .../repository/pnexus/simple/ -> .../repository/pnexus/packages/.
 set "LOCK_FILTER_SMUDGE=cat"
 set "LOCK_INDEX_BASE=%UV_INDEX_URL%"
-if defined LOCK_INDEX_BASE if "%LOCK_INDEX_BASE:~-1%"=="/" set "LOCK_INDEX_BASE=%LOCK_INDEX_BASE:~0,-1%"
-if defined LOCK_INDEX_BASE if /i "%LOCK_INDEX_BASE:~-7%"=="/simple" set "LOCK_INDEX_BASE=%LOCK_INDEX_BASE:~0,-7%"
+REM CMD expands substring expressions before IF can guard an undefined value.
+if not defined LOCK_INDEX_BASE goto:lock_filter_index_ready
+if "%LOCK_INDEX_BASE:~-1%"=="/" set "LOCK_INDEX_BASE=%LOCK_INDEX_BASE:~0,-1%"
+if not defined LOCK_INDEX_BASE goto:lock_filter_index_ready
+if /i "%LOCK_INDEX_BASE:~-7%"=="/simple" set "LOCK_INDEX_BASE=%LOCK_INDEX_BASE:~0,-7%"
+:lock_filter_index_ready
 if defined LOCK_INDEX_BASE set "LOCK_FILTER_SMUDGE=sed -E 's#https://pypi\.org/simple/?#%UV_INDEX_URL%#g; s#https://files\.pythonhosted\.org/packages/#%LOCK_INDEX_BASE%/packages/#g'"
 set "LOCK_INDEX_BASE="
 
