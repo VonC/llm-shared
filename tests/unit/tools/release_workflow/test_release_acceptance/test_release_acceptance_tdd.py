@@ -170,9 +170,9 @@ def test_mutation_writes_only_its_target_and_home(launcher_tooling: ToolingSimul
 @pytest.mark.parametrize("name", _ACCEPTANCE_NAMES)
 def test_shipped_registry_rejects_acceptance_names(name: str, launcher_tooling: ToolingSimulation, git_sandbox: GitSandbox,
                                                    lock_facts: LockFacts) -> None:
-    """Only in-process injection reaches the acceptance handlers; production ships the version and changelog pairs only."""
+    """Only in-process injection reaches the acceptance handlers; production ships its own commands only."""
     assert set(handlers(lock_facts)) == set(_ACCEPTANCE_NAMES)
-    assert set(cli.SHIPPED_HANDLERS) == {"version", "versions", "changelog", "fixes"}
+    assert set(cli.SHIPPED_HANDLERS) == {"version", "versions", "changelog", "fixes", "recover"}
     result = launcher_tooling.run([name, "--project-root", str(git_sandbox.home / "B")], sandbox=git_sandbox,
                                   cwd=git_sandbox.home, handlers=None)
     assert result.returncode == _INVALID

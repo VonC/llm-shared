@@ -269,9 +269,9 @@ def test_changelog_inputs_fail_before_any_read(argv: list[str], message: str, tm
     assert message in capsys.readouterr().err
 
 
-def test_only_the_version_and_changelog_commands_ship() -> None:
-    """Step 9 of version-sources ships `version` and `versions`, Step 13 of changelog-management `changelog` and `fixes`."""
-    assert set(cli.SHIPPED_HANDLERS) == {"version", "versions", "changelog", "fixes"}
+def test_only_the_finished_commands_ship() -> None:
+    """`version`, `versions`, `changelog` and `fixes`, then `recover` with Step 7 of build-release-lifecycle."""
+    assert set(cli.SHIPPED_HANDLERS) == {"version", "versions", "changelog", "fixes", "recover"}
 
 
 _TRANSACTION = "20261216T101502-8f3c2a91d04e7b65"
@@ -283,7 +283,7 @@ _LIFECYCLE: dict[str, tuple[list[str], str]] = {
 
 
 @pytest.mark.parametrize("option", _LIFECYCLE)
-@pytest.mark.parametrize("operation", [["version"], ["versions", "list"], ["changelog"], ["fixes", "init"]])
+@pytest.mark.parametrize("operation", [["version"], ["versions", "list"], ["changelog"], ["fixes", "init"], ["recover"]])
 def test_a_lifecycle_option_is_refused_before_any_read(option: str, operation: list[str], tmp_path: Path,
                                                        monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     """No shipped handler takes one; the message names the commands that do."""
@@ -326,12 +326,13 @@ def test_a_malformed_identifier_is_refused_before_any_read(option: str, value: s
 
 
 def test_every_shipped_operation_has_one_class() -> None:
-    """The writers stop below the minimum and the readers warn, as the design's table lists."""
+    """The writers stop below the minimum, the readers warn and `recover` needs the record alone, as the design's table lists."""
     operations = {
         ("version", ()): MinimumClass.WARNS, ("versions", ("list",)): MinimumClass.WARNS, ("versions", ("check",)): MinimumClass.WARNS,
         ("versions", ("range", "v1.0.0")): MinimumClass.WARNS, ("versions", ("set", "1.0.0")): MinimumClass.STOPS,
         ("changelog", ()): MinimumClass.STOPS, ("changelog", ("v1.0.0",)): MinimumClass.STOPS,
         ("fixes", ("init",)): MinimumClass.STOPS, ("fixes", ("convert",)): MinimumClass.STOPS, ("fixes", ("dry-run",)): MinimumClass.WARNS,
+        ("recover", ()): MinimumClass.RECORD_ONLY,
     }
     assert {key: cli.SHIPPED_HANDLERS[key[0]].minimum_class(key[1]) for key in operations} == operations
     assert {name for name, _ in operations} == set(cli.SHIPPED_HANDLERS)

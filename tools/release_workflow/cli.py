@@ -30,6 +30,9 @@ only read, so they warn instead of stopping.
 Step 5 sends the tokens of `pre` through its own scanner before `argparse`,
 which then sees the engine options alone: a build argument such as `-k` is
 never a parser error. The words travel on as ordinary operation tokens.
+
+Step 7 ships `recover`, which reads no declaration of the project: a release
+must stay recoverable whatever `.release.ini` says.
 """
 
 from __future__ import annotations
@@ -46,6 +49,7 @@ from tools.release_workflow import versions
 from tools.release_workflow.changelog import commands, fixes_command
 from tools.release_workflow.inputs import read_payload, stdin_is_console
 from tools.release_workflow.lifecycle.minimum_class import MinimumClass
+from tools.release_workflow.lifecycle.recover import RecoverCommand
 from tools.release_workflow.results import OperationResult, configure_stream, render
 from tools.release_workflow.runtime_identity import RuntimeIdentity
 
@@ -99,6 +103,7 @@ SHIPPED_HANDLERS: Mapping[str, Handler] = MappingProxyType({
     "changelog": Handler(commands.ChangelogCommand(), validate_arguments=commands.validate_changelog,
                          options=frozenset({"accept", "commit-list-lines"}), validate_options=commands.validate_options),
     "fixes": Handler(fixes_command.FixesCommand(), validate_arguments=fixes_command.validate_fixes, reads=frozenset({"dry-run"})),
+    "recover": Handler(RecoverCommand(), minimum=MinimumClass.RECORD_ONLY),
 })
 
 
