@@ -6,8 +6,9 @@
 
 🤖 The Doskey aliases loaded by `senv.bat` plus the `bin\*.bat` launchers
 they wrap. The aliases exist only in an interactive `cmd`; the launchers
-work from any shell — each self-locates the llm-shared folder and its
-bundled Python from its own path.
+work from any shell. Each self-locates the llm-shared folder; Python tools
+also locate the bundled interpreter. Review-state transfer uses Windows
+PowerShell, Git, and robocopy directly.
 
 ## Invocation model
 
@@ -108,6 +109,7 @@ trims a file; the alias forwards every argument. See
 | `mds.ps1` | `tools\serve_docs\serve_docs.py` | serve a markdown folder as a local website and open the browser (PowerShell so Ctrl-C stops it without cmd's terminate-batch question) |
 | `tth.bat` | `tools\trim_thinking_cli.py` | trim an exported conversation from a file or the clipboard, result to the clipboard |
 | `copy_conversation.bat` | `tools\copy_conversation.py` | render the running Claude or Codex session unwrapped, trim it as `tth` does, and put it under a `<tab title>:` line in the clipboard; the `copy-conversation` skill calls it |
+| `review_state_transfer.bat` (`reviewstate`) | `tools\review_state_transfer.ps1` | snapshot selected private `.reviews` files or restore them without deleting local files; [command reference](review-state-transfer.md) |
 | `python_check.bat` | vulture, big-file check, `enforce_eof.py` | the check station of the walk |
 | `python_check_types.bat` | type checking | the typing gate |
 | `ghog_cycle.bat` | `bin\ghog.bat` | activate once for a sequence; default `day` alone, following level selection; stop at the first nonzero exit |
