@@ -284,10 +284,12 @@ _FUTURE = "[tooling]\nminimum-version = 9.0.0\n[future]\nx = 1\n"
 
 
 def test_a_writer_stops_below_the_minimum(git_sandbox: GitSandbox) -> None:
-    """The tooling's version cannot be read here, so the comparison fails closed before any domain."""
+    """The tooling's version cannot be read here; its command gets no declaration, and may still fetch the tooling's tags."""
     _declare(git_sandbox, _FUTURE)
+    value = context(git_sandbox, invocation.InvocationRequest(project_root=".."))
+    assert not any("minimum-version" in line for line in value.diagnostics)
     with pytest.raises(UntrustedConfigurationError, match=r"minimum-version = 9\.0\.0"):
-        context(git_sandbox, invocation.InvocationRequest(project_root=".."))
+        _ = value.configuration
 
 
 def test_a_reader_warns_and_reads_no_declaration(git_sandbox: GitSandbox) -> None:

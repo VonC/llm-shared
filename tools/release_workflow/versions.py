@@ -29,7 +29,9 @@ completed standalone residue, so each warning names the domain of the
 evidence it reports, with the same remedies. Since Step 4 of v0.14.0
 build-release-lifecycle, `version` and `versions range` read no declaration, so
 they answer below the project's tooling minimum; `list` and `check` need the
-declared sources and then fail with status 2.
+declared sources and then fail with status 2. Since Step 6, `versions set` below
+that minimum is admitted under the operation lock and fetches the tooling's tags
+once before it reads any source.
 
 `cli.SHIPPED_HANDLERS` builds the two handlers from `show_version`,
 `VersionsCommand` and `validate_versions`, because this module must not import
@@ -102,9 +104,9 @@ def _relative(root: Path, path: Path) -> str:
 
 
 def _failed(command: str, exc: ValueError, warnings: tuple[str, ...]) -> OperationResult:
-    """Report a refused command with the status its error carries, 1 when it carries none."""
+    """Report a refused command with the status its error carries, 1 when it carries none, then the notes it gathered."""
     status: int = getattr(exc, "exit_code", 1)
-    return OperationResult(status, diagnostics=(*warnings, f"{command} failed: {exc}"))
+    return OperationResult(status, diagnostics=(*warnings, f"{command} failed: {exc}", *getattr(exc, "__notes__", ())))
 
 
 def _inputs(context: InvocationContext) -> VersionInputs:
@@ -202,7 +204,7 @@ class VersionsCommand:
         """Run the operation the validator accepted."""
         operation, *arguments = context.operation
         if operation == "set":
-            return self._set(_inputs(context), arguments[0])
+            return self._set(context, arguments[0])
         warnings = leftover_warnings(context.artifacts)
         try:
             result = _READS[operation](context, arguments)
@@ -210,18 +212,24 @@ class VersionsCommand:
             return _failed(f"versions {operation}", exc, warnings)
         return OperationResult(result.status, result.data, (*warnings, *result.diagnostics))
 
-    def _set(self, inputs: VersionInputs, token: str) -> OperationResult:
+    def _set(self, context: InvocationContext, token: str) -> OperationResult:
+        """Run the transition once the tooling reaches the minimum the project declares."""
+        from tools.release_workflow.lifecycle import admission  # noqa: PLC0415
+
+        command = f"versions set {token}"
+        try:
+            return admission.prepare_minimum(context, self.ports).run(lambda ready: self._transition(ready, token, command))
+        except ValueError as exc:
+            return _failed(command, exc, ())
+
+    def _transition(self, context: InvocationContext, token: str, command: str) -> OperationResult:
         """Run the transition and print each changed field, or `unchanged`."""
         from tools.release_workflow import version_transition  # noqa: PLC0415
         from tools.release_workflow.sources import model  # noqa: PLC0415
 
-        command = f"versions set {token}"
         ports = self.ports or version_transition.DEFAULT_PORTS
-        try:
-            result = version_transition.set_versions(inputs, model.VersionToken.parse(token), ports=ports)
-        except ValueError as exc:
-            return _failed(command, exc, ())
-        rows = [(_relative(inputs.project.root, change.path), change.field, change.old, change.new) for change in result.changes]
+        result = version_transition.set_versions(_inputs(context), model.VersionToken.parse(token), ports=ports)
+        rows = [(_relative(context.project.root, change.path), change.field, change.old, change.new) for change in result.changes]
         data = "unchanged\n" if result.outcome is version_transition.TransitionOutcome.UNCHANGED else _lines(rows)
         summary = () if result.status == 0 else (f"{command} failed: {result.outcome}",)
         return OperationResult(result.status, data, (*result.diagnostics, *summary))

@@ -24,6 +24,10 @@ dry-run"; design decision Q22; requirement Q17, Q20 and Q24). Like
   happened and what to change; `init` and `convert` print `unchanged`.
   `convert` first fails with status 2 when `.changelog-fixes.toml` exists,
   testing only that the file exists.
+
+Step 6 of v0.14.0 build-release-lifecycle: `init` and `convert` stop with status 2
+on a pending release or snapshot, checked under the operation lock. Below the
+project's tooling minimum they fetch the tooling's tags once, before any read.
 """
 
 from __future__ import annotations
@@ -101,6 +105,20 @@ class FixesCommand:
 
     def __call__(self, context: InvocationContext) -> OperationResult:
         """Run the operation the validator accepted, in the mode `.release.ini` sets."""
+        from tools.release_workflow.lifecycle.admission import (  # noqa: PLC0415
+            prepare_minimum,
+        )
+
+        operation = context.operation[0]
+        try:
+            if operation == "dry-run":
+                return self._run(context, operation)
+            return prepare_minimum(context, self.ports).run(lambda ready: self._run(ready, operation))
+        except ValueError as exc:
+            return failed(f"fixes {operation}", exc)
+
+    def _run(self, context: InvocationContext, operation: str) -> OperationResult:
+        """Run one operation on declarations the tooling can trust."""
         from tools.release_workflow.changelog.settings import (  # noqa: PLC0415
             Mode,
             settings_from,
@@ -109,17 +127,12 @@ class FixesCommand:
             DEFAULT_PORTS,
         )
 
-        operation = context.operation[0]
-        command = f"fixes {operation}"
-        try:
-            settings = settings_from(context.configuration.sections)
-            if settings.mode is Mode.CURATED:
-                return _curated(context, operation)
-            if operation == "dry-run":
-                return _dry_run(context, tuple(archive.file for archive in settings.archives))
-            return _create(context, operation, DEFAULT_PORTS if self.ports is None else self.ports)
-        except ValueError as exc:
-            return failed(command, exc)
+        settings = settings_from(context.configuration.sections)
+        if settings.mode is Mode.CURATED:
+            return _curated(context, operation)
+        if operation == "dry-run":
+            return _dry_run(context, tuple(archive.file for archive in settings.archives))
+        return _create(context, operation, DEFAULT_PORTS if self.ports is None else self.ports)
 
 
 def _curated(context: InvocationContext, operation: str) -> OperationResult:
@@ -188,6 +201,7 @@ def _create(context: InvocationContext, operation: str, ports: TransitionPorts) 
     The first plan, with no lock, refuses a conversion and reports `unchanged` without preparing the artifact home.
     """
     from tools.release_workflow.artifacts import prepare_artifacts  # noqa: PLC0415
+    from tools.release_workflow.lifecycle.admission import admit_writer  # noqa: PLC0415
     from tools.release_workflow.managed_evidence import STANDALONE  # noqa: PLC0415
     from tools.release_workflow.managed_transition import (  # noqa: PLC0415
         TransitionError,
@@ -206,7 +220,7 @@ def _create(context: InvocationContext, operation: str, ports: TransitionPorts) 
         msg = f"another operation holds this project, so nothing is written: {exc}"
         raise TransitionError(msg, exit_code=1) from exc
     try:
-        notices = check_leftover(context.artifacts, STANDALONE, ports)
+        notices = check_leftover(context.artifacts, STANDALONE, ports, finished=admit_writer(context, lock, probe=ports.probe))
         planned = _content(context, ports.view(), operation)
         result = OperationResult(0, _UNCHANGED, notices) if planned is None else _write(prepared, planned, notices, ports)
     except BaseException:

@@ -65,7 +65,10 @@ if TYPE_CHECKING:
     from tests.unit.tools.release_workflow.acceptance_support import LockFacts
     from tests.unit.tools.release_workflow.changelog_cliff_fake import FakeStarter
     from tests.unit.tools.release_workflow.managed_transition_support import Recorder
-    from tools.release_workflow.artifacts import PreparedArtifacts
+    from tools.release_workflow.artifacts import (
+        ArtifactDeclaration,
+        PreparedArtifacts,
+    )
     from tools.release_workflow.changelog.transition import ChangelogContext
     from tools.release_workflow.windows_process import ProcessIdentity, ProcessState
 
@@ -145,6 +148,10 @@ class _FailingRelease:
         """Take the real lock."""
         self.lock.acquire()
         return self
+
+    def verify_held(self, declaration: ArtifactDeclaration) -> PreparedArtifacts:
+        """Check the real lock."""
+        return self.lock.verify_held(declaration)
 
     def release(self) -> None:
         """Release the real lock, then fail."""

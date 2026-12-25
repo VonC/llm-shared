@@ -111,11 +111,15 @@ class MinimumWorld:
         """Answer the declared state of a process, unknown by default."""
         return self.states.get(owner, ProcessState.UNKNOWN)
 
+    @property
+    def ports(self) -> MinimumPorts:
+        """Return the boundaries of a check, on these declared facts."""
+        return MinimumPorts(refs=self._refs, mutex=self._mutex, owner=lambda: self.owner, probe=self._probe)
+
     def check(self, required: str | None = "1.2.0") -> MinimumCheck:
         """Start one invocation that requires this version."""
-        ports = MinimumPorts(refs=self._refs, mutex=self._mutex, owner=lambda: self.owner, probe=self._probe)
         minimum = None if required is None else VersionToken.parse(required)
-        return MinimumCheck(validate_project(self.project, self.simulation.git), minimum, self.tooling, self.simulation.git, ports=ports)
+        return MinimumCheck(validate_project(self.project, self.simulation.git), minimum, self.tooling, self.simulation.git, ports=self.ports)
 
 
 def replaced_after_reading(monkeypatch: pytest.MonkeyPatch, path: Path, text: str) -> list[Path]:

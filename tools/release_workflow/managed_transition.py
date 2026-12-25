@@ -119,14 +119,13 @@ class TransitionOutcome(StrEnum):
     @property
     def applied(self) -> bool:
         """Tell whether the planned writes are in place."""
-        return self in _APPLIED
+        return self in (TransitionOutcome.APPLIED, TransitionOutcome.APPLIED_CLEANUP_FAILED)
 
 
 _STATUSES = {
     TransitionOutcome.APPLIED: 0, TransitionOutcome.UNCHANGED: 0, TransitionOutcome.RESTORED: 1,
     TransitionOutcome.RESTORATION_INCOMPLETE: 3, TransitionOutcome.APPLIED_CLEANUP_FAILED: 1,
 }
-_APPLIED = frozenset({TransitionOutcome.APPLIED, TransitionOutcome.APPLIED_CLEANUP_FAILED})
 
 
 class TransitionError(ValueError):
@@ -147,6 +146,9 @@ class TransitionLock(Protocol):
 
     def release(self) -> None:
         """Release the lock or fail with `OperationLockError`."""
+
+    def verify_held(self, declaration: ArtifactDeclaration) -> PreparedArtifacts:
+        """Prove the lock is held for this artifact home, or fail with `OperationLockError`."""
         ...
 
 
@@ -335,12 +337,11 @@ def apply_writes(call: TransitionCall, writes: Sequence[PlannedWrite], *, verify
         return _restored(call, evidence, tuple(written), (str(exc),), left)
     if not call.standalone:
         return ManagedResult(TransitionOutcome.APPLIED, (), RestoreHandle(call, evidence, tuple(written)))
-    applied = ManagedResult(TransitionOutcome.APPLIED)
     try:
         evidence.delete(ports.remove)
     except EvidenceError as exc:
-        return applied.with_problem(f"cleanup failed: {exc}", call.domain.applied)
-    return applied
+        return ManagedResult(TransitionOutcome.APPLIED).with_problem(f"cleanup failed: {exc}", call.domain.applied)
+    return ManagedResult(TransitionOutcome.APPLIED)
 
 
 def _recorded(writes: Sequence[PlannedWrite], captures: Sequence[Captured] | None) -> Sequence[Captured]:
@@ -476,10 +477,9 @@ def _restored(call: TransitionCall, evidence: EvidenceDirectory, written: tuple[
     unrestored = [item for item in written if item.write.path in left or not _holds(view, item.write.path, item.before)]
     if not unrestored:
         restored = ManagedResult(TransitionOutcome.RESTORED, (*diagnostics, call.domain.restored.format(count=len(written))))
-        if not call.standalone:
-            return restored
         try:
-            evidence.delete(call.ports.remove)
+            if call.standalone:
+                evidence.delete(call.ports.remove)
         except EvidenceError as exc:
             return restored.with_problem(f"the restored evidence {evidence.path} could not be deleted: {exc}; inspect it and remove it",
                                          call.domain.applied)

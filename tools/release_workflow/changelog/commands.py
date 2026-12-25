@@ -40,6 +40,10 @@ lock, as any check failure does.
 Code review round 2 of Step 13: the looked-up section is decoded strictly.
 The lookup has already refused bytes that are not UTF-8 with status 2 and
 nothing on stdout, so no replacement character is ever printed.
+
+Step 6 of v0.14.0 build-release-lifecycle: below the project's tooling minimum,
+the command is admitted under the operation lock and fetches the tooling's tags
+once before it reads its mode.
 """
 
 from __future__ import annotations
@@ -180,17 +184,20 @@ class ChangelogCommand:
     ports: TransitionPorts | None = None
 
     def __call__(self, context: InvocationContext) -> OperationResult:
+        """Run the command once the tooling reaches the minimum the project declares."""
+        from tools.release_workflow.lifecycle import admission  # noqa: PLC0415
+
+        try:
+            return admission.prepare_minimum(context, self.ports).run(self._run)
+        except ValueError as exc:
+            return failed(_command(context), exc)
+
+    def _run(self, context: InvocationContext) -> OperationResult:
         """Validate or look up a curated changelog, or run the generated transition."""
         from tools.release_workflow.changelog import settings  # noqa: PLC0415
 
-        command = _command(context)
-        try:
-            declared = settings.settings_from(context.configuration.sections)
-            if declared.mode is settings.Mode.CURATED:
-                return _curated(context, declared)
-            return self._generated(context)
-        except ValueError as exc:
-            return failed(command, exc)
+        declared = settings.settings_from(context.configuration.sections)
+        return _curated(context, declared) if declared.mode is settings.Mode.CURATED else self._generated(context)
 
     def _generated(self, context: InvocationContext) -> OperationResult:
         """Run the transition, then print its written records or its preview, its notices and diagnostics on stderr."""

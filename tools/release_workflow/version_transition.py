@@ -42,6 +42,11 @@ now looks for both prefixes (design decision Q31): `writing`,
 `restoration-incomplete` or unreadable changelog evidence, and changelog
 evidence another lifecycle transaction owns, stop `versions set` with status
 2, and completed standalone changelog residue is removed with a notice.
+
+Step 6 of v0.14.0 build-release-lifecycle: a standalone call is admitted under
+its lock before that check, so a pending release or snapshot stops it with
+status 2 even after a crash freed the lock. The kept evidence of a finished
+transaction stops neither a standalone call nor a later release.
 """
 
 from __future__ import annotations
@@ -51,6 +56,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from tools.release_workflow.artifacts import prepare_artifacts
+from tools.release_workflow.lifecycle.admission import admit_writer, finished_owners
 from tools.release_workflow.managed_evidence import (
     STANDALONE,
     VERSION_DOMAIN,
@@ -163,7 +169,7 @@ def set_versions(inputs: VersionInputs, target: VersionToken, *, lifecycle: Life
         except OperationLockError as exc:
             msg = f"the lifecycle lock cannot be used for this project: {exc}"
             raise TransitionError(msg, exit_code=1) from exc
-        return _transition(inputs, target, TransitionCall(prepared, _DOMAIN, owner, str(target), ports))
+        return _transition(inputs, target, TransitionCall(prepared, _DOMAIN, owner, str(target), ports), finished_owners(inputs))
     plan_transition(inputs, target, ports.view())
     prepared = prepare_artifacts(inputs.artifacts, inputs.git)
     try:
@@ -172,7 +178,8 @@ def set_versions(inputs: VersionInputs, target: VersionToken, *, lifecycle: Life
         msg = f"another operation holds this project: {exc}"
         raise TransitionError(msg, exit_code=1) from exc
     try:
-        result = _transition(inputs, target, TransitionCall(prepared, _DOMAIN, STANDALONE, str(target), ports))
+        finished = admit_writer(inputs, lock, probe=ports.probe)
+        result = _transition(inputs, target, TransitionCall(prepared, _DOMAIN, STANDALONE, str(target), ports), finished)
     except BaseException:
         with contextlib.suppress(OperationLockError):
             lock.release()
@@ -197,9 +204,9 @@ def _transaction(lifecycle: LifecycleOwnership) -> str:
     return lifecycle.transaction
 
 
-def _transition(inputs: VersionInputs, target: VersionToken, call: TransitionCall) -> TransitionResult:
+def _transition(inputs: VersionInputs, target: VersionToken, call: TransitionCall, finished: frozenset[str]) -> TransitionResult:
     """Check the evidence of both domains, plan under the lock, then apply the ordered edits through the shared transition."""
-    warnings = check_leftover(inputs.artifacts, call.owner, call.ports)
+    warnings = check_leftover(inputs.artifacts, call.owner, call.ports, finished=finished)
     plan = plan_transition(inputs, target, call.ports.view())
     if not plan.edits:
         return TransitionResult(TransitionOutcome.UNCHANGED, (), warnings)

@@ -286,7 +286,7 @@ def test_lifecycle_evidence_of_another_transaction_is_kept(git_sandbox: GitSandb
     evidence = declare_evidence(commands.root / HOME, CHANGELOG_EVIDENCE,
                                 changelog_manifest(owner="release-0.0.25", state=EvidenceState.COMPLETE))
     run = commands.run("changelog")
-    assert (run.status, "owner release-0.0.25" in run.err, evidence.is_dir()) == (_INVALID, True, True)
+    assert (run.status, "may belong to the transaction release-0.0.25" in run.err, evidence.is_dir()) == (_INVALID, True, True)
 
 
 def test_an_empty_plan_under_another_lock_never_prints_unchanged(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:

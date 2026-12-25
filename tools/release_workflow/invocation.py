@@ -16,7 +16,9 @@ options, which a handler reads from the context's `request`, and the four
 identifier forms live here for their issuers and readers. The project's
 declared tooling minimum is compared before any domain is validated. Below it,
 the command's class decides: a writer stops, a reader gets one warning and a
-context whose `configuration` refuses to be used.
+context whose `configuration` refuses to be used. Since Step 6 a writer's stop
+is left to the writer: its `configuration` raises the refusal until
+`admission.prepare_minimum` admitted the writer and fetched the tooling's tags once.
 """
 
 from __future__ import annotations
@@ -123,6 +125,7 @@ class InvocationContext:
 
         Raises:
             UntrustedConfigurationError: The tooling is below the declared minimum, or the command reads no declaration.
+                A writer calls `admission.prepare_minimum` first, which may bring the tooling up to it.
         """
         if isinstance(self.declared, UntrustedConfigurationError):
             raise self.declared
@@ -235,7 +238,7 @@ def _input_path(locator: str | None, source: str, root: Path) -> Path | None:
 
 def _declared(project: ProjectIdentity, tooling_root: Path, git: GitExecutionContext,
               minimum: MinimumClass) -> tuple[Configuration | UntrustedConfigurationError, tuple[str, ...]]:
-    """Load the project's declarations when the tooling reaches their minimum, else stop or warn by the command's class."""
+    """Load the project's declarations when the tooling reaches their minimum, else refuse them, with a warning for a command that only reads."""
     if minimum is MinimumClass.RECORD_ONLY:
         return UntrustedConfigurationError("this command reads no declaration of .release.ini"), ()
     declarations = read_declarations(project)
@@ -248,7 +251,7 @@ def _declared(project: ProjectIdentity, tooling_root: Path, git: GitExecutionCon
         verdict = MinimumCheck(project, declarations.minimum, tooling_root, git).compare()
         if not verdict.satisfied:
             if minimum is MinimumClass.STOPS:
-                raise verdict.refusal()
+                return verdict.refusal(), ()
             error = UntrustedConfigurationError(f"this command needs the declarations of {verdict.source}, which this tooling cannot trust")
             return error, (f"warning: {verdict.explain()}",)
     return load_configuration(project, declarations=declarations), ()

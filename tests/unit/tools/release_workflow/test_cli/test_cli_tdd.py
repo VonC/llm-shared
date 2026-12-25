@@ -32,6 +32,7 @@ from tests.unit.tools.release_workflow.launcher_simulation import patch_git
 from tests.unit.tools.release_workflow.minimum_support import separate_world
 from tools.release_workflow import cli
 from tools.release_workflow.git import GitExecutionContext
+from tools.release_workflow.lifecycle import admission
 from tools.release_workflow.lifecycle.minimum_class import MinimumClass
 from tools.release_workflow.results import OperationResult
 from tools.release_workflow.runtime_identity import RuntimeIdentity
@@ -351,14 +352,19 @@ def _below_minimum(sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch, argv: l
 
 
 @pytest.mark.parametrize("argv", [["versions", "set", "1.3.0"], ["changelog"], ["fixes", "init"], ["fixes", "convert"]])
+@pytest.mark.usefixtures("lock_facts")
 def test_the_writers_stop_below_the_minimum(argv: list[str], git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch,
                                             capsys: pytest.CaptureFixture[str]) -> None:
-    """Status 2 naming both versions, no fetch and nothing written."""
+    """Status 2 naming both versions once the tooling's remote gave nothing newer; only the artifact home is prepared."""
+    world = separate_world(git_sandbox)
+    monkeypatch.setattr(admission, "PRODUCTION", world.ports)
     assert _below_minimum(git_sandbox, monkeypatch, argv) == _INVALID
     err = capsys.readouterr().err
     assert "version 1.1.0" in err
     assert "minimum-version = 1.2.0" in err
-    assert {path.name for path in (git_sandbox.home / "B").iterdir()} == {".git", ".release.ini", "B.txt", "sub", "version.txt"}
+    assert {path.name for path in (git_sandbox.home / "B").iterdir()} == {".git", ".release.ini", ".reviews", "B.txt", "sub", "version.txt"}
+    assert [path.name for path in (git_sandbox.home / "B/.reviews").iterdir()] == [".gitignore"]
+    assert world.names.count("fetch_tags") == 1
 
 
 @pytest.mark.parametrize(("argv", "out"), [(["version"], "1.2.0-SNAPSHOT\nTitle\n"), (["versions", "range"], "target=HEAD\nbaseline=v1.1.0\n")])

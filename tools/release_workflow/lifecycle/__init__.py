@@ -7,7 +7,10 @@ comparison and the single tag fetch) and `tooling` (its fingerprint and the
 policy for a modified one). Step 5 adds what stands between `pre` and a
 consuming build: `words` (the legacy words and the build arguments), `handoff`
 (the batch file that carries the values) and `owner` (the command processor
-that runs the build). The initializer imports nothing.
+that runs the build). Step 6 adds the transaction itself: `record` (its durable
+record), `transaction` (its changes, intents and lock), `pending` (what an
+artifact home still holds of one) and `admission` (whether a standalone writer
+may start). The initializer imports nothing.
 """
 
 

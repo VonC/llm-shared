@@ -4,7 +4,7 @@
     {
       "bound_seconds": 30,
       "details": {},
-      "duration_seconds": 1.386,
+      "duration_seconds": 0.517,
       "expected": {
         "in_job_before_resume": true,
         "status": 0,
@@ -28,7 +28,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 2.419,
+      "duration_seconds": 0.881,
       "expected": {
         "child_ended": true,
         "child_ran": false
@@ -50,7 +50,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 2.096,
+      "duration_seconds": 0.854,
       "expected": {
         "call": "CreateProcessW",
         "child_ran": false,
@@ -76,7 +76,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 2.336,
+      "duration_seconds": 0.931,
       "expected": {
         "child_ended": true,
         "child_ran": true
@@ -98,7 +98,7 @@
     {
       "bound_seconds": 20,
       "details": {},
-      "duration_seconds": 1.292,
+      "duration_seconds": 0.558,
       "expected": {
         "descendant_alive_at_teardown": true,
         "descendant_ended": true,
@@ -124,7 +124,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 2.208,
+      "duration_seconds": 0.943,
       "expected": {
         "descendant_alive_after_error": true,
         "descendant_ended": true,
@@ -154,7 +154,7 @@
     {
       "bound_seconds": 30,
       "details": {},
-      "duration_seconds": 0.929,
+      "duration_seconds": 0.374,
       "expected": {
         "after_close": "renamed",
         "while_held": "refused"
@@ -177,7 +177,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 1.37,
+      "duration_seconds": 0.747,
       "expected": {
         "after_child": "renamed",
         "during_child": "refused",
@@ -204,7 +204,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 10.912,
+      "duration_seconds": 10.451,
       "expected": {
         "endpoint_connected": true,
         "stdout_empty": true,
@@ -237,7 +237,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 2.808,
+      "duration_seconds": 1.357,
       "expected": {
         "endpoint_connected": true,
         "lock_record_kept": true,
@@ -277,7 +277,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 4.605,
+      "duration_seconds": 1.399,
       "expected": {
         "child_ended": true,
         "child_ran": true
@@ -307,7 +307,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 5.392,
+      "duration_seconds": 4.118,
       "expected": {
         "after_child": "renamed",
         "caller_dead": true,
@@ -347,7 +347,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 15.425,
+      "duration_seconds": 4.227,
       "expected": {
         "after_child": "renamed",
         "caller_dead": true,
@@ -387,7 +387,7 @@
     {
       "bound_seconds": 30,
       "details": {},
-      "duration_seconds": 4.919,
+      "duration_seconds": 2.895,
       "expected": {
         "holder_alive": true,
         "holder_named": true,
@@ -418,7 +418,7 @@
     {
       "bound_seconds": 120,
       "details": {},
-      "duration_seconds": 12.263,
+      "duration_seconds": 5.439,
       "expected": {
         "after_child": "renamed",
         "caller_dead": true,
@@ -462,7 +462,7 @@
         "tools/release_workflow/git_cliff/messages.py": "64e30d2d2a1b0d301b3c699d9cb6dc019445d0b64035a6a92045fa31e56d1f46",
         "tools/release_workflow/git_cliff/network.py": "6d887e24fd5fcd499ca34dba92d77eb04c22da7bb6ec51bcce007a9c613c0c7d",
         "tools/release_workflow/git_cliff/provisioning.py": "f89c914c3e8f0400ddd3f8e38398cd4999152ed964eec2f462a170b2de55e8e9",
-        "tools/release_workflow/invocation.py": "e878aeeb81af01c575485851c3c6624c1b457e9021fe1ead8042f849c047edac",
+        "tools/release_workflow/invocation.py": "c060d6e92e361f1e604e1c0c6e9950e6055a41362f1463af49e8be705b82aced",
         "tools/release_workflow/paths.py": "ab34a9f42f066549476adda72baaf777c3a7737c7da228166ed7556aa6075d2c",
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_guard.py": "f8f4a209a0672bc8f64e36fba6a1521b033bc9461524d5d643751e311b6fe508",
@@ -473,7 +473,7 @@
     {
       "bound_seconds": 120,
       "details": {},
-      "duration_seconds": 20.009,
+      "duration_seconds": 3.734,
       "expected": {
         "child_saw": "seen=7",
         "failing_status": 2,
@@ -509,7 +509,7 @@
         "tools/release_workflow/git_cliff/messages.py": "64e30d2d2a1b0d301b3c699d9cb6dc019445d0b64035a6a92045fa31e56d1f46",
         "tools/release_workflow/git_cliff/network.py": "6d887e24fd5fcd499ca34dba92d77eb04c22da7bb6ec51bcce007a9c613c0c7d",
         "tools/release_workflow/git_cliff/provisioning.py": "f89c914c3e8f0400ddd3f8e38398cd4999152ed964eec2f462a170b2de55e8e9",
-        "tools/release_workflow/invocation.py": "e878aeeb81af01c575485851c3c6624c1b457e9021fe1ead8042f849c047edac",
+        "tools/release_workflow/invocation.py": "c060d6e92e361f1e604e1c0c6e9950e6055a41362f1463af49e8be705b82aced",
         "tools/release_workflow/paths.py": "ab34a9f42f066549476adda72baaf777c3a7737c7da228166ed7556aa6075d2c",
         "tools/release_workflow/windows_child.py": "8343f6228da61e8c30a4453e3ea43f5fb410c33dbb1a477fb9d13e5855e97964",
         "tools/release_workflow/windows_guard.py": "f8f4a209a0672bc8f64e36fba6a1521b033bc9461524d5d643751e311b6fe508",
@@ -518,16 +518,16 @@
       }
     }
   ],
-  "commit": "ea672c9dec1c0a3d33378c520e079d238e4734c6",
+  "commit": "cae696ff9de95ecc8563476b0bc47c7b707d3d33",
   "format": 1,
   "host": {
     "architecture": "AMD64",
-    "windows_build": "10.0.26200"
+    "windows_build": "10.0.26300"
   },
   "milestone": "final",
   "recorder_timeout": {
     "bound_seconds": 3,
-    "duration_seconds": 3.029,
+    "duration_seconds": 3.017,
     "observed": {
       "helper_alive_at_bound": true,
       "helper_tree_ended": true,

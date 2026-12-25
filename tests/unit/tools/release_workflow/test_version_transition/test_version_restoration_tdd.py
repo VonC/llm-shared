@@ -63,7 +63,10 @@ if TYPE_CHECKING:
 
     from tests.unit.tools.release_workflow.acceptance_support import LockFacts
     from tests.unit.tools.release_workflow.git_test_support import GitSandbox
-    from tools.release_workflow.artifacts import PreparedArtifacts
+    from tools.release_workflow.artifacts import (
+        ArtifactDeclaration,
+        PreparedArtifacts,
+    )
     from tools.release_workflow.sources.model import VersionInputs
     from tools.release_workflow.version_transition import TransitionPorts
     from tools.release_workflow.windows_process import ProcessIdentity, ProcessState
@@ -88,6 +91,10 @@ class _ReleaseFails:
         """Acquire the real lock."""
         self.inner.acquire()
         return self
+
+    def verify_held(self, declaration: ArtifactDeclaration) -> PreparedArtifacts:
+        """Check the real lock."""
+        return self.inner.verify_held(declaration)
 
     def release(self) -> None:
         """Fail as a lock record that cannot be removed."""
