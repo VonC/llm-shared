@@ -15,13 +15,16 @@ The record checks itself: its history follows the allowed changes of state, and
 a state that needs a green gate result has one. `check_successor` compares two
 versions of a record: what was captured before the first write never changes,
 nor does a gate result, and an intent only moves forward.
+
+Step 7 adds where a linked path leads and refuses an unknown domain. The schema
+number stays 1: no command writes a record before Step 9.
 """
 
 from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import StrEnum
 from itertools import pairwise
@@ -36,6 +39,7 @@ from tools.release_workflow.lifecycle.record_codec import (
 )
 from tools.release_workflow.lock_records import capability as checked_capability
 from tools.release_workflow.lock_records import decode_object
+from tools.release_workflow.managed_evidence import DOMAINS
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -45,6 +49,7 @@ if TYPE_CHECKING:
     from tools.release_workflow.windows_process import ProcessIdentity
 
 SCHEMA = 1
+EVIDENCE_DOMAINS = MappingProxyType({domain.name: domain for domain in DOMAINS})
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _LABEL = "record"
 
@@ -228,12 +233,22 @@ class PathState:
 
 @dataclass(frozen=True)
 class OwnedPath:
-    """A path the transaction writes: its domain, what it held and what it will hold."""
+    """A path the transaction writes: its domain, what it held and what it will hold.
+
+    `physical` is where its bytes go when a link of the project leads elsewhere, relative to the root like `path`.
+    """
 
     path: str
     domain: str
     baseline: PathState
     planned: PathState
+    physical: str | None = None
+
+    def __post_init__(self) -> None:
+        """Refuse a domain whose evidence nothing could find."""
+        if self.domain not in EVIDENCE_DOMAINS:
+            msg = "an owned path names an unknown domain"
+            raise ValueError(msg)
 
 
 @dataclass(frozen=True)
@@ -462,7 +477,7 @@ def _paths_kept(before: tuple[OwnedPath, ...], after: tuple[OwnedPath, ...]) -> 
     """Accept only an index entry built since."""
     return len(before) == len(after) and all(
         new == old or (not old.planned.indexed
-                       and new == OwnedPath(old.path, old.domain, old.baseline, PathState(old.planned.sha256, new.planned.index)))
+                       and new == replace(old, planned=PathState(old.planned.sha256, new.planned.index)))
         for old, new in zip(before, after, strict=True))
 
 

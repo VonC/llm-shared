@@ -21,6 +21,11 @@ alone, so running a restoration again is safe.
 
 `put_back` is that comparison and its write. The rollback inside a shared
 managed transition uses it as well, with the bytes it still holds in memory.
+
+Step 7 gives the checked restoration of a transaction two more things:
+`read_file`, the comparison alone, for a file the engine never started to write,
+and the steps a conflict `withheld`, so a report can name every file that is
+not back yet.
 """
 
 from __future__ import annotations
@@ -139,12 +144,14 @@ class RestorationStep:
 class RestorationPlan:
     """The first pass over every file: the steps in their order, the files already back and the conflicts.
 
-    `steps` is empty as soon as there is one conflict.
+    `steps` is empty as soon as there is one conflict; `withheld` then holds
+    the steps the conflict stopped.
     """
 
     steps: tuple[RestorationStep, ...]
     at_baseline: tuple[Path, ...]
     conflicts: tuple[FileConflict, ...]
+    withheld: tuple[RestorationStep, ...] = ()
 
 
 def _compare(found: str | None, written: str | None, baseline: str | None) -> FileState:
@@ -179,15 +186,16 @@ def _shown(digest: str | None) -> str:
 
 
 @dataclass(frozen=True)
-class _Found:
-    """What the disk holds for one file: its digest, or why it cannot be read."""
+class FileReading:
+    """What the disk holds for one file: how it compares, and its value or why it cannot be read."""
 
-    digest: str | None
-    failure: str | None = None
+    state: FileState
+    found: str
+    readable: bool = True
 
     def __str__(self) -> str:
         """Show the value found, or the failure."""
-        return _shown(self.digest) if self.failure is None else f"unreadable: {self.failure}"
+        return self.found
 
 
 def _authorize(project: ProjectIdentity, file: ExpectedFile) -> ManagedTarget:
@@ -199,12 +207,13 @@ def _authorize(project: ProjectIdentity, file: ExpectedFile) -> ManagedTarget:
     return target
 
 
-def _find(project: ProjectIdentity, file: ExpectedFile) -> _Found:
-    """Read one file's digest where the engine wrote it, keeping a failure for the report."""
+def read_file(project: ProjectIdentity, file: ExpectedFile) -> FileReading:
+    """Compare one file where the engine writes it; a file that cannot be read holds other content, with the failure kept."""
     try:
-        return _Found(file_digest(_authorize(project, file)))
+        digest = file_digest(_authorize(project, file))
     except (ManagedWriteError, OSError) as exc:
-        return _Found(None, str(exc))
+        return FileReading(FileState.OTHER, f"unreadable: {exc}", readable=False)
+    return FileReading(_compare(digest, file.written, file.baseline), _shown(digest))
 
 
 @dataclass(frozen=True)
@@ -250,32 +259,31 @@ def _defect(project: ProjectIdentity, source: _Source, expected: ExpectedFile) -
     return (None, item.copy) if kept == expected.baseline else ("its retained copy does not hold its original", None)
 
 
-def _refusal(file: ExpectedFile, found: _Found, state: FileState, source: _Source | None) -> str | None:
+def _refusal(file: ExpectedFile, reading: FileReading, source: _Source | None) -> str | None:
     """Say why a file with sound evidence, or none, still cannot be restored; `None` when it can or is already back."""
-    if found.failure is not None:
+    if not reading.readable:
         return "it cannot be read where the engine wrote it"
-    if state is FileState.OTHER:
+    if reading.state is FileState.OTHER:
         return "it holds neither its original content nor what the engine wrote"
-    if state is FileState.WRITTEN and source is None:
+    if reading.state is FileState.WRITTEN and source is None:
         return f"its {file.domain.name}-transition evidence is missing"
     return None
 
 
 def _classify(project: ProjectIdentity, source: _Source | None, file: ExpectedFile, *, ambiguous: bool) -> RestorationStep | FileConflict | None:
     """Return the step that puts one file back, the conflict that forbids it, or `None` when it is at its baseline."""
-    found = _find(project, file)
-    state = _compare(found.digest, file.written, file.baseline) if found.failure is None else FileState.OTHER
+    reading = read_file(project, file)
     reason: str | None = None
     copy: str | None = None
     if ambiguous:
         reason = f"more than one {file.domain.name}-transition evidence claims it"
     elif source is not None:
         reason, copy = _defect(project, source, file)
-    reason = reason or _refusal(file, found, state, source)
+    reason = reason or _refusal(file, reading, source)
     if reason is not None:
         retained = None if source is None or copy is None else source.entry.path / copy
-        return FileConflict(project.root / file.path, reason, _shown(file.written), str(found), retained)
-    return None if state is FileState.BASELINE or source is None else RestorationStep(project, file, source.entry, copy)
+        return FileConflict(project.root / file.path, reason, _shown(file.written), str(reading), retained)
+    return None if reading.state is FileState.BASELINE or source is None else RestorationStep(project, file, source.entry, copy)
 
 
 def plan_restoration(project: ProjectIdentity, entries: Sequence[EvidenceEntry], expected: Sequence[ExpectedFile]) -> RestorationPlan:
@@ -300,7 +308,10 @@ def plan_restoration(project: ProjectIdentity, entries: Sequence[EvidenceEntry],
             conflicts.append(result)
         else:
             steps.append(result)
-    return RestorationPlan(() if conflicts else tuple(reversed(steps)), tuple(at_baseline), tuple(conflicts))
+    ordered = tuple(reversed(steps))
+    if conflicts:
+        return RestorationPlan((), tuple(at_baseline), tuple(conflicts), ordered)
+    return RestorationPlan(ordered, tuple(at_baseline), ())
 
 
 def restore_file(step: RestorationStep, *, ports: RestorationPorts) -> FileState:
@@ -325,7 +336,7 @@ def restore_file(step: RestorationStep, *, ports: RestorationPorts) -> FileState
     state = put_back(target, written=expected.written, original=original, ports=ports)
     if state is FileState.OTHER:
         raise RestorationConflictError(FileConflict(step.path, "it changed since the restoration was planned",
-                                                    _shown(expected.written), str(_find(step.project, expected)), step.retained))
+                                                    _shown(expected.written), str(read_file(step.project, expected)), step.retained))
     return state
 
 

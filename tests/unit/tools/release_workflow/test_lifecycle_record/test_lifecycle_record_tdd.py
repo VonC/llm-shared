@@ -111,7 +111,7 @@ def test_the_document_keeps_its_schema() -> None:
     assert document["paths"][0] == {
         "path": "version.txt", "domain": "version", "baseline": {"sha256": DIGEST, "index": {"mode": "100644", "object_id": "b" * 40, "stage": 0},
                                                                  "indexed": True},
-        "planned": {"sha256": PLANNED, "index": None, "indexed": False}}
+        "planned": {"sha256": PLANNED, "index": None, "indexed": False}, "physical": None}
     assert document["history"][-1] == {"state": "validated", "at": AT, "outcome": "validated", "status": 0}
     assert document["intents"] == [{"kind": "tag creation", "element": "refs/tags/v0.15.0", "expected": None, "intended": "e" * 40,
                                     "state": "applied"}]
