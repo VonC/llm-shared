@@ -161,31 +161,38 @@ def fence_never_closes(path: str, index: int, run: str) -> str:
     return located(path, index + 1, detail)
 
 
+def _followed(path: str, lines: Sequence[bytes]) -> tuple[bool, ...]:
+    """Tell for each line whether a fenced block holds it, failing on a block still open at the end of the file."""
+    inside: list[bool] = []
+    opened: tuple[int, bytes] | None = None
+    for index, line in enumerate(lines):
+        if opened is None and b"```" not in line and b"~~~" not in line:
+            # Most lines hold no run a fence could open with: no pattern to match.
+            inside.append(False)
+            continue
+        text = strip_ending(line)
+        if opened is None:
+            run = _opening(text)
+            opened = None if run is None else (index, run)
+            inside.append(run is not None)
+        else:
+            inside.append(True)
+            opened = None if _closes(text, opened[1]) else opened
+    if opened is not None:
+        raise ChangelogError(fence_never_closes(path, opened[0], opened[1].decode("ascii")))
+    return tuple(inside)
+
+
 class FenceTracker:
     """Which lines of a file sit inside a fenced code block, its fences included, computed once."""
 
     __slots__ = ("_inside",)
 
     def __init__(self, path: str, lines: Sequence[bytes]) -> None:
-        """Follow the fences over every line, failing on a block still open at the end of the file."""
-        inside: list[bool] = []
-        opened: tuple[int, bytes] | None = None
-        for index, line in enumerate(lines):
-            if opened is None and b"```" not in line and b"~~~" not in line:
-                # Most lines hold no run a fence could open with: no pattern to match.
-                inside.append(False)
-                continue
-            text = strip_ending(line)
-            if opened is None:
-                run = _opening(text)
-                opened = None if run is None else (index, run)
-                inside.append(run is not None)
-            else:
-                inside.append(True)
-                opened = None if _closes(text, opened[1]) else opened
-        if opened is not None:
-            raise ChangelogError(fence_never_closes(path, opened[0], opened[1].decode("ascii")))
-        self._inside = tuple(inside)
+        """Follow the fences over the lines, unless no line holds a run a fence could open with."""
+        content = b"".join(lines)
+        marked = b"```" in content or b"~~~" in content
+        self._inside = _followed(path, lines) if marked else (False,) * len(lines)
 
     def inside(self, index: int) -> bool:
         """Tell whether the line at this 0-based index belongs to a fenced block."""
