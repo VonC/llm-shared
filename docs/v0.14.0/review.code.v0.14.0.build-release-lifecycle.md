@@ -3867,3 +3867,521 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-2 -->
+
+## Round 1 by requestor - Step 8
+
+- Recorded: 2026-12-26T00:13:33+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 8
+- Outcome: request
+
+### Review identity for step 8 build-release-lifecycle (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+Implementation step: 8
+Review round: 1
+
+### Code review evidence for step 8 build-release-lifecycle (round 1)
+
+request_index_tree: 2fb11a4287b9988bd8f94568944b06e2c4ebce64
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): build the tag message of a release
+group 1 path: tools/release_workflow/lifecycle/annotation.py
+group 1 path: tests/unit/tools/release_workflow/test_lifecycle_annotation/__init__.py
+group 1 path: tests/unit/tools/release_workflow/test_lifecycle_annotation/test_lifecycle_annotation_tdd.py
+group 2: feat(release): sort a project's uncommitted work
+group 2 path: tools/release_workflow/lifecycle/dirty.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_dirty/__init__.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_dirty/test_lifecycle_dirty_tdd.py
+group 3: feat(release): check a release before any write
+group 3 path: tools/release_workflow/lifecycle/preflight.py
+group 3 path: tests/unit/tools/release_workflow/preflight_support.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_preflight/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_preflight/test_lifecycle_preflight_fetch_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_preflight/test_lifecycle_preflight_tdd.py
+group 4: docs(build-release-lifecycle): record step 8 validation
+group 4 path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: tests/unit/tools/release_workflow/preflight_support.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_annotation/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_annotation/test_lifecycle_annotation_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_dirty/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_dirty/test_lifecycle_dirty_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_preflight/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_preflight/test_lifecycle_preflight_fetch_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_preflight/test_lifecycle_preflight_tdd.py
+staged path: tools/release_workflow/lifecycle/annotation.py
+staged path: tools/release_workflow/lifecycle/dirty.py
+staged path: tools/release_workflow/lifecycle/preflight.py
+```
+
+### Validation scope for step 8 build-release-lifecycle (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 8 build-release-lifecycle (round 1)
+
+Step 8 is fully implemented.
+
+- **Tests and coverage**: `ghog day --full=speed --whole-suite` ended with exit 0:
+  every test passes, coverage is 100, with 0 duration outliers and 0 exclusions.
+- **Static checks**: `check.bat` passes: ty, pyright, ruff, radon, vulture, file
+  size, Markdown and end of file.
+- **Architecture**: the existing planners are used as they are, and no existing
+  module changed. Clock, queries, git-cliff, question and probe are ports.
+- **Performance**: one status listing of each repository in a pass, and one Git call
+  for all index entries.
+- **Features**: every shipped command behaves as before; no command calls the
+  preflight yet.
+- **Search of the plan**: `write_bytes|write_text` in `preflight.py` finds nothing.
+
+### Implementation report for step 8 build-release-lifecycle (round 1)
+
+- **`annotation.py`**: builds the prepared and the finalized tag message, classifies
+  both with the engine's reader and names a line of the notes that misleads it.
+- **`dirty.py`**: sorts one listing into managed, exempt and unrelated differences.
+- **`preflight.py`**: `run` makes the checks before any lock, with one tag fetch at
+  most; `replan` makes them again under the lock, without a fetch or a question.
+
+Differences from the plan's text:
+
+- The releasable project is in the new `preflight_support.py`, not in
+  `lifecycle_support.py`, which it would have taken to 533 lines.
+- Check 3 also refuses the evidence of a standalone writer that did not end.
+- Check 11 also refuses an owned path Git does not track as a regular file, and a
+  version source that lies in a changelog file.
+- The digests of the changelog files are taken just before the listing and compared
+  after planning. The design asks for one listing in a pass, and that listing
+  alone would miss an edit made while the changelog is planned.
+
+Points worth a close look:
+
+- An `.exempt-files` pattern is searched at the end of the root-relative path, as
+  the design says. The legacy filter anchored it on the whole path.
+- A minimum raised between both plans is refused, since no fetch is allowed then.
+- An unchanged tooling keeps its first description and its consent.
+- An edit made and staged between the listing and the digest comparison is seen by
+  its bytes only.
+- Some AC1 rows also describe commands of later steps. The validation plan names
+  the halves that wait for them.
+
+No exclusion was added or raised.
+
+Writer notes: `.reviews/a.build-release-lifecycle.step8.journal.md` and
+`.reviews/a.build-release-lifecycle.step8.handoff.md`.
+
+### Change summary for step 8 build-release-lifecycle (round 1)
+
+Groups of `a.commit`, in order:
+
+1. `feat(release): build the tag message of a release`
+2. `feat(release): sort a project's uncommitted work`
+3. `feat(release): check a release before any write`
+4. `docs(build-release-lifecycle): record step 8 validation`
+
+Staged paths (12):
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/preflight_support.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_annotation/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_annotation/test_lifecycle_annotation_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_dirty/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_dirty/test_lifecycle_dirty_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preflight/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preflight/test_lifecycle_preflight_fetch_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preflight/test_lifecycle_preflight_tdd.py`
+- `tools/release_workflow/lifecycle/annotation.py`
+- `tools/release_workflow/lifecycle/dirty.py`
+- `tools/release_workflow/lifecycle/preflight.py`
+
+### Writer response for step 8 build-release-lifecycle (round 1)
+
+Writer response:
+
+This is the first round: there is no earlier feedback and no disagreement.
+
+### Reviewer focus for step 8 build-release-lifecycle (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-8-round-1 -->
+
+## Round 1 by reviewer - Step 8
+
+- Recorded: 2026-12-26T00:20:19+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 8
+- Outcome: answer
+
+### Assessed index identity for step 8 build-release-lifecycle (exchange 1) (round 1)
+
+Baseline index tree: 2fb11a4287b9988bd8f94568944b06e2c4ebce64
+
+Assessed index tree: 3693eefed14a7fc1125955d7087769d1a7503784
+
+### Implementation check for step 8 build-release-lifecycle (exchange 1) (round 1)
+
+Result:
+
+No. Step 8 has NOT been fully implemented.
+
+The preflight, annotation builders and dirty classification are present, but valid exemption expressions with multiple leading global flag groups are refused. This compatibility gap and its missing unit regression block completion.
+
+Architecture: existing version, changelog, tag, tooling and minimum-check owners are reused through injected boundaries. The new error, kept-work, ports, release-plan and preflight types fit these boundaries. No architecture issue needs fixing.
+
+Performance: managed names use a set, and exemption matching is O(status rows times patterns). Domain plans reuse captured version bytes; changelog digests cover edits made during planning. No additional performance issue found.
+
+Static unit coverage: annotation tests classify both messages and misleading lines; preflight tests cover ordered refusals, fetching, replanning, signing, paths and unchanged state. Dirty tests cover single leading flag blocks but omit multiple blocks. Yes, the dirty-policy tests need completing for that combination. The configured coverage source is tools, including all three new production modules. No percentage was remeasured; test support is outside that production percentage.
+
+Feature integrity: existing shipped handlers are unchanged, but the new preflight rejects some valid existing .exempt-files patterns. Fix this behavior before treating Step 8 as complete.
+
+Validation plan effects:
+
+Updated only Step 8 in docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md: the exact No verdict, short explanation, concrete Missing work bullets, unit-test gap, reviewer evidence and compatibility limitation. Other steps and the umbrella were not changed.
+
+### Pre-repair mandatory checks and coverage for step 8 build-release-lifecycle (exchange 1) (round 1)
+
+No implementation repair was authorized or made. ghog check passed with exit 0, fail=0 and warn=0. ghog affected --no-cov --scope-file=.reviews/a.review-scope.code.v0.14.0.build-release-lifecycle.json passed with exit 0, fail=0 and warn=0. Both logs passed freshness checks. The affected tests used the published whole-suite capture. Coverage was not measured again.
+
+### Resolved validation set and sources for step 8 build-release-lifecycle (exchange 1) (round 1)
+
+The current resolver returns ghog day --full=speed --whole-suite, source project, matching the request. This requestor-owned validation was not repeated by the reviewer.
+
+### Resolver drift and direction for step 8 build-release-lifecycle (exchange 1) (round 1)
+
+None. Current project policy and the whole-suite selector match the request.
+
+### Repository state around validation for step 8 build-release-lifecycle (exchange 1) (round 1)
+
+The request-time index matched 2fb11a4287b9988bd8f94568944b06e2c4ebce64. The assessed index is 3693eefed14a7fc1125955d7087769d1a7503784. The umbrella digest remained f83d5a00a1ee52a7e11775d47aeecfba5c731bb045933f5aefc78dac61855e7a. Before/after comparison found only permitted Step 8 validation metadata among tracked paths, plus ignored logs, with no untracked effect. The raw acceptable=false is due to the inspected and attributable metadata edit.
+
+### Repair inventory for step 8 build-release-lifecycle (exchange 1) (round 1)
+
+Repairs made:
+
+- Polishing-only review metadata: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md. Record the No assessment and concrete missing work. No implementation code or test was repaired; no substantive repair was made.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/preflight_support.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_annotation/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_annotation/test_lifecycle_annotation_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_dirty/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_dirty/test_lifecycle_dirty_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preflight/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preflight/test_lifecycle_preflight_fetch_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preflight/test_lifecycle_preflight_tdd.py`
+- `tools/release_workflow/lifecycle/annotation.py`
+- `tools/release_workflow/lifecycle/dirty.py`
+- `tools/release_workflow/lifecycle/preflight.py`
+
+### Commit plan assessment for step 8 build-release-lifecycle (exchange 1) (round 1)
+
+The independent checker reports state=valid, ready=true, all 12 staged paths in four ordered groups and no diagnostics, before assessment and after staging metadata. Membership, dependency order and conventional subjects remain appropriate. The documentation group's body currently says Step 8 is fully implemented; reconcile that statement with the validation verdict when preparing the replacement request. No a.commit edit was made by the reviewer. Mechanical readiness does not resolve the functional finding.
+
+### Findings and boundaries for step 8 build-release-lifecycle (exchange 1) (round 1)
+
+Unresolved findings:
+
+- P2: Preserve all leading global flag groups when anchoring exemptions. In `tools/release_workflow/lifecycle/dirty.py:36` and lines 70-76, `_FLAGS` matches only one block. A valid line such as `(?i)(?m)[.]log` passes the first re.compile(line), then becomes `(?i)(?:(?m)[.]log)` followed by the end-of-string anchor. The second global flag block is now inside a group, where Python refuses it as not at the start. `read_exemptions` therefore raises DirtyError and preflight refuses a valid configuration with status 2. Existing tests cover one leading block, so they miss this case.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 8 build-release-lifecycle (exchange 1) (round 1)
+
+Fix `dirty._compiled` so all valid leading global flag groups remain effective when adding the suffix anchor. Preserve verbose-mode trailing comments and existing end-of-path semantics. Add unit regressions using `(?i)(?m)[.]log` and multiple flags including verbose mode; require a path ending in .LOG to match and a path with a longer suffix to fail. Then rerun the requestor's resolved validation, update the Step 8 verdict and commit documentation, and publish a replacement request.
+
+### Decision rationale for step 8 build-release-lifecycle (exchange 1) (round 1)
+
+Identity and attribution pass; focused reviewer checks are green and the resolver matches. Completeness, test sufficiency and absence of unresolved findings do not pass because valid exemption patterns are rejected. The commit plan is mechanically valid, but its final documentation body needs reconciliation with the resulting verdict. Recommend changes-requested. There was no literal Human guidance block authorizing an implementation repair.
+
+### Final reviewer decision for step 8 build-release-lifecycle (exchange 1) (round 1)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-8-round-1 -->
+
+## Round 2 by requestor - Step 8
+
+- Recorded: 2026-12-26T00:25:42+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 8
+- Outcome: request
+
+### Review identity for step 8 build-release-lifecycle (round 2)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+Implementation step: 8
+Review round: 2
+
+### Code review evidence for step 8 build-release-lifecycle (round 2)
+
+request_index_tree: a3e610ad9c7672ad913be6005e18f5d37ec298a5
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): build the tag message of a release
+group 1 path: tools/release_workflow/lifecycle/annotation.py
+group 1 path: tests/unit/tools/release_workflow/test_lifecycle_annotation/__init__.py
+group 1 path: tests/unit/tools/release_workflow/test_lifecycle_annotation/test_lifecycle_annotation_tdd.py
+group 2: feat(release): sort a project's uncommitted work
+group 2 path: tools/release_workflow/lifecycle/dirty.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_dirty/__init__.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_dirty/test_lifecycle_dirty_tdd.py
+group 3: feat(release): check a release before any write
+group 3 path: tools/release_workflow/lifecycle/preflight.py
+group 3 path: tests/unit/tools/release_workflow/preflight_support.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_preflight/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_preflight/test_lifecycle_preflight_fetch_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_preflight/test_lifecycle_preflight_tdd.py
+group 4: docs(build-release-lifecycle): record step 8 validation
+group 4 path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: tests/unit/tools/release_workflow/preflight_support.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_annotation/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_annotation/test_lifecycle_annotation_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_dirty/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_dirty/test_lifecycle_dirty_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_preflight/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_preflight/test_lifecycle_preflight_fetch_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_preflight/test_lifecycle_preflight_tdd.py
+staged path: tools/release_workflow/lifecycle/annotation.py
+staged path: tools/release_workflow/lifecycle/dirty.py
+staged path: tools/release_workflow/lifecycle/preflight.py
+```
+
+### Validation scope for step 8 build-release-lifecycle (round 2)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 8 build-release-lifecycle (round 2)
+
+Step 8 is fully implemented.
+
+- **Tests and coverage**: `ghog day --full=speed --whole-suite` ended with exit 0:
+  every test passes, coverage is 100, with 0 duration outliers and 0 exclusions.
+- **Static checks**: `check.bat` passes: ty, pyright, ruff, radon, vulture, file
+  size, Markdown and end of file.
+- **Architecture**: the existing planners are used as they are, and no existing
+  module changed. Clock, queries, git-cliff, question and probe are ports.
+- **Performance**: one status listing of each repository in a pass, and one Git call
+  for all index entries.
+- **Features**: every shipped command behaves as before; no command calls the
+  preflight yet.
+- **Search of the plan**: `write_bytes|write_text` in `preflight.py` finds nothing.
+
+### Implementation report for step 8 build-release-lifecycle (round 2)
+
+Changed since round 1:
+
+- `tools/release_workflow/lifecycle/dirty.py`: a line of `.exempt-files` is compiled
+  unchanged, and `_ends_with` matches it to the end of the path.
+- `test_lifecycle_dirty_tdd.py`: the cases of the end-of-path test go through `assess`,
+  with the requested flag combinations.
+- The validation plan and the body of the second commit describe the fix.
+
+Everything else is as it was in round 1.
+
+The transcript of round 1 stays unstaged, as the exchange asks.
+
+No exclusion was added or raised.
+
+Writer notes: `.reviews/a.build-release-lifecycle.step8.journal.md` and
+`.reviews/a.build-release-lifecycle.step8.handoff.md`.
+
+### Change summary for step 8 build-release-lifecycle (round 2)
+
+Groups of `a.commit`, in order:
+
+1. `feat(release): build the tag message of a release`
+2. `feat(release): sort a project's uncommitted work`
+3. `feat(release): check a release before any write`
+4. `docs(build-release-lifecycle): record step 8 validation`
+
+Staged paths (12):
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/preflight_support.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_annotation/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_annotation/test_lifecycle_annotation_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_dirty/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_dirty/test_lifecycle_dirty_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preflight/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preflight/test_lifecycle_preflight_fetch_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preflight/test_lifecycle_preflight_tdd.py`
+- `tools/release_workflow/lifecycle/annotation.py`
+- `tools/release_workflow/lifecycle/dirty.py`
+- `tools/release_workflow/lifecycle/preflight.py`
+
+### Writer response for step 8 build-release-lifecycle (round 2)
+
+Writer response:
+
+The round 1 finding is accepted and fixed; there is no disagreement.
+
+- **P2, several leading flag groups**: confirmed. `_compiled` moved a second flag
+  group inside a noncapturing group, where Python refuses it. A line is now
+  compiled exactly as it is written. `_ends_with` requires a match that reaches
+  the end of the path, with `fullmatch` from the leftmost match on. No flag is
+  parsed any more, so flags after a comment group work too.
+- **Regressions**: `(?i)(?m)[.]log` and `(?i)(?x) [.]log # logs` each match a path in
+  `.LOG` and refuse a longer suffix. Other cases cover a comment group before the
+  flags, `^`, a lookbehind, a second match later in the path and `a|ab`.
+- **Validation plan**: the verdict is back to Yes, the missing work is removed, and the
+  round 1 evidence is kept. The body of the documentation commit matches it.
+
+### Reviewer focus for step 8 build-release-lifecycle (round 2)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-8-round-2 -->
+
+## Round 2 by reviewer - Step 8
+
+- Recorded: 2026-12-26T00:34:22+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 8
+- Outcome: answer
+
+### Assessed index identity for step 8 build-release-lifecycle (exchange 1) (round 2)
+
+Baseline index tree: a3e610ad9c7672ad913be6005e18f5d37ec298a5
+
+Assessed index tree: 47c030a9d843cdf5dc944260ef68aad6768506ab
+
+### Implementation check for step 8 build-release-lifecycle (exchange 1) (round 2)
+
+Result:
+
+Yes. Step 8 has been fully implemented.
+
+The release preflight implements the eleven scoped checks, builds both annotations with the existing tag classifier, sorts managed/exempt/unrelated differences, and returns a ReleasePlan before and under the operation lock. The locked replan reads inputs again, neither fetches nor prompts, and preserves the captured date. Command wiring remains with the later plan steps.
+
+The round 1 finding is resolved: each .exempt-files expression is compiled unchanged, so several leading flag groups and verbose trailing comments retain Python's meaning. _ends_with requires a full match from a candidate start to the end of the path. The replacement tests exercise the combinations through assess, including longer suffix rejection, anchors, lookbehind, repeated matches and alternation.
+
+I inspected annotation.py, dirty.py, preflight.py and their unit tests against the exact step and design. The checks before the conditional fetch, private-ref cleanup, no-fetch replan, no-write refusal comparisons, managed rename/copy handling, signing checks, and existing domain planners follow the scoped contract. No blocking architecture, line-budget, coverage, or feature-integrity defect was found. The matcher may try several suffix positions within one path; managed membership is a set and no new pairwise scan across owned paths was introduced.
+
+Validation plan effects:
+
+The Step 8 rows have the exact Yes verdict and no Missing work for Step 8 section. The retained staged reviewer addition records only round 2 check results and the resolved finding, within Step 8's unit-test-coverage subsection. This session inspected and reused it unchanged. The tree-to-tree diff confirms that seven-line review-metadata addition is the only index change since the request. The umbrella and other step rows are unchanged.
+
+### Pre-repair mandatory checks and coverage for step 8 build-release-lifecycle (exchange 1) (round 2)
+
+The requestor reports ghog day --full=speed --whole-suite exit 0, static checks green, measured coverage 100%, zero outliers and zero exclusions. I did not repeat that walk or measure coverage.
+
+The retained round 2 reviewer logs report ghog check exit=0 at 2026-12-26T00:28:28+01:00 and ghog affected --no-cov exit=0 scope=whole at 00:28:46+01:00. I read their final results and reused the matching retained assessment rather than rerunning either command. The bound whole-suite speed fingerprint is 686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6.
+
+Static inspection covers the three new source modules through their matching unit-test folders. The gate measures tools, with tests and initializers excluded among the configured omissions. No coverage percentage is claimed for preflight_support.py; its helpers are referenced by the reviewed tests, and the added initializers contain no executable implementation. No unreferenced top-level support symbol or missing behavioral regression was identified.
+
+### Resolved validation set and sources for step 8 build-release-lifecycle (exchange 1) (round 2)
+
+The request's command is ghog day --full=speed --whole-suite, source project. It agrees with the current built-in project default ghog day --full=speed completed with the bound whole-suite selector. The reviewer did not execute this requestor-owned command.
+
+### Resolver drift and direction for step 8 build-release-lifecycle (exchange 1) (round 2)
+
+No resolver drift was found. The request's command, project provenance and whole-suite speed selector agree with the current contract.
+
+### Repository state around validation for step 8 build-release-lifecycle (exchange 1) (round 2)
+
+The request and retained baseline index are a3e610ad9c7672ad913be6005e18f5d37ec298a5. The retained assessed index and current index are 47c030a9d843cdf5dc944260ef68aad6768506ab. I read the retained manifest before reuse and confirmed the match. The only tracked comparison paths are the exact validation plan and `<index>`; the inspected index delta adds seven lines of Step 8 round 2 review evidence. Only ignored reviewer logs changed otherwise. There are no untracked side effects. A fresh comparison around this resumed assessment reports no differences. The umbrella digest is unchanged: f83d5a00a1ee52a7e11775d47aeecfba5c731bb045933f5aefc78dac61855e7a.
+
+### Repair inventory for step 8 build-release-lifecycle (exchange 1) (round 2)
+
+Repairs made:
+
+- docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md: retained Step 8 round 2 review-evidence notes only, polishing review metadata; reused unchanged by this session.
+- No implementation or test repair was made in this review round.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/preflight_support.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_annotation/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_annotation/test_lifecycle_annotation_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_dirty/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_dirty/test_lifecycle_dirty_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preflight/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preflight/test_lifecycle_preflight_fetch_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preflight/test_lifecycle_preflight_tdd.py`
+- `tools/release_workflow/lifecycle/annotation.py`
+- `tools/release_workflow/lifecycle/dirty.py`
+- `tools/release_workflow/lifecycle/preflight.py`
+
+### Commit plan assessment for step 8 build-release-lifecycle (exchange 1) (round 2)
+
+The independent explicit-root commit-plan checker returns state valid, ready true, twelve staged paths, four ordered groups and no diagnostics. I read a.commit. Its dependency order is annotation, dirty policy, preflight, then Step 8 validation. Membership, subjects and bodies describe the current changes accurately; no grouping amendment is needed.
+
+### Findings and boundaries for step 8 build-release-lifecycle (exchange 1) (round 2)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 8 build-release-lifecycle (exchange 1) (round 2)
+
+No further Step 8 rework is requested. Present this advisory commit-ready recommendation at the existing human convergence gate. A human choice remains required before committing or advancing the owning workflow.
+
+### Decision rationale for step 8 build-release-lifecycle (exchange 1) (round 2)
+
+All six readiness-floor results pass: exact identity, complete scoped implementation, matching validation evidence and static coverage assessment, attributable staged scope, no unresolved carried or current finding, and an accurate independently checked a.commit. This round made no substantive repair. Recommend commit-ready as an advisory review result; it authorizes no commit.
+
+### Final reviewer decision for step 8 build-release-lifecycle (exchange 1) (round 2)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-8-round-2 -->
+
+## Round 2 by human - Step 8 - human-confirmation
+
+- Recorded: 2026-12-26T00:43:53+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 8
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-2 -->
