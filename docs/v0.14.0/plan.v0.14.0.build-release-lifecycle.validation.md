@@ -978,8 +978,12 @@ No feature lost.
 
 ### Analysis of Step 7 implementation state
 
-Not started. Step 7 is not implemented because no code restores a tag, a branch,
-index entries and files together, and `recover` is not a command.
+Yes. Step 7 has been fully implemented.
+
+One restoration compares every element a transaction may have written with its
+record and its evidence, then undoes the engine's own values or names each
+conflict. `recover` finds the pending transaction and runs it. No command starts
+a transaction yet, so the tests build the released project they restore.
 
 ### Goal for Step 7
 
@@ -997,27 +1001,124 @@ runs it under the ownership rules.
 
 ### What was implemented for Step 7
 
-_(empty — no check has taken place yet.)_.
+- **Classification**: `classify` reads HEAD, the tag, the branch, the files and the
+  index entries against the state of their intents. Each element is at its
+  baseline, to restore, left alone or in conflict.
+- **Ambiguous tag**: a tag whose creation was never confirmed stays, with the
+  command that deletes exactly that object once a person knows whose it is.
+- **Evidence due**: a domain never started is compared with the record alone. A
+  started one without a manifest passes only while its files are at their
+  originals.
+- **Restoration**: `run` undoes tag, branch, files in reverse, then index entries.
+  The refs change under the repository mutex. Each step is an intent of the
+  transaction and compares its element again.
+- **Outcome**: a second reading decides it, not the list of steps done. A result
+  that cannot be recorded is reported as incomplete.
+- **Reports**: each conflict gives the expected value, the found one, the retained
+  copy and the manual step. After a late stop, every element that is not back is
+  named too.
+- **`recover`**: it refuses a release whose build is not proved dead, before the
+  lock and again under it. It completes a release whose own valid tag is in place
+  after a green gate, and restores everything else. With nothing pending, it
+  changes nothing and ends with status 0.
+- **Lost record**: in a console, one question offers to remove the lock kept for
+  it. The record and the lock are read again before the removal. Nothing else is
+  deleted, and what remains is still pending, with the manual path.
+- **Newer record**: refused with status 2, with no offer to remove its lock.
+- **Declarations**: `recover` reads none, so a broken `.release.ini` cannot prevent
+  a recovery.
+- **Repository mutex**: a timeout during a restoration gives status 3 and names
+  what is not back. Its other half, status 1 before the first write, belongs to
+  the commands that make a first write: Steps 9 and 12.
+- **Files changed beyond the plan's list**: `managed_restoration.py` offers its
+  comparison as `read_file` and keeps the steps a conflict withheld. `record.py`
+  keeps where a linked path leads and refuses an unknown domain. The schema
+  number stays 1, since no command has written a record yet.
+- **Fence scan**: `changelog/text.py` no longer follows line by line a text that
+  holds no fence mark. The first full walk had failed on the CPU time of an
+  existing changelog test, `test_frozen_inputs_root_only`, not on Step 7's code.
+- **Import check**: `test_package_exports.py` loaded the whole engine again to see
+  its imports, and had come to exceed its CPU limit. It now executes each engine
+  module alone and refuses an import of another tool, for every module.
+- **Test support**: `recover_support.py` runs the command through the dispatcher.
+  Restorations in tests, and that changelog test, store their files with a plain
+  write, `write_plainly`; other tests prove the atomic one.
+- **Validation evidence**: `ghog day --whole-suite` ended with exit 0. The search of
+  the lifecycle for `reset|stash|clean` finds one docstring word and no Git call.
+- **Line counts**: `restoration.py` has 478 lines, `recover.py` 208, `messages.py`
+  106, `record.py` 490, `managed_restoration.py` 343 and `text.py` 202. No split was needed.
 
 ### New types or classes introduced for Step 7
 
-_(empty — no check has taken place yet.)_.
+- `RestorationView`, `ProjectAccess`: one reading of a project, and the adapters it
+  goes through.
+- `Assessment`, `Difference`: every element classified, and one the restoration
+  does not write.
+- `RefStep`, `FileStep`, `IndexStep`: what a restoration can undo.
+- `Restoration`: its outcome, its last reading and what stopped it.
+- `RecoverCommand`, `RecoverPorts`: the handler and its boundaries.
+- `FileReading`: how one file compares, in `managed_restoration.py`.
 
 ### Architecture check for Step 7
 
-_(empty — no check has taken place yet.)_.
+- **Decision apart from effects**: `classify` takes a record and a view, and writes
+  nothing. Only the steps change the project.
+- **Existing owners kept**: refs, index entries, files and the lock are written by
+  `git_refs`, `git_index`, `managed_restoration` and `operation_lock`.
+- **Injected boundaries**: the adapters, the mutex, the file writes, the probe and
+  the question are ports, with production defaults.
+- **Texts in one place**: `messages.py` words every command a person may type and
+  runs none.
+- **Dependency direction**: `recover` depends on the restoration, which knows no
+  command. Steps 9 and 11 can call it the same way.
+
+No, there is nothing that needs to be addressed.
 
 ### Performance check for Step 7
 
-_(empty — no check has taken place yet.)_.
+- **Classification**: O(n + m) for n owned paths and evidence entries and m kept
+  intents, with one Git call for all index entries. Review round 1 found that each
+  file searched the whole intent history again; the latest intents are now read
+  once, into a dictionary.
+- **Restoration**: each step writes the record three times, as the intents ask, and
+  the project is read twice in all.
+- **Fence scan**: still O(n) in the text, now one search when it holds no fence.
+
+No, there is no performance issue that needs to be addressed.
 
 ### Unit test coverage check for Step 7
 
-_(empty — no check has taken place yet.)_.
+- **`restoration.py`**: `test_lifecycle_restoration/` runs the 48 cases of the intent
+  table, each through a whole restoration. The other cases inject a failure at
+  each step, edit a file between the passes, detach HEAD and leave an
+  `index.lock`. One counts the intents read for 30 files and 30 kept intents.
+- **`recover.py`**: `test_lifecycle_recover/` runs each pending state, each answer
+  about the build, the completion of a valid tag and every way the abandoned lock
+  can end.
+- **`messages.py`**: both directories assert its outcome lines, commands and manual
+  path.
+- **`managed_restoration.py` and `record.py`**: their own tests, with the withheld
+  steps, the linked path and the unknown domain covered from Step 7's.
+- **`changelog/text.py`**: its own tests follow texts with and without fences.
+- **Scope of the evidence**: `pyproject.toml` measures `tools`; all changed
+  executable production modules are inside that source scope. Test support and
+  initializers carry no production coverage percentage. The reviewer assessed
+  coverage statically and found no branch requiring completion.
+- **Independent review evidence**: round 2 passed `ghog check` and
+  `ghog affected --no-cov --scope-file=<round scope>` using the published
+  whole-suite capture. Coverage was not measured again. The current validation
+  resolver matches the request.
+
+No, there is no unit-tested class below 100% that needs completing.
 
 ### Feature integrity for Step 7
 
-_(empty — no check has taken place yet.)_.
+- **Shipped commands**: `version`, `versions`, `changelog` and `fixes` are unchanged.
+- **`crel`**: the old shell alias stays until the step that replaces the aliases.
+- **Changelog parsing**: the fenced lines found are the same.
+- **Restoration of files**: a plan with a conflict still has no step to run.
+
+No feature lost.
 
 ---
 
