@@ -5283,3 +5283,369 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-1 -->
+
+## Round 1 by requestor - Step 11
+
+- Recorded: 2026-12-26T15:16:35+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 11
+- Outcome: request
+
+### Review identity for step 11 build-release-lifecycle (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+Implementation step: 11
+Review round: 1
+
+### Code review evidence for step 11 build-release-lifecycle (round 1)
+
+request_index_tree: 2aa2328e3aa95a954b4e660e24f79df452a24b59
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): read what one commit changes
+group 1 path: tools/release_workflow/git_queries.py
+group 1 path: tests/unit/tools/release_workflow/git_write_simulation.py
+group 1 path: tests/unit/tools/release_workflow/test_git_queries/test_git_queries_tdd.py
+group 2: feat(release): settle a release with post
+group 2 path: tools/release_workflow/cli.py
+group 2 path: tools/release_workflow/lifecycle/messages.py
+group 2 path: tools/release_workflow/lifecycle/pending.py
+group 2 path: tools/release_workflow/lifecycle/post.py
+group 2 path: tools/release_workflow/lifecycle/pre.py
+group 2 path: tools/release_workflow/lifecycle/recover.py
+group 2 path: tools/release_workflow/lifecycle/restoration.py
+group 2 path: tools/release_workflow/lifecycle/validation.py
+group 2 path: tests/unit/tools/release_workflow/lifecycle_support.py
+group 2 path: tests/unit/tools/release_workflow/post_support.py
+group 2 path: tests/unit/tools/release_workflow/pre_support.py
+group 2 path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_post/__init__.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_retry_tdd.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_tdd.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_validation/__init__.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_validation/test_lifecycle_validation_tdd.py
+group 2 path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+group 3: feat(release): keep the gate status in the launcher
+group 3 path: bin/release_workflow.bat
+group 3 path: tests/unit/tools/release_workflow/test_launchers/test_gcliff_source_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_launchers/test_release_handoff_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_launchers/test_release_post_status_tdd.py
+group 4: test(release): record complete native releases
+group 4 path: tests/unit/tools/release_workflow/lifecycle_native_checks.py
+group 4 path: tests/unit/tools/release_workflow/lifecycle_native_releases.py
+group 4 path: tests/unit/tools/release_workflow/lifecycle_native_scenarios.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py
+group 5: docs(build-release-lifecycle): record step 11 validation
+group 5 path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: bin/release_workflow.bat
+staged path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: tests/unit/tools/release_workflow/git_write_simulation.py
+staged path: tests/unit/tools/release_workflow/lifecycle_native_checks.py
+staged path: tests/unit/tools/release_workflow/lifecycle_native_releases.py
+staged path: tests/unit/tools/release_workflow/lifecycle_native_scenarios.py
+staged path: tests/unit/tools/release_workflow/lifecycle_support.py
+staged path: tests/unit/tools/release_workflow/post_support.py
+staged path: tests/unit/tools/release_workflow/pre_support.py
+staged path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+staged path: tests/unit/tools/release_workflow/test_git_queries/test_git_queries_tdd.py
+staged path: tests/unit/tools/release_workflow/test_launchers/test_gcliff_source_tdd.py
+staged path: tests/unit/tools/release_workflow/test_launchers/test_release_handoff_tdd.py
+staged path: tests/unit/tools/release_workflow/test_launchers/test_release_post_status_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json
+staged path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_post/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_retry_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_validation/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_validation/test_lifecycle_validation_tdd.py
+staged path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+staged path: tools/release_workflow/cli.py
+staged path: tools/release_workflow/git_queries.py
+staged path: tools/release_workflow/lifecycle/messages.py
+staged path: tools/release_workflow/lifecycle/pending.py
+staged path: tools/release_workflow/lifecycle/post.py
+staged path: tools/release_workflow/lifecycle/pre.py
+staged path: tools/release_workflow/lifecycle/recover.py
+staged path: tools/release_workflow/lifecycle/restoration.py
+staged path: tools/release_workflow/lifecycle/validation.py
+```
+
+### Validation scope for step 11 build-release-lifecycle (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 11 build-release-lifecycle (round 1)
+
+Step 11 is fully implemented.
+
+- **Tests and coverage**: `ghog day --full=speed --whole-suite` ended with exit 0:
+  every test passes, coverage is 100, with 0 duration outliers and 0 exclusions.
+- **Static checks**: `check.bat` passes: ty, pyright, ruff, radon, vulture, file
+  size, Markdown and end of file.
+- **Native record**: the eleven checks of milestone `step-11` passed on this host,
+  and the committed record matches the staged sources.
+- **Architecture**: `validation.py` reads once, then compares without a read. Git,
+  processes, files, clock and mutex are ports.
+- **Performance**: `post` contacts no remote, and lists each repository once.
+- **Features**: other commands and `recover` behave as before, and `gcliff.bat` is
+  unchanged.
+
+### Implementation report for step 11 build-release-lifecycle (round 1)
+
+- **`post.py`**: the three forms, tested in the order retry, handoff, ordinary build.
+  The first result is bound to the owner and the token, and never changes. The
+  outcome is decided by reading the tag again.
+- **`validation.py`**: `observe`, `check_identity` and `gate_changes`.
+- **`bin/release_workflow.bat`**: the gate status of an ordinary `post` survives any
+  failure of the engine. A release always ends with the engine's status.
+- **`pre.py`**: `rel` is available. `snap` stays refused.
+- **Native record**: milestone `step-11`, five more checks, with complete releases.
+
+Differences from the plan's text:
+
+- `git_queries.py` has a new read, `commit_change`: the rule for a tooling that
+  releases itself needs the parent and the paths of the release commit.
+- `Handler` in `cli.py` has a new field `record_only`: the release forms of `post`
+  read no declaration, while an ordinary `post` warns below the minimum.
+- `completed` moved from `recover.py` to `restoration.py`, and `messages.finish` is
+  shared with `pending.py`.
+- The release scenarios are in the new `lifecycle_native_releases.py`, and the
+  support of the tests in the new `post_support.py`.
+- Existing tests that listed the shipped commands or refused `rel` were updated.
+
+Points worth a close look:
+
+- The launcher reads its last argument as the gate status, as the design says. A
+  call that puts an option after a green status ends with 1.
+- A valid tag whose last record cannot be written ends `unresolved`, status 1. A
+  retry only acknowledges it.
+- A result that cannot be recorded gives 1 when green and 3 when red, and the
+  project is left as it is.
+- A green release whose restoration has begun is never validated, status 3.
+- `pre rel` refuses a tooling with an untracked engine module. The native record
+  must therefore be made with new modules staged.
+
+No exclusion was added or raised.
+
+Writer notes: `.reviews/a.build-release-lifecycle.step11.journal.md` and
+`.reviews/a.build-release-lifecycle.step11.handoff.md`.
+
+### Change summary for step 11 build-release-lifecycle (round 1)
+
+Groups of `a.commit`, in order:
+
+1. `feat(release): read what one commit changes`
+2. `feat(release): settle a release with post`
+3. `feat(release): keep the gate status in the launcher`
+4. `test(release): record complete native releases`
+5. `docs(build-release-lifecycle): record step 11 validation`
+
+Staged paths (32):
+
+- `bin/release_workflow.bat`
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/git_write_simulation.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_checks.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_releases.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_scenarios.py`
+- `tests/unit/tools/release_workflow/lifecycle_support.py`
+- `tests/unit/tools/release_workflow/post_support.py`
+- `tests/unit/tools/release_workflow/pre_support.py`
+- `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+- `tests/unit/tools/release_workflow/test_git_queries/test_git_queries_tdd.py`
+- `tests/unit/tools/release_workflow/test_launchers/test_gcliff_source_tdd.py`
+- `tests/unit/tools/release_workflow/test_launchers/test_release_handoff_tdd.py`
+- `tests/unit/tools/release_workflow/test_launchers/test_release_post_status_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_retry_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_validation/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_validation/test_lifecycle_validation_tdd.py`
+- `tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py`
+- `tools/release_workflow/cli.py`
+- `tools/release_workflow/git_queries.py`
+- `tools/release_workflow/lifecycle/messages.py`
+- `tools/release_workflow/lifecycle/pending.py`
+- `tools/release_workflow/lifecycle/post.py`
+- `tools/release_workflow/lifecycle/pre.py`
+- `tools/release_workflow/lifecycle/recover.py`
+- `tools/release_workflow/lifecycle/restoration.py`
+- `tools/release_workflow/lifecycle/validation.py`
+
+### Writer response for step 11 build-release-lifecycle (round 1)
+
+Writer response:
+
+This is the first round: there is no earlier feedback and no disagreement.
+
+### Reviewer focus for step 11 build-release-lifecycle (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-11-round-1 -->
+
+## Round 1 by reviewer - Step 11
+
+- Recorded: 2026-12-26T15:26:10+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 11
+- Outcome: answer
+
+### Assessed index identity for step 11 build-release-lifecycle (exchange 1) (round 1)
+
+Baseline index tree: 2aa2328e3aa95a954b4e660e24f79df452a24b59
+
+Assessed index tree: b48bbb1debb417bc31f8fb5aae9330354e221372
+
+### Implementation check for step 11 build-release-lifecycle (exchange 1) (round 1)
+
+Result:
+
+Yes. Step 11 has been fully implemented.
+
+The three forms of `post` follow the specified precedence. A first result requires the recorded build owner and gate token, checked before and under the operation lock; a retry cannot supply a first result or replace an earlier one. Green finalization compares branch, tag, owned bytes, index and tooling, writes and reads back the new tag object, then uses compare-and-swap under the repository mutex. Reading the tag again determines the result. A stopped finalization is retried or acknowledged without a second successful replacement; red gates use the checked restoration. `pre rel` is available and `snap` remains deferred to Step 12.
+
+The self-release checks permit only the owned release commit on the captured parent and refuse executable inputs or other changes. Consumer tracked changes warn and remain. Ordinary launcher statuses preserve a red gate even when the engine fails; release and retry calls retain the engine status.
+
+Architecture, performance and feature-integrity review found no blocking issue. Observation and comparison are separate and boundaries are injected. Owned checks are linear; differing path names are sorted in the tooling comparison and warning list. The static coverage review found tests for the added production symbols, binding failures, finalization table, retries, identity differences and launcher rules. The coverage scope is `tools`; native scenarios and batch files do not acquire a coverage percentage.
+
+Readiness floor: exact identity passes; implementation completeness passes; reviewer validation and static coverage assessment pass; staged attribution passes; no unresolved finding remains; `a.commit` passes mechanical and semantic assessment.
+
+Validation plan effects:
+
+Updated only the Step 11 rows of `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`: added independent reviewer evidence and qualified the performance description for sorted tooling differences. The exact Yes conclusion remains. No other step or umbrella row was changed.
+
+### Pre-repair mandatory checks and coverage for step 11 build-release-lifecycle (exchange 1) (round 1)
+
+The initial index was `2aa2328e3aa95a954b4e660e24f79df452a24b59`, exactly the request-time tree. Baseline validation-state and the validation document's pre-edit blob were retained before metadata edits.
+
+Reviewer evidence: the bound `ghog affected --no-cov --scope-file=.reviews/a.review-scope.code.v0.14.0.build-release-lifecycle.json` completed fresh with exit 0 at 2026-12-26 15:18:52+01:00; `ghog check` completed fresh with exit 0 at 15:20:48+01:00. Both were run once. Groundhog status confirmed each done result. Markdown validation after the metadata edits passed.
+
+The retained native record has eleven passing observations, expected and observed values equal, durations within bounds, and 22 listed LF-normalized source digests matching current files. Its timeout proof reports a live helper at the bound and an ended helper tree afterward. The native scenarios were not rerun by the reviewer.
+
+### Resolved validation set and sources for step 11 build-release-lifecycle (exchange 1) (round 1)
+
+The request and current resolver require `ghog day --full=speed --whole-suite`, source `project`, with the bound whole-suite speed scope. The requestor reports exit 0, coverage 100, zero duration outliers and zero exclusions. The reviewer did not repeat that requestor-owned walk or measure coverage.
+
+### Resolver drift and direction for step 11 build-release-lifecycle (exchange 1) (round 1)
+
+No drift. `.review-validation` is absent, so the built-in project default applies and is completed with the bound whole-suite selector. No additional mandatory command was declared by this step or request.
+
+### Repository state around validation for step 11 build-release-lifecycle (exchange 1) (round 1)
+
+The final assessed index is `b48bbb1debb417bc31f8fb5aae9330354e221372`. Automated before/after comparison reports changes only to the exact Step 11 validation document and `<index>`, plus ignored reviewer logs. Manual review permits these attributable review metadata changes; no implementation, test, other tracked validation side effect or untracked side effect was introduced. The pre-existing unstaged protocol transcript remains outside the staged review subject.
+
+The applicable umbrella digest remains `f83d5a00a1ee52a7e11775d47aeecfba5c731bb045933f5aefc78dac61855e7a`.
+
+### Repair inventory for step 11 build-release-lifecycle (exchange 1) (round 1)
+
+Repairs made:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`: polishing-only review metadata. Added reviewer evidence and accurately described sorting complexity in the Step 11 performance rows. The evidence launcher proved attribution, and only the reviewer metadata patch was staged.
+  No substantive code or test repair was made. There was no literal `Human guidance:` block.
+
+Paths staged:
+
+- `bin/release_workflow.bat`
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/git_write_simulation.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_checks.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_releases.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_scenarios.py`
+- `tests/unit/tools/release_workflow/lifecycle_support.py`
+- `tests/unit/tools/release_workflow/post_support.py`
+- `tests/unit/tools/release_workflow/pre_support.py`
+- `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+- `tests/unit/tools/release_workflow/test_git_queries/test_git_queries_tdd.py`
+- `tests/unit/tools/release_workflow/test_launchers/test_gcliff_source_tdd.py`
+- `tests/unit/tools/release_workflow/test_launchers/test_release_handoff_tdd.py`
+- `tests/unit/tools/release_workflow/test_launchers/test_release_post_status_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_retry_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_validation/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_validation/test_lifecycle_validation_tdd.py`
+- `tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py`
+- `tools/release_workflow/cli.py`
+- `tools/release_workflow/git_queries.py`
+- `tools/release_workflow/lifecycle/messages.py`
+- `tools/release_workflow/lifecycle/pending.py`
+- `tools/release_workflow/lifecycle/post.py`
+- `tools/release_workflow/lifecycle/pre.py`
+- `tools/release_workflow/lifecycle/recover.py`
+- `tools/release_workflow/lifecycle/restoration.py`
+- `tools/release_workflow/lifecycle/validation.py`
+
+### Commit plan assessment for step 11 build-release-lifecycle (exchange 1) (round 1)
+
+The independent checker returned state `valid`, ready `true`, with all 32 staged paths, five ordered groups and no diagnostics. File membership, dependency order, scope and conventional subjects remain accurate. `a.commit` was left unchanged.
+
+1. `feat(release): read what one commit changes` (3 paths).
+2. `feat(release): settle a release with post` (19 paths).
+3. `feat(release): keep the gate status in the launcher` (4 paths).
+4. `test(release): record complete native releases` (5 paths).
+5. `docs(build-release-lifecycle): record step 11 validation` (1 paths).
+
+### Findings and boundaries for step 11 build-release-lifecycle (exchange 1) (round 1)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 11 build-release-lifecycle (exchange 1) (round 1)
+
+Consume this advisory `commit-ready` answer through the requestor workflow. Retain the Step 11 validation metadata. Any commit choice and the continuation of the owning workflow remain with the requestor and human; this answer does not authorize a commit.
+
+### Decision rationale for step 11 build-release-lifecycle (exchange 1) (round 1)
+
+Recommend advisory `commit-ready`. All six readiness-floor results pass, the focused reviewer evidence is green, no static coverage gap or unresolved defect was found, and the round made only attributable review metadata edits.
+
+### Final reviewer decision for step 11 build-release-lifecycle (exchange 1) (round 1)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-11-round-1 -->
+
+## Round 1 by human - Step 11 - human-confirmation
+
+- Recorded: 2026-12-26T15:38:05+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 11
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-1 -->
