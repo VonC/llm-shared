@@ -7,7 +7,7 @@ what each check must observe, so an expectation changed in the recorder alone is
 found. Each due check needs the outcome `passed`, that observation, a duration
 within its bound, and the LF-normalized SHA-256 of every file it exercises as the
 file is now. Records broken in memory are each refused. Step 11 records complete
-releases, and the milestone `step-11`.
+releases, and the milestone `step-11`; Step 12 the snapshot after one, and `step-12`.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
 _ROOT = Path(__file__).resolve().parents[5]
 _RECORD = Path(__file__).with_name("lifecycle_checks.v1.json")
-_MILESTONES = ("step-10", "step-11")
+_MILESTONES = ("step-10", "step-11", "step-12")
 _HOST_PATH = re.compile(r"[A-Za-z]:[\\/]|[\\/](?:Users|home)[\\/]")
 _COMMIT = re.compile(r"[0-9a-f]{40}")
 _NAME_LENGTH = 3
@@ -45,6 +45,8 @@ _ENGINE = (*_BUILD, f"{_RELEASE}/bootstrap.py", f"{_RELEASE}/executable_inputs.p
            f"{_RELEASE}/lifecycle/post.py")
 _SETTLED = (*_ENGINE, *(f"{_RELEASE}/lifecycle/{name}.py" for name in (
     "validation", "annotation", "preparation", "restoration", "recover", "record", "transaction")))
+_SNAPSHOT = (*_SETTLED, f"{_RELEASE}/inputs.py", f"{_RELEASE}/version_transition.py", *(f"{_RELEASE}/lifecycle/{name}.py" for name in (
+    "snapshot", "snapshot_inputs", "trusted_context", "preflight", "committer")))
 _FORMS: dict[str, object] = {"called": ["transaction", "build"], "refused": 26, "unexpected": [], "codepages_after": ["437"], "variables_left": [],
                              "directories_left": []}
 _CALLED: dict[str, object] = {"status": 0, "version": "called", "codepage_after": "437", "variables_left": [], "directories_left": []}
@@ -57,6 +59,8 @@ _RELEASED: dict[str, object] = {"version": "1.2.0", "commits": 2, "tag": "unvali
 _VALIDATED = {**_RELEASED, "tag": "valid", "record": "validated"}
 _RESTORED = {**_START, "record": "restored"}
 _EDITED = {**_RELEASED, "version": "mine", "clean": False}
+_COMMITTED: dict[str, object] = {"version": "1.3.0-SNAPSHOT", "commits": 3, "tag": "valid", "clean": True, "record": "committed"}
+_NO_GATE: dict[str, object] = {"gate_version": None, "gate_title": False, "after": _COMMITTED}
 
 
 @dataclass(frozen=True)
@@ -100,6 +104,10 @@ _CHECKS = {
     "release-retry": _Due("step-11",
            {"unvalidated": {"build": 1, "after": {**_EDITED, "record": "unvalidated"}, "conflict": 2, "again": 1, "repaired": 0, "finished": _VALIDATED},
             "incomplete": {"build": 3, "conflict": 2, "again": 3, "after": {**_EDITED, "record": "restoration-incomplete"}}}, 60, _SETTLED),
+    "build-snapshot": _Due("step-12",
+           {"release": {"status": 0, "gate_version": "1.2.0", "gate_title": False, "after": _VALIDATED}, "snapshot": {"status": 0, **_NO_GATE},
+            "again": {"status": 2, **_NO_GATE},
+            "build": {"status": 0, "gate_version": "1.3.0-SNAPSHOT", "gate_title": True, "after": _COMMITTED}}, 90, _SNAPSHOT),
 }
 
 type Record = dict[str, Any]
@@ -152,7 +160,7 @@ def _timeout_refusals(timeout: Mapping[str, Any]) -> list[str]:
 @pytest.fixture(scope="session")
 def digests() -> dict[str, str]:
     """Hash every source a check exercises with LF line endings, once per session."""
-    return {path: hashlib.sha256((_ROOT / path).read_bytes().replace(b"\r\n", b"\n")).hexdigest() for path in _SETTLED}
+    return {path: hashlib.sha256((_ROOT / path).read_bytes().replace(b"\r\n", b"\n")).hexdigest() for path in _SNAPSHOT}
 
 
 @pytest.fixture(scope="session")
@@ -163,7 +171,7 @@ def record() -> Record:
 
 def test_the_committed_record_passes_its_milestone(record: Record, digests: dict[str, str]) -> None:
     """Every due check passed, as expected, within its bound, against the current sources."""
-    assert (record["format"], record["milestone"]) == (1, "step-11")
+    assert (record["format"], record["milestone"]) == (1, "step-12")
     assert refusals(record, digests) == []
 
 
@@ -194,7 +202,7 @@ def _valid(digests: Mapping[str, str]) -> Record:
     """Build a passing record in memory from the catalog."""
     checks = [{"id": identifier, "outcome": "passed", "expected": due.expected, "observed": due.expected, "bound_seconds": due.bound,
                "duration_seconds": due.bound / 2, "sources": {path: digests[path] for path in due.sources}} for identifier, due in _CHECKS.items()]
-    return {"format": 1, "milestone": "step-11", "commit": "0" * 40, "host": {"windows_build": "10.0.26200", "architecture": "AMD64"},
+    return {"format": 1, "milestone": "step-12", "commit": "0" * 40, "host": {"windows_build": "10.0.26200", "architecture": "AMD64"},
             "checks": checks, "recorder_timeout": {"bound_seconds": _TIMEOUT_BOUND, "duration_seconds": 3.5, "observed": dict(_TIMEOUT_EXPECTED)}}
 
 

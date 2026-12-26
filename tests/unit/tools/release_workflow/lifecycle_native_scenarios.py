@@ -16,7 +16,8 @@ repository; a stand-in `pytest` module records what reaches the gate, and ends
 with the status and the side effect a scenario asks for.
 
 Step 11 ships `post`, so such a build ends with the status of its gate. The
-scenarios of complete releases are in `lifecycle_native_releases.py`.
+scenarios of complete releases are in `lifecycle_native_releases.py`, with that of
+the snapshot of Step 12. The snapshot refused here has no level.
 """
 
 from __future__ import annotations

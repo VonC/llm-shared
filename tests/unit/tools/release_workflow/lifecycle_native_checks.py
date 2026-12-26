@@ -9,7 +9,8 @@ and never imported by a test, from the project root:
 It holds the catalog, the runner and the record; the scenarios are in
 `lifecycle_native_scenarios.py`. `--milestone` selects the cumulative due set,
 and later steps add theirs. Step 11 adds complete releases, whose scenarios are in
-`lifecycle_native_releases.py`: record it with `--milestone step-11`.
+`lifecycle_native_releases.py`, with the snapshot Step 12 adds: record them with
+`--milestone step-12`.
 
 Each check runs in its own process, this module started with `--run-check`,
 through `run_contained` with the check's bound as deadline: a check that stalls
@@ -56,7 +57,7 @@ if TYPE_CHECKING:
 
 ROOT = scenarios.ROOT
 _MODULE = "tests.unit.tools.release_workflow.lifecycle_native_checks"
-_MILESTONES = ("step-10", "step-11")
+_MILESTONES = ("step-10", "step-11", "step-12")
 _HOST_PATH = re.compile(r"[A-Za-z]:[\\/]\S*|[\\/](?:Users|home)[\\/]\S*")
 _TESTS = "tests/unit/tools/release_workflow"
 _RELEASE = "tools/release_workflow"
@@ -68,6 +69,8 @@ _ENGINE = (*_BUILD, f"{_RELEASE}/bootstrap.py", f"{_RELEASE}/executable_inputs.p
            f"{_RELEASE}/lifecycle/post.py")
 _SETTLED = (*_ENGINE, *(f"{_RELEASE}/lifecycle/{name}.py" for name in (
     "validation", "annotation", "preparation", "restoration", "recover", "record", "transaction")))
+_SNAPSHOT = (*_SETTLED, f"{_RELEASE}/inputs.py", f"{_RELEASE}/version_transition.py", *(f"{_RELEASE}/lifecycle/{name}.py" for name in (
+    "snapshot", "snapshot_inputs", "trusted_context", "preflight", "committer")))
 _FORMS: dict[str, object] = {"called": ["transaction", "build"], "refused": 26, "unexpected": [], "codepages_after": ["437"], "variables_left": [],
                              "directories_left": []}
 _CALLED: dict[str, object] = {"status": 0, "version": "called", "codepage_after": "437", "variables_left": [], "directories_left": []}
@@ -80,6 +83,8 @@ _RELEASED: dict[str, object] = {"version": "1.2.0", "commits": 2, "tag": "unvali
 _VALIDATED = {**_RELEASED, "tag": "valid", "record": "validated"}
 _RESTORED = {**_START, "record": "restored"}
 _EDITED = {**_RELEASED, "version": "mine", "clean": False}
+_COMMITTED: dict[str, object] = {"version": "1.3.0-SNAPSHOT", "commits": 3, "tag": "valid", "clean": True, "record": "committed"}
+_NO_GATE: dict[str, object] = {"gate_version": None, "gate_title": False, "after": _COMMITTED}
 _STALLED = "stalled-runner"
 _STALL_BOUND = 3
 _STALL_SECONDS = 120
@@ -133,6 +138,10 @@ _CHECKS = (
     _Check("release-retry", "step-11",
            {"unvalidated": {"build": 1, "after": {**_EDITED, "record": "unvalidated"}, "conflict": 2, "again": 1, "repaired": 0, "finished": _VALIDATED},
             "incomplete": {"build": 3, "conflict": 2, "again": 3, "after": {**_EDITED, "record": "restoration-incomplete"}}}, 60, _SETTLED, releases.check_retry),
+    _Check("build-snapshot", "step-12",
+           {"release": {"status": 0, "gate_version": "1.2.0", "gate_title": False, "after": _VALIDATED}, "snapshot": {"status": 0, **_NO_GATE},
+            "again": {"status": 2, **_NO_GATE},
+            "build": {"status": 0, "gate_version": "1.3.0-SNAPSHOT", "gate_title": True, "after": _COMMITTED}}, 90, _SNAPSHOT, releases.check_snapshot),
 )
 
 

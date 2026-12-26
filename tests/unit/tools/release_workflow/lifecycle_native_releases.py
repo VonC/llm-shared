@@ -1,4 +1,4 @@
-"""The native scenarios of complete releases: a gate, a killed build, a launcher that cannot run `post`, and a retry.
+"""The native scenarios of complete releases: a gate, a killed build, a launcher that cannot run `post`, a retry, and the next snapshot.
 
 Step 11 of v0.14.0 build-release-lifecycle (plan decision Q03). The recorder
 `lifecycle_native_checks.py` runs each `check_` function in its own bounded
@@ -13,6 +13,9 @@ be made before the sources it binds are committed.
 project, to prove the gate's last-failed rule. A build whose launcher stops
 working gets a tooling whose engine forwards to the real one, and whose setup
 record the gate removes.
+
+Step 12 adds the snapshot that follows a release: `build.bat snap` ends without a
+gate, and the build after it runs its gate again.
 """
 
 from __future__ import annotations
@@ -45,6 +48,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 _RELEASE = "rel --allow-modified-tooling"
+_TITLE = "100% d\u00e9j\u00e0 vu & co!"
 _SETUP = "venvs/release-runtime.v1.txt"
 _TRANSACTION = "20261216T101502-8f3c2a91d04e7b65"
 _RAW = ("0", "1", "2", "3", "4", "9009", "-1")
@@ -146,9 +150,9 @@ def _releasable(scratch: Path, name: str, files: Mapping[str, str] | None = None
 
 
 def _record(held: Project) -> TransactionRecord:
-    """Read the one transaction of the project."""
-    path, = (held.root / ".reviews").glob("a.release-transaction.*/record.json")
-    return TransactionRecord.decode(path.read_bytes())
+    """Read the last transaction of the project; their names start with the time."""
+    paths = sorted((held.root / ".reviews").glob("a.release-transaction.*/record.json"))
+    return TransactionRecord.decode(paths[-1].read_bytes())
 
 
 def _after(held: Project) -> dict[str, object]:
@@ -241,6 +245,25 @@ def check_retry(scratch: Path) -> dict[str, object]:
 
     first, second = each((unvalidated, incomplete), lambda scenario: scenario())
     return {"unvalidated": first, "incomplete": second}
+
+
+def check_snapshot(scratch: Path) -> dict[str, object]:
+    """After a release, `snap` commits the next snapshot with its new title and runs no gate; the next build has one, with that title."""
+    held = _releasable(scratch, "snapshot")
+    payload = scratch / "text.txt"
+    payload.write_bytes(f"{_TITLE}\n\n- Next.\n".encode())
+
+    def build(arguments: str) -> dict[str, object]:
+        held.report.unlink(missing_ok=True)
+        done = held.build(arguments)
+        gate = held.gate()
+        values = None if gate is None else gate["values"]
+        return {"status": done.status, "gate_version": None if values is None else values["project_version"],
+                "gate_title": values is not None and values["project_title"] == _TITLE, "after": _after(held)}
+
+    lines = {"release": _RELEASE, "snapshot": f'snap minor --input-file "{payload}"', "again": "snap minor", "build": ""}
+    # One after another: each build starts from what the one before it left.
+    return {name: build(line) for name, line in lines.items()}
 
 
 # eof
