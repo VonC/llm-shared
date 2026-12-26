@@ -17,6 +17,9 @@ otherwise than the project's configuration.
 Each line of `.exempt-files` that is neither blank nor a comment is a regular
 expression, compiled once as it is written: its flags and comments keep the
 meaning Python gives them. It is searched at the end of the root-relative path.
+
+Step 9 adds `captured`, which turns differences into what a transaction records
+of them, before its first write and again when its gate starts.
 """
 
 from __future__ import annotations
@@ -24,6 +27,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+
+from tools.release_workflow.lifecycle.record import KeptPath
+from tools.release_workflow.lifecycle.tooling import working_digest
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Sequence
@@ -122,6 +128,11 @@ def assess(status: Sequence[StatusRecord], managed: Collection[str], exempt: Seq
             unrelated.append(record)
     _refuse(touched, unrelated, allowed=allowed)
     return KeptWork(tuple(ignored), tuple(unrelated))
+
+
+def captured(root: Path, records: Iterable[StatusRecord]) -> tuple[KeptPath, ...]:
+    """Record each difference with the digest of what the disk holds now, `None` when absent."""
+    return tuple(KeptPath(record.path, record.code, record.index, working_digest(root / record.path), record.original) for record in records)
 
 
 def _refuse(touched: Sequence[StatusRecord], unrelated: Sequence[StatusRecord], *, allowed: bool) -> None:

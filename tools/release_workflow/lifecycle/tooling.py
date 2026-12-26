@@ -83,7 +83,7 @@ class TrackedDifference:
     submodule: SubmoduleState | None = None
 
 
-def _digest(path: Path) -> str | None:
+def working_digest(path: Path) -> str | None:
     """Hash a file's bytes, or tell an absent path from one that is no regular file, such as a linked folder."""
     if path.is_file():
         return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -129,7 +129,7 @@ def _tracked(queries: GitQueries) -> Mapping[str, TrackedDifference]:
     records = [record for record in queries.status() if not record.untracked]
     contents = _contents(queries, records)
     return MappingProxyType({
-        record.path: TrackedDifference(record.code, record.index, _digest(queries.cwd / record.path), contents.get(record.path), record.original,
+        record.path: TrackedDifference(record.code, record.index, working_digest(queries.cwd / record.path), contents.get(record.path), record.original,
                                        _submodule(queries, record))
         for record in records})
 
@@ -174,7 +174,7 @@ class ToolingFingerprint:
         root = queries.cwd
         tracked = _tracked(queries)
         indexed = frozenset(queries.git.index(cwd=root))
-        loaded = {path: _digest(root / path) for path in sorted(inventory(root).files - indexed)}
+        loaded = {path: working_digest(root / path) for path in sorted(inventory(root).files - indexed)}
         return cls(root, queries.git.head_commit(cwd=root), description, tracked,
                    MappingProxyType({path: digest for path, digest in loaded.items() if digest is not None}),
                    tuple(path.relative_to(root).as_posix() for path in alternatives(root)))

@@ -135,11 +135,13 @@ class PreflightPorts:
 class ReleasePlan:
     """Everything a release writes, and what it was planned from.
 
-    `head` is the commit HEAD named before anything else was read, so a branch
+    `context` holds the declarations this plan was made with, which the writes
+    must use too. `head` is the commit HEAD named before anything else was read, so a branch
     that moves afterwards is seen when the release moves it. `message` is the
     tag's prepared annotation. `changelog` is `None` for a curated one.
     """
 
+    context: InvocationContext
     target: VersionToken
     date: str
     title: str
@@ -159,6 +161,10 @@ class ReleasePlan:
                    for edit in self.versions.edits for change in edit.changes]
         writes = () if self.changelog is None else self.changelog.writes
         return (*changes, *(f"{write.action} {write.path}" for write in writes), *self.kept.describe())
+
+    def contents(self) -> dict[str, bytes | None]:
+        """Return the planned bytes of each owned path, `None` for one the release deletes."""
+        return {write.path: write.new for write in _planned_writes(self.context.project.root, self.versions, self.changelog)}
 
 
 @dataclass(frozen=True)
@@ -426,7 +432,7 @@ class ReleasePreflight:
         kept = assess(listed.status, listed.managed | _with_physical(context, (write.path for write in writes)), listed.exempt,
                       allowed=context.request.allow_unrelated_dirty)
         owned = self._owned(context, versions, changelog)
-        return ReleasePlan(target, self._date, start.document.title, start.head, trailer, message, versions, changelog, owned, kept,
+        return ReleasePlan(context, target, self._date, start.document.title, start.head, trailer, message, versions, changelog, owned, kept,
                            fingerprint, (*accepted, *notices))
 
     def _accepted(self, *, ask: bool) -> tuple[ToolingFingerprint, tuple[str, ...]]:
