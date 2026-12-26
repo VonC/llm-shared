@@ -4963,3 +4963,323 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-2 -->
+
+## Round 1 by requestor - Step 10
+
+- Recorded: 2026-12-26T12:51:23+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 10
+- Outcome: request
+
+### Review identity for step 10 build-release-lifecycle (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+Implementation step: 10
+Review round: 1
+
+### Code review evidence for step 10 build-release-lifecycle (round 1)
+
+request_index_tree: 6b6e747fff8402dd0363d6c80e2bb3c73aad9db3
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): prepare a build with pre
+group 1 path: tools/release_workflow/lifecycle/pre.py
+group 1 path: tools/release_workflow/lifecycle/admission.py
+group 1 path: tools/release_workflow/cli.py
+group 1 path: tests/unit/tools/release_workflow/pre_support.py
+group 1 path: tests/unit/tools/release_workflow/preflight_support.py
+group 1 path: tests/unit/tools/release_workflow/preparation_support.py
+group 1 path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+group 1 path: tests/unit/tools/release_workflow/test_lifecycle_pre/__init__.py
+group 1 path: tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py
+group 1 path: tests/unit/tools/release_workflow/test_lifecycle_words/test_lifecycle_words_tdd.py
+group 1 path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+group 2: feat(release): call the handoff in the build scope
+group 2 path: bin/release_workflow.bat
+group 2 path: .gitattributes
+group 2 path: tests/unit/tools/release_workflow/launcher_simulation.py
+group 2 path: tests/unit/tools/release_workflow/lifecycle_consuming_project/build.bat
+group 2 path: tests/unit/tools/release_workflow/test_launchers/test_gcliff_source_tdd.py
+group 2 path: tests/unit/tools/release_workflow/test_launchers/test_release_handoff_tdd.py
+group 3: test(release): record the native build checks
+group 3 path: tests/unit/tools/release_workflow/lifecycle_native_checks.py
+group 3 path: tests/unit/tools/release_workflow/lifecycle_native_scenarios.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py
+group 4: docs(build-release-lifecycle): record step 10 validation
+group 4 path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: .gitattributes
+staged path: bin/release_workflow.bat
+staged path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: tests/unit/tools/release_workflow/launcher_simulation.py
+staged path: tests/unit/tools/release_workflow/lifecycle_consuming_project/build.bat
+staged path: tests/unit/tools/release_workflow/lifecycle_native_checks.py
+staged path: tests/unit/tools/release_workflow/lifecycle_native_scenarios.py
+staged path: tests/unit/tools/release_workflow/pre_support.py
+staged path: tests/unit/tools/release_workflow/preflight_support.py
+staged path: tests/unit/tools/release_workflow/preparation_support.py
+staged path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+staged path: tests/unit/tools/release_workflow/test_launchers/test_gcliff_source_tdd.py
+staged path: tests/unit/tools/release_workflow/test_launchers/test_release_handoff_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json
+staged path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_pre/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_words/test_lifecycle_words_tdd.py
+staged path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+staged path: tools/release_workflow/cli.py
+staged path: tools/release_workflow/lifecycle/admission.py
+staged path: tools/release_workflow/lifecycle/pre.py
+```
+
+### Validation scope for step 10 build-release-lifecycle (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 10 build-release-lifecycle (round 1)
+
+Step 10 is fully implemented.
+
+- **Tests and coverage**: `ghog day --full=speed --whole-suite` ended with exit 0:
+  every test passes, coverage is 100, with 0 duration outliers and 0 exclusions.
+- **Static checks**: `check.bat` passes: ty, pyright, ruff, radon, vulture, file
+  size, Markdown and end of file.
+- **Native record**: the six checks of milestone `step-10` passed on this host, and
+  the committed record matches the staged sources.
+- **Architecture**: `pre.py` orders modules that keep their own rules. Processes,
+  Git, files, clock and random values are ports.
+- **Performance**: every pass is linear in the records of the artifact home.
+- **Features**: other commands write straight to their caller as before, and
+  `gcliff.bat` is unchanged.
+
+### Implementation report for step 10 build-release-lifecycle (round 1)
+
+- **`pre.py`**: an ordinary build gets a handoff and nothing else. A release runs the
+  preflight, the lock, the replan, the first record, the writes and the handoff;
+  the shipped command still refuses it with status 2.
+- **`bin/release_workflow.bat`**: for `pre` alone, it reads one path from a private
+  file, checks it, calls it in the caller's scope and compares the completion id.
+- **`lifecycle_consuming_project/build.bat`**: the representative build, with its
+  owner, its argument check and the order `pre`, gate, `post`.
+- **Native record**: `lifecycle_native_checks.py` and its scenarios, milestone
+  `step-10`, with the committed record and its test.
+
+Differences from the plan's text:
+
+- `Handler` in `cli.py` has a new field `stops`: one minimum class per command could
+  not let an ordinary `pre` warn while `pre rel` stops.
+- The support of the `pre` tests is in the new `pre_support.py`. The code of
+  `launcher_simulation.py` did not change: the simulated adapters reach the run
+  through the injected handler.
+- `lock_refusal` of `admission.py` is now shared with `pre`.
+- `build.bat` passes `--project-root-env`, since a batch argument cannot hold `%`,
+  `^` or `!`.
+- `test_gcliff_source_tdd.py` removes the `pre` blocks before it compares
+  `gcliff.bat` with the release launcher.
+
+Points worth a close look:
+
+- The launcher detects the caller's expansion mode only when its first word is
+  `pre`. The engine refuses a batch call where an option comes before `pre`, since
+  the launcher would then call no handoff.
+- The launcher drops an inherited variable named `ERRORLEVEL` for every command, so
+  the engine no longer sees it either.
+- The code page belongs to the console: two builds at the same time in one console
+  can disturb each other. The launcher then refuses the handoff, status 1.
+- A release whose lock cannot be taken back after a failed publication ends with
+  status 3 and keeps waiting for its gate.
+- Until Step 11, a build that reached its gate ends with the status 2 of the missing
+  `post`. The native record states it.
+
+No exclusion was added or raised.
+
+Writer notes: `.reviews/a.build-release-lifecycle.step10.journal.md` and
+`.reviews/a.build-release-lifecycle.step10.handoff.md`.
+
+### Change summary for step 10 build-release-lifecycle (round 1)
+
+Groups of `a.commit`, in order:
+
+1. `feat(release): prepare a build with pre`
+2. `feat(release): call the handoff in the build scope`
+3. `test(release): record the native build checks`
+4. `docs(build-release-lifecycle): record step 10 validation`
+
+Staged paths (23):
+
+- `.gitattributes`
+- `bin/release_workflow.bat`
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/launcher_simulation.py`
+- `tests/unit/tools/release_workflow/lifecycle_consuming_project/build.bat`
+- `tests/unit/tools/release_workflow/lifecycle_native_checks.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_scenarios.py`
+- `tests/unit/tools/release_workflow/pre_support.py`
+- `tests/unit/tools/release_workflow/preflight_support.py`
+- `tests/unit/tools/release_workflow/preparation_support.py`
+- `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+- `tests/unit/tools/release_workflow/test_launchers/test_gcliff_source_tdd.py`
+- `tests/unit/tools/release_workflow/test_launchers/test_release_handoff_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pre/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_words/test_lifecycle_words_tdd.py`
+- `tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py`
+- `tools/release_workflow/cli.py`
+- `tools/release_workflow/lifecycle/admission.py`
+- `tools/release_workflow/lifecycle/pre.py`
+
+### Writer response for step 10 build-release-lifecycle (round 1)
+
+Writer response:
+
+This is the first round: there is no earlier feedback and no disagreement.
+
+### Reviewer focus for step 10 build-release-lifecycle (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-10-round-1 -->
+
+## Round 1 by reviewer - Step 10
+
+- Recorded: 2026-12-26T13:00:44+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 10
+- Outcome: answer
+
+### Assessed index identity for step 10 build-release-lifecycle (exchange 1) (round 1)
+
+Baseline index tree: 6b6e747fff8402dd0363d6c80e2bb3c73aad9db3
+
+Assessed index tree: 840c8343d6622a926553c8efa927c93447195453
+
+### Implementation check for step 10 build-release-lifecycle (exchange 1) (round 1)
+
+Result:
+
+Yes. Step 10 has been fully implemented.
+
+`PreCommand` routes ordinary builds without a transaction, checks invocation reuse before and under the operation lock for a release, uses the locked replan, and regains ownership and restores if publication fails. The public handler deliberately keeps `rel` unavailable until Step 11 and `snap` until Step 12. Publication reads the handoff back before printing its sole path line.
+
+The launcher redirects only `pre`, requires one complete output line and a valid handoff name/id, crosses its local scope with fresh values, clears and checks the completion id, restores the code page and cleans its private directory. The representative build checks arguments before passing them on and preserves the owner and gate order. I inspected the command, launcher, consuming build, native recorder, catalog and matching tests. No blocking architecture, performance, line-budget, coverage or feature-integrity defect was found.
+
+Validation plan effects:
+
+The exact Step 10 section retains the required Yes verdict and has no missing-work section. I added only reviewer evidence to its unit-test subsection: the bound focused result, static boundary review and current listed native-source digests. The attributable metadata patch is staged. No other step or umbrella row changed. No implementation or test repair was made, and `a.commit` was left unchanged.
+
+### Pre-repair mandatory checks and coverage for step 10 build-release-lifecycle (exchange 1) (round 1)
+
+The requestor reports `ghog day --full=speed --whole-suite` exit 0, measured coverage 100%, zero outliers and zero exclusions. These remain requestor results; the reviewer did not repeat the walk or measure coverage.
+
+The reviewer ran each permitted command once: the bound `ghog affected --no-cov --scope-file=<round scope>` completed with exit 0 at 2026-12-26T12:56:56+01:00; `ghog check` completed with exit 0 at 12:59:17+01:00. Both freshness checks passed, and `ghog status` confirmed completion. No printed next-step command was followed.
+
+The retained `step-10` native record has six passing observations within their bounds and a passing timeout demonstration. I independently matched all 13 listed LF-normalized source digests with current files; native scenarios were not rerun by the reviewer. Static unit review covers ordinary/release paths, invocation races, publication failures and recovery, launcher parsing and cleanup, and deliberately broken native records. The gate measures `tools` with its configured omissions; batch files, recorder/scenario support and initializers carry no coverage percentage. Their top-level helpers are referenced by tests, internal helpers or the native catalog. No missing case or unreferenced symbol was identified.
+
+### Resolved validation set and sources for step 10 build-release-lifecycle (exchange 1) (round 1)
+
+The request and current project default resolve to `ghog day --full=speed --whole-suite`, source project, with whole-suite speed fingerprint `686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6`. The focused command used the exact core-owned round scope, without coverage.
+
+### Resolver drift and direction for step 10 build-release-lifecycle (exchange 1) (round 1)
+
+No resolver drift was found. The request's project command and whole-suite speed selector agree with the current contract.
+
+### Repository state around validation for step 10 build-release-lifecycle (exchange 1) (round 1)
+
+The request and baseline index are `6b6e747fff8402dd0363d6c80e2bb3c73aad9db3`. The assessed index is `840c8343d6622a926553c8efa927c93447195453`. The attribution command proves the reviewer's patch to the exact validation plan. The final comparison reports only that tracked path and `<index>`, plus ignored check logs, with no untracked or other tracked side effect. The umbrella digest is unchanged: `f83d5a00a1ee52a7e11775d47aeecfba5c731bb045933f5aefc78dac61855e7a`.
+
+### Repair inventory for step 10 build-release-lifecycle (exchange 1) (round 1)
+
+Repairs made:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`: staged reviewer evidence only; polishing review metadata.
+- No implementation or test repair was made.
+
+Paths staged:
+
+- `.gitattributes`
+- `bin/release_workflow.bat`
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/launcher_simulation.py`
+- `tests/unit/tools/release_workflow/lifecycle_consuming_project/build.bat`
+- `tests/unit/tools/release_workflow/lifecycle_native_checks.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_scenarios.py`
+- `tests/unit/tools/release_workflow/pre_support.py`
+- `tests/unit/tools/release_workflow/preflight_support.py`
+- `tests/unit/tools/release_workflow/preparation_support.py`
+- `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+- `tests/unit/tools/release_workflow/test_launchers/test_gcliff_source_tdd.py`
+- `tests/unit/tools/release_workflow/test_launchers/test_release_handoff_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pre/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_words/test_lifecycle_words_tdd.py`
+- `tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py`
+- `tools/release_workflow/cli.py`
+- `tools/release_workflow/lifecycle/admission.py`
+- `tools/release_workflow/lifecycle/pre.py`
+
+### Commit plan assessment for step 10 build-release-lifecycle (exchange 1) (round 1)
+
+The independent explicit-root checker returns `state=valid`, `ready=true`, twenty-three staged paths, four ordered groups and no diagnostics. I read `a.commit`: the command precedes its launcher/build integration, then native evidence and Step 10 validation. File membership, dependency order, conventional subjects and bodies are accurate. No amendment is needed.
+
+### Findings and boundaries for step 10 build-release-lifecycle (exchange 1) (round 1)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 10 build-release-lifecycle (exchange 1) (round 1)
+
+No further Step 10 rework is requested. Present this advisory commit-ready result at the existing human convergence gate. A human choice remains required before committing or advancing the owning workflow.
+
+### Decision rationale for step 10 build-release-lifecycle (exchange 1) (round 1)
+
+All six readiness-floor results pass: exact identity, complete scoped implementation, green reviewer checks with static coverage assessment and matching retained native digests, attributable staged scope, no unresolved finding, and an accurate independently checked commit plan. This round made no substantive repair. Recommend commit-ready as an advisory result; it authorizes no commit.
+
+### Final reviewer decision for step 10 build-release-lifecycle (exchange 1) (round 1)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-10-round-1 -->
+
+## Round 1 by human - Step 10 - human-confirmation
+
+- Recorded: 2026-12-26T13:03:25+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 10
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-1 -->
