@@ -41,6 +41,8 @@ in `stops`. Its module loads when it runs, since most commands never need it.
 Step 11 ships `post`. For an ordinary build it warns below the minimum too. For
 a release it reads no declaration, and only the request and the environment tell
 the two apart, so a handler may name that case in `record_only`.
+
+Step 12 ships `snapshot`, which stops below the minimum as the other writers do.
 """
 
 from __future__ import annotations
@@ -151,6 +153,24 @@ def _of_a_release(request: InvocationRequest, environment: Mapping[str, str]) ->
     return released(request, environment) is not None
 
 
+def _snapshot(context: InvocationContext) -> OperationResult:
+    """Make the next snapshot."""
+    from tools.release_workflow.lifecycle.snapshot import (  # noqa: PLC0415
+        SnapshotCommand,
+    )
+
+    return SnapshotCommand()(context)
+
+
+def _level(tokens: tuple[str, ...]) -> None:
+    """Require one level at most, of a known form."""
+    from tools.release_workflow.lifecycle.snapshot_inputs import (  # noqa: PLC0415
+        validate_tokens,
+    )
+
+    validate_tokens(tokens)
+
+
 SHIPPED_HANDLERS: Mapping[str, Handler] = MappingProxyType({
     "version": Handler(versions.show_version, minimum=MinimumClass.WARNS),
     "versions": Handler(versions.VersionsCommand(), validate_arguments=versions.validate_versions,
@@ -161,6 +181,7 @@ SHIPPED_HANDLERS: Mapping[str, Handler] = MappingProxyType({
     "pre": Handler(_pre, validate_arguments=_scanned, minimum=MinimumClass.WARNS, stops=frozenset({"rel", "snap"}),
                    options=frozenset({"allow-unrelated-dirty", "allow-modified-tooling", "invocation", "admission-file"})),
     "post": Handler(_post, validate_arguments=_gate_status, minimum=MinimumClass.WARNS, options=frozenset({"transaction"}), record_only=_of_a_release),
+    "snapshot": Handler(_snapshot, validate_arguments=_level, options=frozenset({"invocation", "admission-file"})),
     "recover": Handler(RecoverCommand(), minimum=MinimumClass.RECORD_ONLY),
 })
 

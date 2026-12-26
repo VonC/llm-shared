@@ -21,7 +21,7 @@ under their namespace, and `delete_all` is one all-or-nothing transaction. A
 submodule is another simulated repository, declared by `add_submodule`.
 
 Step 11 adds `commit_change`, which compares the stored trees of a commit and
-its parent.
+its parent. Step 12 adds `switch`: HEAD follows another branch than `main`.
 """
 
 from __future__ import annotations
@@ -106,6 +106,7 @@ class WriteFacts:
     commits: dict[str, SimulatedCommit] = field(default_factory=dict[str, SimulatedCommit])
     tags: dict[str, str] = field(default_factory=dict[str, str])
     refs: dict[str, str] = field(default_factory=dict[str, str])
+    branch: str = MAIN
     detached: dict[Path, str] = field(default_factory=dict[Path, str])
     operations: dict[Path, str] = field(default_factory=dict[Path, str])
     filters: dict[str, Callable[[bytes], bytes]] = field(default_factory=dict[str, "Callable[[bytes], bytes]"])
@@ -369,9 +370,9 @@ class SimulatedQueries(GitQueries):
         return _SAME if self.simulation.cleaned_id(path, disk[path].read_bytes()) == entry.object_id else "M"
 
     def symbolic_head(self) -> str | None:
-        """Return `main`, unless this worktree was declared detached."""
+        """Return the current branch, `main` unless switched, or `None` when this worktree was declared detached."""
         self.facts.before("symbolic_head")
-        return None if self.cwd.resolve() in self.facts.detached else MAIN
+        return None if self.cwd.resolve() in self.facts.detached else self.facts.branch
 
     def operation_in_progress(self) -> str | None:
         """Return the operation declared for this worktree."""
@@ -486,6 +487,12 @@ class WriteSimulation:
         """Detach HEAD of a worktree at the commit of `main`."""
         self.facts.detached[root.resolve()] = self.facts.refs[MAIN]
 
+    def switch(self, branch: str) -> None:
+        """Create a branch where HEAD is, and make it the current one."""
+        head = self.facts.refs[self.facts.branch]
+        self.facts.branch = branch
+        self.point(branch, head)
+
     def _index_path(self, root: Path) -> Path:
         """Return the index file in the worktree's own Git directory."""
         return self.git.metadata(cwd=root)[1] / "index"
@@ -533,7 +540,7 @@ class WriteSimulation:
 
     def head_files(self, root: Path) -> dict[str, IndexEntry]:
         """Return the files of the commit a worktree's HEAD names, none when it is unborn."""
-        head = self.facts.detached.get(root.resolve(), self.facts.refs.get(MAIN))
+        head = self.facts.detached.get(root.resolve(), self.facts.refs.get(self.facts.branch))
         return {} if head is None else self.files_of(head)
 
     def ignores(self, path: str) -> bool:
@@ -556,14 +563,16 @@ class WriteSimulation:
             not ref.startswith(_BRANCHES) and any(target in stored for stored in (facts.tags, facts.trees, facts.blobs)))
 
     def point(self, ref: str, target: str | None) -> None:
-        """Set or delete a ref, and keep the declared release history equal to `main` and the tags."""
+        """Set or delete a ref, and keep the declared release history equal to HEAD, `main` and the tags."""
         if target is None:
             del self.facts.refs[ref]
         else:
             self.facts.refs[ref] = target
         history = self.git.facts.history
+        if ref == self.facts.branch:
+            history.head = target
         if ref == MAIN:
-            history.main = history.head = target
+            history.main = target
         elif (match := _TAG_REF.fullmatch(ref)) is not None:
             tags = history.namespace(match[1])
             tags[:] = [tag for tag in tags if tag.name != match[2]]

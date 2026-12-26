@@ -1,8 +1,7 @@
 """Run `pre` through the dispatcher on a releasable project, without a process.
 
 Step 10 of v0.14.0 build-release-lifecycle. `Builds` binds the production command
-to the simulated repository of `Preparations`, a declared owner and the kinds of
-build it may prepare, those of the shipped command unless a test says otherwise.
+to the simulated repository of `Preparations` and a declared owner.
 `publish` stands before the real publication of the handoff, so a test can fail
 or stop there.
 """
@@ -28,7 +27,6 @@ from tests.unit.tools.release_workflow.version_support import CommandRun
 from tools.release_workflow import cli
 from tools.release_workflow.lifecycle.handoff import Handoff
 from tools.release_workflow.lifecycle.pre import PreCommand, PrePorts
-from tools.release_workflow.lifecycle.words import BuildKind
 from tools.release_workflow.process_ancestry import Ancestor
 from tools.release_workflow.runtime_identity import RuntimeIdentity
 
@@ -44,7 +42,6 @@ if TYPE_CHECKING:
 
 _CMD = "C:\\Windows\\System32\\cmd.exe"
 BUILD_PROCESS = Ancestor(OWNER, _CMD, f'"{_CMD}" /d /v:on /s /c "!_release_owner_self! !_release_owner_args!"')
-PREPARED = frozenset({BuildKind.ORDINARY, BuildKind.RELEASE})
 
 
 def _pass(_handoff: Handoff) -> None:
@@ -58,7 +55,6 @@ class Builds:
     sandbox: GitSandbox
     release: Preparations
     ancestors: tuple[Ancestor, ...] = (BUILD_PROCESS,)
-    available: frozenset[BuildKind] = PREPARED
     publish: Callable[[Handoff], None] = _pass
     published: list[Path] = field(default_factory=list[Path])
 
@@ -72,7 +68,7 @@ class Builds:
         """Return the artifact home."""
         return self.release.home
 
-    def _preparation(self, context: InvocationContext, owner: ProcessIdentity) -> PreparationPorts:
+    def _preparation(self, context: InvocationContext, owner: ProcessIdentity | None) -> PreparationPorts:
         """Return the simulated writes, for the owner `pre` found."""
         return replace(self.release.ports(context.artifacts), owner=owner)
 
@@ -85,7 +81,7 @@ class Builds:
     def command(self) -> PreCommand:
         """Return the production command on these boundaries."""
         preflight = Preflights(self.release.project, self.release.facts).ports
-        return PreCommand(PrePorts(preflight, self._preparation, lambda: self.ancestors, lambda: BUILD, self._publish), self.available)
+        return PreCommand(PrePorts(preflight, self._preparation, lambda: self.ancestors, lambda: BUILD, self._publish))
 
     def run(self, *arguments: str, entry: str = "explicit-native") -> CommandRun:
         """Run `pre` with these arguments, and return its status and both streams."""

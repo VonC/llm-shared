@@ -1,7 +1,8 @@
 """What `pre` hands to an ordinary build and to a release, what it refuses, and what it takes back.
 
 Step 10 of v0.14.0 build-release-lifecycle. Step 11 ships the release with
-`post`, so the shipped command refuses only the snapshot.
+`post`, and Step 12 the snapshot of `snap`: its handoff ends the build, and stays
+the only thing that fails once the snapshot is committed.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.unit.tools.release_workflow.git_write_simulation import MAIN
 from tests.unit.tools.release_workflow.lifecycle_support import (
     BUILD,
     ID,
@@ -32,10 +34,9 @@ from tools.release_workflow.invocation import InvocationRequest
 from tools.release_workflow.lifecycle.handoff import VARIABLES, Handoff, handoff_name
 from tools.release_workflow.lifecycle.pre import PreCommand, PrePorts
 from tools.release_workflow.lifecycle.preparation import PreparationPorts
-from tools.release_workflow.lifecycle.record import State, TransactionRecord
+from tools.release_workflow.lifecycle.record import Kind, State, TransactionRecord
 from tools.release_workflow.lifecycle.recover import RecoverCommand, RecoverPorts
 from tools.release_workflow.lifecycle.transaction import RECORD_NAME, directory_name
-from tools.release_workflow.lifecycle.words import BuildKind
 from tools.release_workflow.managed_files import ManagedWriteError
 from tools.release_workflow.operation_lock import (
     LockState,
@@ -56,6 +57,7 @@ EXECUTION, INVALID, INCOMPLETE = 1, 2, 3
 # A restored release is no success: `recover` says so with status 1.
 RESTORED = 1
 TITLE = "Groundhog Signs the Ledger"
+NEXT = "0.16.0-SNAPSHOT"
 ADMISSION = ".reviews/a.admission.1.txt"
 
 
@@ -187,17 +189,6 @@ def test_the_second_plan_is_made_under_the_lock(build: Builds) -> None:
 
 
 # Refusals.
-
-
-@pytest.mark.parametrize("words", [("snap",), ("snap", "minor")])
-def test_the_shipped_command_prepares_no_snapshot(build: Builds, words: tuple[str, ...]) -> None:
-    """It waits for its own step: status 2, nothing written."""
-    build.available = PreCommand().available
-    before = build.release.state()
-    run = build.run(*words)
-    assert (run.status, run.out, build.home.exists()) == (INVALID, "", False)
-    assert run.err == "pre failed: a snapshot is unavailable in this tooling checkout\n"
-    assert build.release.state() == before
 
 
 def _refused(build: Builds, *arguments: str, status: int = INVALID) -> str:
@@ -336,6 +327,91 @@ def test_a_launcher_that_loses_the_handoff_leaves_a_recoverable_release(build: B
     assert (_recover(build).status, build.release.state()) == (RESTORED, before)
 
 
+# A snapshot.
+
+
+def test_snap_commits_the_snapshot_and_ends_the_build(build: Builds) -> None:
+    """The handoff says the work is done, with the new version and title; the record names the owner, and the lock is free."""
+    payload = build.sandbox.home / "text.txt"
+    payload.write_bytes(b"Next one\n")
+    run = build.run("snap", NEXT, "--input-file", str(payload))
+    handoff, record = build.handoff(run), build.release.disk()
+    assert handoff == Handoff(record.transaction, "0.16.0-SNAPSHOT", "Next one", OWNER, snapshot_done=True, non_interactive=True)
+    assert (record.kind, record.state, record.owner) == (Kind.SNAPSHOT, State.COMMITTED, OWNER)
+    assert (build.root / "version.txt").read_bytes().startswith(b"0.16.0-SNAPSHOT -- Next one\n\nThe ledger")
+    assert run.err.endswith("snapshot outcome: committed 0.16.0-SNAPSHOT (status 0)\n")
+    assert build.release.lock().state is LockState.ABSENT
+
+
+@pytest.mark.parametrize("kept", [True, False], ids=["kept", "replaced"])
+@pytest.mark.parametrize(("length", "status"), [(6998, 0), (6999, INVALID)])
+def test_a_title_is_measured_as_its_handoff_writes_it(build: Builds, length: int, status: int, *, kept: bool) -> None:
+    """At 7000 units, one percent sign counting twice, the handoff follows; one more commits nothing."""
+    title = "t" * length + "%"
+    payload = build.sandbox.home / "text.txt"
+    payload.write_text(title, encoding="utf-8")
+    if kept:
+        build.release.project.commit({"version.txt": f"0.15.0-SNAPSHOT -- {title}\n\nNotes\n".encode()})
+    before = build.release.state()
+    run = build.run("snap", NEXT, *(() if kept else ("--input-file", str(payload))))
+    assert (run.status, build.release.state() == before) == (status, bool(status))
+    if not status:
+        assert build.handoff(run).title == title
+
+
+def test_a_build_after_a_snapshot_runs_its_gate(build: Builds) -> None:
+    """The next ordinary handoff says nothing is done, with the version the snapshot left."""
+    assert build.handoff(build.run("snap", "0.15.1-SNAPSHOT")).snapshot_done
+    handoff = build.handoff(build.run())
+    assert (handoff.snapshot_done, handoff.version) == (False, "0.15.1-SNAPSHOT")
+
+
+def test_a_snapshot_outside_a_build_has_no_owner(build: Builds) -> None:
+    """It waits for no gate, so it needs none."""
+    build.ancestors = ()
+    assert build.handoff(build.run("snap", NEXT)).owner is None
+    assert build.release.disk().owner is None
+
+
+@pytest.mark.parametrize(("words", "message"), [
+    (("snap",), "pre failed: a snapshot needs a level when no console can be asked"), (("snap", "patch"), "0.14.1-SNAPSHOT is not higher"),
+    (("snap", "rel"), "'snap' takes a level at most"), (("snap", "prj_error"), "'snap' takes a level at most"),
+    (("snap", "-k", "x"), "'snap' takes a level at most"),
+])
+def test_a_refused_snapshot_writes_nothing(build: Builds, words: tuple[str, ...], message: str) -> None:
+    """Status 2 before any mutation, without a handoff."""
+    before = build.release.state()
+    run = build.run(*words)
+    assert (run.status, run.out, build.home.exists()) == (INVALID, "", False)
+    assert message in run.err
+    assert build.release.state() == before
+
+
+def test_a_failed_handoff_names_the_snapshot_as_committed(build: Builds) -> None:
+    """Status 1 and no path; the commit stays, its record is finished and the lock is free."""
+
+    def fail(_handoff: Handoff) -> None:
+        message = "the disk is full"
+        raise ManagedWriteError(message)
+
+    build.publish = fail
+    run = build.run("snap", NEXT)
+    commit = build.release.simulation.facts.refs[MAIN]
+    assert (run.status, run.out) == (EXECUTION, "")
+    assert f"the snapshot 0.16.0-SNAPSHOT is committed as {commit} and stays; only its handoff failed, so this build stops: the disk is full" in run.err
+    assert "restored" not in run.err
+    assert (build.release.disk().state, build.release.lock().state) == (State.COMMITTED, LockState.ABSENT)
+
+
+def test_a_failed_snapshot_gives_no_handoff(build: Builds) -> None:
+    """The project is restored and the build stops with status 1."""
+    before = build.release.state()
+    build.release.simulation.fail("commit", ManagedWriteError("no commit today"))
+    run = build.run("snap", NEXT)
+    assert (run.status, run.out, build.published, build.release.state()) == (EXECUTION, "", [], before)
+    assert "the snapshot stopped: no commit today" in run.err
+
+
 # The production boundaries.
 
 
@@ -346,16 +422,15 @@ def test_the_shipped_boundaries_are_the_real_ones() -> None:
     first, second = ports.build_id(), ports.build_id()
     assert first != second
     assert Handoff(first, "1.0.0", "").identifier == first
-    assert PreCommand().available == {BuildKind.ORDINARY, BuildKind.RELEASE}
 
 
 def test_the_shipped_handler_reaches_the_command(git_sandbox: GitSandbox) -> None:
-    """The public registry refuses a snapshot with status 2 and leaves no trace."""
+    """The public registry runs it on the real adapters, which find no identity here: status 2, and no trace."""
     project = git_sandbox.home / "A"
     (project / "version.txt").write_bytes(SNAPSHOT_TEXT)
     run = run_command(git_sandbox, ["pre", "snap"])
     assert (run.status, run.out, (project / ".reviews").exists()) == (INVALID, "", False)
-    assert "a snapshot is unavailable in this tooling checkout" in run.err
+    assert run.err.startswith("pre failed: Git exited 1")
 
 
 # eof

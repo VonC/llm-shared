@@ -271,8 +271,8 @@ def test_changelog_inputs_fail_before_any_read(argv: list[str], message: str, tm
 
 
 def test_only_the_finished_commands_ship() -> None:
-    """`version`, `versions`, `changelog` and `fixes`, then `recover` with Step 7 of build-release-lifecycle `pre` with Step 10 and `post` with Step 11."""
-    assert set(cli.SHIPPED_HANDLERS) == {"version", "versions", "changelog", "fixes", "recover", "pre", "post"}
+    """`version`, `versions`, `changelog` and `fixes`, then `recover` with Step 7 of build-release-lifecycle, `pre`, `post` and `snapshot` with Steps 10 to 12."""
+    assert set(cli.SHIPPED_HANDLERS) == {"version", "versions", "changelog", "fixes", "recover", "pre", "post", "snapshot"}
 
 
 _TRANSACTION = "20261216T101502-8f3c2a91d04e7b65"
@@ -281,6 +281,16 @@ _LIFECYCLE: dict[str, tuple[list[str], str]] = {
     "invocation": (["0123456789abcdef"], "pre, snapshot, status"), "admission-file": (["admission.json"], "pre, snapshot"),
     "listing": (["listing-1"], "cleanup"), "discard": ([], "cleanup"),
 }
+
+
+@pytest.mark.parametrize(("tokens", "message"), [(["next"], "'next' is not a level of a snapshot"), (["0.16.0"], "'0.16.0' is not a level"),
+                                                 (["minor", "patch"], "a snapshot takes one level at most, not minor patch")])
+def test_snapshot_refuses_another_token_before_any_read(tokens: list[str], message: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Status 2 with the forms a level has."""
+    assert cli.main(["snapshot", *tokens], entry_kind="explicit-native", original_cwd=tmp_path) == _INVALID
+    err = capsys.readouterr().err
+    assert message in err
+    assert "patch, minor, major or an explicit X.Y.Z-SNAPSHOT" in err
 
 
 @pytest.mark.parametrize("option", _LIFECYCLE)
@@ -335,7 +345,7 @@ def test_every_shipped_operation_has_one_class() -> None:
         ("fixes", ("init",)): MinimumClass.STOPS, ("fixes", ("convert",)): MinimumClass.STOPS, ("fixes", ("dry-run",)): MinimumClass.WARNS,
         ("pre", ()): MinimumClass.WARNS, ("pre", ("prj_error", "rel")): MinimumClass.WARNS,
         ("pre", ("rel",)): MinimumClass.STOPS, ("pre", ("snap", "minor")): MinimumClass.STOPS,
-        ("post", ("0",)): MinimumClass.WARNS, ("recover", ()): MinimumClass.RECORD_ONLY,
+        ("snapshot", ("minor",)): MinimumClass.STOPS, ("post", ("0",)): MinimumClass.WARNS, ("recover", ()): MinimumClass.RECORD_ONLY,
     }
     assert {key: cli.SHIPPED_HANDLERS[key[0]].minimum_class(key[1]) for key in operations} == operations
     assert {name for name, _ in operations} == set(cli.SHIPPED_HANDLERS)

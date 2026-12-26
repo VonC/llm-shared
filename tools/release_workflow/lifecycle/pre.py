@@ -16,9 +16,11 @@ the writes, then the handoff. The caller's invocation identifier must be unused
 at both checks. When the handoff cannot be published, the lock that was left to
 the release is taken back and the project restored.
 
-`available` names what the shipped command prepares. Step 11 adds the release,
-whose gate result `post` now receives; `snap` is refused until the snapshot
-exists. Tests pass the kinds and the boundaries they need.
+Step 11 adds the release, whose gate result `post` receives. Step 12 adds `snap`,
+the snapshot of the `snapshot` command, run in this process. Its handoff says
+that the work is done, so the build ends without a gate. When only that handoff
+fails, the snapshot stays committed and the report says so. The snapshot's record
+names the build owner when there is one.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ from __future__ import annotations
 import contextlib
 import secrets
 from dataclasses import dataclass, field
+from functools import partial
 from typing import TYPE_CHECKING
 
 from tools.release_workflow import process_ancestry
@@ -34,20 +37,27 @@ from tools.release_workflow.artifacts import (
     prepare_artifacts,
     resolve_artifacts,
 )
-from tools.release_workflow.lifecycle.admission import lock_refusal
+from tools.release_workflow.lifecycle.admission import take_lock
 from tools.release_workflow.lifecycle.handoff import Handoff, handoff_name
 from tools.release_workflow.lifecycle.messages import RECOVER
 from tools.release_workflow.lifecycle.owner import build_owner
 from tools.release_workflow.lifecycle.pending import scan
-from tools.release_workflow.lifecycle.preflight import PreflightPorts, ReleasePreflight
+from tools.release_workflow.lifecycle.preflight import (
+    PreflightPorts,
+    ReleasePreflight,
+    check_invocation,
+)
 from tools.release_workflow.lifecycle.preparation import (
     PreparationError,
     PreparationPorts,
     begin_release,
+    failure,
     prepare_release,
     regain,
     undo,
 )
+from tools.release_workflow.lifecycle.snapshot import SnapshotPorts, from_build, run
+from tools.release_workflow.lifecycle.snapshot_inputs import Asker, collect
 from tools.release_workflow.lifecycle.words import (
     COMMAND,
     BuildKind,
@@ -55,7 +65,7 @@ from tools.release_workflow.lifecycle.words import (
 )
 from tools.release_workflow.lifecycle.words import scan as scan_words
 from tools.release_workflow.managed_files import ManagedWriteError
-from tools.release_workflow.operation_lock import OperationLock, OperationLockError
+from tools.release_workflow.operation_lock import OperationLockError
 from tools.release_workflow.results import OperationResult
 from tools.release_workflow.sources.anchor import read_document
 from tools.release_workflow.sources.model import FileView
@@ -92,22 +102,11 @@ class PrePorts:
     """The boundaries of `pre`, with their production defaults."""
 
     preflight: PreflightPorts = field(default_factory=PreflightPorts)
-    preparation: Callable[[InvocationContext, ProcessIdentity], PreparationPorts] = PreparationPorts.of
+    preparation: Callable[[InvocationContext, ProcessIdentity | None], PreparationPorts] = PreparationPorts.of
     ancestors: Callable[[], Iterable[Ancestor]] = process_ancestry.ancestors
     build_id: Callable[[], str] = _build_id
     publish: Callable[[Handoff, PreparedArtifacts], Path] = Handoff.publish
-
-
-def _check_invocation(context: InvocationContext, ports: PrePorts) -> None:
-    """Refuse an invocation identifier that a record of this project already holds."""
-    identifier = context.request.invocation
-    if identifier is None:
-        return
-    state = scan(context.artifacts, probe=ports.preflight.probe)
-    for known in (*state.pending, *state.finished):
-        if known.record.invocation == identifier:
-            msg = f"the invocation identifier {identifier} already belongs to {known.identifier}; use a new one for each attempt"
-            raise PreError(msg)
+    ask: Asker = field(default_factory=Asker)
 
 
 def _published(context: InvocationContext, ports: PrePorts, handoff: Handoff, prepared: PreparedArtifacts) -> str:
@@ -121,13 +120,6 @@ def _published(context: InvocationContext, ports: PrePorts, handoff: Handoff, pr
     return f"{path}\r\n"
 
 
-def _failure(notices: list[str], exc: Exception) -> OperationResult:
-    """Report why no build is prepared, with the status the error carries, 1 without one."""
-    if isinstance(exc, PreparationError):
-        return OperationResult(exc.exit_code, diagnostics=(*notices, *exc.diagnostics))
-    return OperationResult(getattr(exc, "exit_code", 1), diagnostics=(*notices, f"pre failed: {exc}", *getattr(exc, "__notes__", ())))
-
-
 @dataclass(frozen=True)
 class _Started:
     """A release whose first record is written: its transaction, the plan made under the lock and the boundaries of its writes."""
@@ -139,27 +131,24 @@ class _Started:
 
 @dataclass(frozen=True)
 class PreCommand:
-    """The `pre` handler; `available` are the kinds of build it prepares."""
+    """The `pre` handler."""
 
     ports: PrePorts = field(default_factory=PrePorts)
-    available: frozenset[BuildKind] = frozenset({BuildKind.ORDINARY, BuildKind.RELEASE})
 
     def __call__(self, context: InvocationContext) -> OperationResult:
         """Prepare what the words ask for, and print the path of its handoff."""
         notices: list[str] = []
         try:
             words = self._words(context)
-            line = (self._ordinary if words.kind is BuildKind.ORDINARY else self._release)(context, words, notices)
+            prepare = {BuildKind.ORDINARY: self._ordinary, BuildKind.RELEASE: self._release, BuildKind.SNAPSHOT: self._snapshot}[words.kind]
+            line = prepare(context, words, notices)
         except _FAILURES as exc:
-            return _failure(notices, exc)
+            return failure("pre", notices, exc)
         return OperationResult(data=line, diagnostics=tuple(notices), verbatim=True)
 
     def _words(self, context: InvocationContext) -> BuildWords:
-        """Read the words again from the operation tokens, and refuse what this command does not prepare or its launcher would not see."""
+        """Read the words again from the operation tokens, and refuse what its launcher would not see."""
         words = scan_words(context.operation)
-        if words.kind not in self.available:
-            msg = f"a {words.kind.value} is unavailable in this tooling checkout"
-            raise WordsError(msg)
         if context.entry_kind == _BATCH_ENTRY and context.original_argv[:1] != (COMMAND,):
             msg = f"{COMMAND} must be the first word after the launcher, which otherwise would not call the handoff"
             raise WordsError(msg)
@@ -187,7 +176,7 @@ class PreCommand:
         if owner is None:
             msg = "a release is prepared only by build.bat, which starts one command processor of its own for each build; run build.bat rel"
             raise PreError(msg)
-        _check_invocation(context, self.ports)
+        check_invocation(context, self.ports.preflight.probe)
         started = self._started(context, self.ports.preparation(context, owner), notices)
         released = prepare_release(started.transaction, started.plan, started.ports)
         notices += released.notices
@@ -196,16 +185,31 @@ class PreCommand:
                        f"if this build stops before that, {RECOVER}")
         return line
 
+    def _snapshot(self, context: InvocationContext, words: BuildWords, notices: list[str]) -> str:
+        """Make the next snapshot, then tell the build that its work is done."""
+        owner, asked = self._owner(context), from_build(context, words.level)
+        done = run(asked, partial(collect, asked, self.ports.ask), notices, owner=owner,
+                   ports=SnapshotPorts(self.ports.preflight, self.ports.preparation))
+        record = done.record
+        try:
+            handoff = Handoff(record.transaction, record.target.version, done.title, owner, snapshot_done=True, non_interactive=context.non_interactive)
+            line = _published(context, self.ports, handoff, PreparedArtifacts(context.artifacts.project, context.artifacts.destination))
+        except _FAILURES as exc:
+            raise PreparationError(1, (f"the snapshot {record.target.version} is committed as {done.commit} and stays; only its handoff "
+                                       f"failed, so this build stops: {exc}",)) from exc
+        notices.append(done.outcome)
+        return line
+
     def _started(self, context: InvocationContext, ports: PreparationPorts, notices: list[str]) -> _Started:
         """Check the release, take the lock, check it again and write the first record; only the second plan is kept."""
         preflight = ReleasePreflight(context, self.ports.preflight)
         try:
             with preflight:
                 preflight.run()
-                lock = self._locked(prepare_artifacts(context.artifacts, context.git))
+                lock = take_lock(prepare_artifacts(context.artifacts, context.git), self.ports.preflight.probe)
                 try:
                     plan = preflight.replan()
-                    _check_invocation(context, self.ports)
+                    check_invocation(context, self.ports.preflight.probe)
                     transaction = begin_release(lock, plan, ports)
                 except BaseException:
                     with contextlib.suppress(OperationLockError):
@@ -215,13 +219,6 @@ class PreCommand:
             notices += preflight.diagnostics
         notices += (*plan.notices, *plan.describe(context.project.root))
         return _Started(transaction, plan, ports)
-
-    def _locked(self, prepared: PreparedArtifacts) -> OperationLock:
-        """Take the operation lock; one kept for a release refuses this one, another operation's is contention."""
-        try:
-            return OperationLock(prepared, probe=self.ports.preflight.probe).acquire()
-        except OperationLockError as exc:
-            raise lock_refusal(prepared, exc) from exc
 
     def _handed_over(self, context: InvocationContext, words: BuildWords, started: _Started, token: str) -> str:
         """Publish the handoff of the release, or take the lock back and restore the project."""
