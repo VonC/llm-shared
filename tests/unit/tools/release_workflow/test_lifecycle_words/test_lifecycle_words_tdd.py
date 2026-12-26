@@ -156,13 +156,14 @@ def test_the_dispatcher_passes_words_and_options_on(git_sandbox: GitSandbox, mon
 
 @pytest.mark.parametrize(("tokens", "message"), [
     (["rel", "rel"], "'rel' is given twice"),
-    (["rel"], "'pre' is unavailable in this tooling checkout"),
+    (["rel"], "An explicit project root is required"),
+    (["rel", "--invocation", "ABC"], "Invalid --invocation 'ABC'"),
     (["--invocation"], "expected one argument"),
     (["--non-interactive=yes"], "ignored explicit argument"),
     (["--invocation", "a", "--invocation", "a"], "Conflicting repeated --invocation"),
 ])
 def test_the_dispatcher_refuses_before_any_read(tokens: list[str], message: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """Status 2 with the shipped registry, where `pre` does not exist yet."""
+    """Status 2 with the shipped registry, whichever check comes first."""
     assert cli.main(["pre", *tokens], entry_kind="explicit-batch", original_cwd=tmp_path) == _INVALID
     assert message in capsys.readouterr().err
 

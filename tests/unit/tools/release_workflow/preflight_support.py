@@ -158,10 +158,14 @@ class Preflights:
         assert self.answer is not None
         return self.answer
 
+    @property
+    def ports(self) -> PreflightPorts:
+        """Return the boundaries of a preflight, on the declared facts."""
+        return PreflightPorts(self._queries, self.world.ports, self._starter, self._confirm, lambda: self.clock, self.facts.probe)
+
     def start(self) -> ReleasePreflight:
         """Return a preflight of this command, not run yet."""
-        ports = PreflightPorts(self._queries, self.world.ports, self._starter, self._confirm, lambda: self.clock, self.facts.probe)
-        return ReleasePreflight(self.project.context(self.request, console=self.answer is not None), ports)
+        return ReleasePreflight(self.project.context(self.request, console=self.answer is not None), self.ports)
 
     def run(self) -> ReleasePlan:
         """Run one preflight that must pass."""

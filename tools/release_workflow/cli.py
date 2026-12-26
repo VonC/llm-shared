@@ -33,6 +33,10 @@ never a parser error. The words travel on as ordinary operation tokens.
 
 Step 7 ships `recover`, which reads no declaration of the project: a release
 must stay recoverable whatever `.release.ini` says.
+
+Step 10 ships `pre`. An ordinary build warns below the tooling minimum, while a
+release or a snapshot stops, so a handler also names the operations that stop
+in `stops`. Its module loads when it runs, since most commands never need it.
 """
 
 from __future__ import annotations
@@ -72,7 +76,8 @@ class Handler:
     operation-specific options it accepts, among those of `_OPTIONS`;
     `validate_options` then checks the parsed request, still before any read.
     `minimum` is what it does below the project's tooling minimum: it stops
-    unless declared otherwise, except for the operations `reads` names.
+    unless declared otherwise, except for the operations `reads` names, which
+    only warn, and those `stops` names, which stop whatever is declared.
     """
 
     execute: Callable[[InvocationContext], OperationResult]
@@ -82,9 +87,12 @@ class Handler:
     validate_options: Callable[[InvocationRequest], None] | None = None
     minimum: MinimumClass = MinimumClass.STOPS
     reads: frozenset[str] = frozenset()
+    stops: frozenset[str] = frozenset()
 
     def minimum_class(self, operation: tuple[str, ...]) -> MinimumClass:
         """Return the class of one operation, by its first token."""
+        if self.stops.intersection(operation[:1]):
+            return MinimumClass.STOPS
         return MinimumClass.WARNS if self.reads.intersection(operation[:1]) else self.minimum
 
 
@@ -96,6 +104,19 @@ _OPTIONS: Mapping[str, str] = MappingProxyType({
 })
 _FLAGS = ("accept", "allow-unrelated-dirty", "allow-modified-tooling", "discard")
 
+
+def _pre(context: InvocationContext) -> OperationResult:
+    """Prepare a build."""
+    from tools.release_workflow.lifecycle.pre import PreCommand  # noqa: PLC0415
+
+    return PreCommand()(context)
+
+
+def _scanned(tokens: tuple[str, ...]) -> None:
+    """Accept the tokens of `pre`, which its scanner checked before the parser ran."""
+    del tokens
+
+
 SHIPPED_HANDLERS: Mapping[str, Handler] = MappingProxyType({
     "version": Handler(versions.show_version, minimum=MinimumClass.WARNS),
     "versions": Handler(versions.VersionsCommand(), validate_arguments=versions.validate_versions,
@@ -103,6 +124,8 @@ SHIPPED_HANDLERS: Mapping[str, Handler] = MappingProxyType({
     "changelog": Handler(commands.ChangelogCommand(), validate_arguments=commands.validate_changelog,
                          options=frozenset({"accept", "commit-list-lines"}), validate_options=commands.validate_options),
     "fixes": Handler(fixes_command.FixesCommand(), validate_arguments=fixes_command.validate_fixes, reads=frozenset({"dry-run"})),
+    "pre": Handler(_pre, validate_arguments=_scanned, minimum=MinimumClass.WARNS, stops=frozenset({"rel", "snap"}),
+                   options=frozenset({"allow-unrelated-dirty", "allow-modified-tooling", "invocation", "admission-file"})),
     "recover": Handler(RecoverCommand(), minimum=MinimumClass.RECORD_ONLY),
 })
 

@@ -30,6 +30,7 @@ from tests.unit.tools.release_workflow.preflight_support import (
 )
 from tools.release_workflow.artifacts import PreparedArtifacts, prepare_artifacts
 from tools.release_workflow.changelog.planning import PlannedWrite, WriteAction
+from tools.release_workflow.invocation import InvocationRequest
 from tools.release_workflow.lifecycle.committer import Committer
 from tools.release_workflow.lifecycle.preparation import (
     PreparationError,
@@ -58,8 +59,8 @@ if TYPE_CHECKING:
     from tests.unit.tools.release_workflow.acceptance_support import LockFacts
     from tests.unit.tools.release_workflow.git_write_simulation import WriteSimulation
     from tests.unit.tools.release_workflow.preflight_support import ReleasableProject
+    from tools.release_workflow.artifacts import ArtifactDeclaration
     from tools.release_workflow.git_index import IndexEntry
-    from tools.release_workflow.invocation import InvocationRequest
     from tools.release_workflow.lifecycle.preflight import ReleasePlan
     from tools.release_workflow.lifecycle.preparation import PreparedRelease
     from tools.release_workflow.lifecycle.transaction import Transaction
@@ -170,10 +171,11 @@ class Preparations:
         finally:
             self.project.calls.append(("released",))
 
-    def ports(self) -> PreparationPorts:
-        """Return the boundaries of one preparation."""
+    def ports(self, artifacts: ArtifactDeclaration | None = None) -> PreparationPorts:
+        """Return the boundaries of one preparation, with the artifact home of the plan unless given."""
         simulation, root, transition = self.simulation, self.root, self.recorder.ports()
-        access = ProjectAccess(self.plan.context.artifacts, simulation.refs(root), simulation.queries(root), simulation.index_update(root),
+        declared = self.plan.context.artifacts if artifacts is None else artifacts
+        access = ProjectAccess(declared, simulation.refs(root), simulation.queries(root), simulation.index_update(root),
                                transition, self._mutex)
         return PreparationPorts(Committer(access, simulation.objects(root)), OWNER, transition, lambda: TOKEN,
                                 TransactionPorts(replace=self.writes, clock=Clock(), probe=self.facts.probe))
@@ -203,7 +205,7 @@ class Preparations:
 
     def lock(self) -> LockView:
         """Return the lock record as it is now."""
-        artifacts = self.plan.context.artifacts
+        artifacts = self.project.context(InvocationRequest()).artifacts
         return inspect_lock(PreparedArtifacts(artifacts.project, artifacts.destination))
 
     def state(self) -> tuple[dict[str, bytes], dict[str, IndexEntry], dict[str, str]]:

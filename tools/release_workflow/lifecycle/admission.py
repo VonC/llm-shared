@@ -11,6 +11,8 @@ A writer whose tooling is below the project's minimum first calls
 of the tooling's tags and compares again, before any declaration of a domain is
 read. The lock is then released: the writer's own locked run admits itself
 again, since something may have become pending in between.
+
+Step 10 shares `lock_refusal` with `pre`, which takes the same lock.
 """
 
 from __future__ import annotations
@@ -115,18 +117,22 @@ def _noting(notices: Sequence[str]) -> Generator[None]:
         raise
 
 
+def lock_refusal(prepared: PreparedArtifacts, exc: OperationLockError) -> TransitionError:
+    """Say why the operation lock could not be taken: kept for a release or snapshot (2), or held by another operation (1)."""
+    view = inspect_lock(prepared)
+    if view.state is LockState.RETAINED:
+        return TransitionError(f"the operation lock is kept for the release or snapshot {view.handoff}, which is not finished, so nothing is written: {exc}",
+                               exit_code=_INVALID)
+    return TransitionError(f"another operation holds this project, so nothing is written: {exc}", exit_code=1)
+
+
 @contextlib.contextmanager
 def _held(prepared: PreparedArtifacts, ports: TransitionPorts) -> Generator[TransitionLock]:
     """Hold the operation lock; one kept for a release is a refusal, another operation's is contention."""
     try:
         lock = ports.lock_factory(prepared, probe=ports.probe).acquire()
     except OperationLockError as exc:
-        view = inspect_lock(prepared)
-        if view.state is LockState.RETAINED:
-            msg = f"the operation lock is kept for the release or snapshot {view.handoff}, which is not finished, so nothing is written: {exc}"
-            raise TransitionError(msg, exit_code=_INVALID) from exc
-        msg = f"another operation holds this project, so nothing is written: {exc}"
-        raise TransitionError(msg, exit_code=1) from exc
+        raise lock_refusal(prepared, exc) from exc
     try:
         yield lock
     except BaseException:
