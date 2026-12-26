@@ -1,0 +1,231 @@
+"""Record the native checks of the release lifecycle on a real kernel, outside pytest.
+
+Step 10 of v0.14.0 build-release-lifecycle (plan decision Q03). Started by hand
+and never imported by a test, from the project root:
+
+    python -m tests.unit.tools.release_workflow.lifecycle_native_checks --milestone step-10
+        --output tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json
+
+It holds the catalog, the runner and the record; the scenarios are in
+`lifecycle_native_scenarios.py`. `--milestone` selects the cumulative due set,
+and later steps add theirs.
+
+Each check runs in its own process, this module started with `--run-check`,
+through `run_contained` with the check's bound as deadline: a check that stalls
+is ended with everything it started, and recorded `timed-out`. The
+`recorder_timeout` entry shows that on a runner that stalls on purpose, whose
+helper child is alive at the bound and ended after it.
+
+The record holds each outcome, the expected and observed observation, the bound,
+the duration and the LF-normalized SHA-256 of the sources the check exercises,
+with the commit, the Windows build and the architecture. It is written with
+sorted keys and LF endings, and refused when it holds a host path.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import platform
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from tests.unit.tools.release_workflow import lifecycle_native_scenarios as scenarios
+from tests.unit.tools.release_workflow.git_cliff_native_probes import (
+    KERNEL,
+    SETTLE,
+    Observed,
+)
+from tools.release_workflow.windows_child import (
+    ChildRequest,
+    ContainmentError,
+    run_contained,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
+ROOT = scenarios.ROOT
+_MODULE = "tests.unit.tools.release_workflow.lifecycle_native_checks"
+_MILESTONES = ("step-10",)
+_HOST_PATH = re.compile(r"[A-Za-z]:[\\/]\S*|[\\/](?:Users|home)[\\/]\S*")
+_TESTS = "tests/unit/tools/release_workflow"
+_RELEASE = "tools/release_workflow"
+_RECORDER = (f"{_TESTS}/lifecycle_native_checks.py", f"{_TESTS}/lifecycle_native_scenarios.py")
+_LAUNCHER = (*_RECORDER, "bin/release_workflow.bat", f"{_RELEASE}/lifecycle/handoff.py")
+_BUILD = (*_LAUNCHER, f"{_TESTS}/lifecycle_consuming_project/build.bat")
+_ENGINE = (*_BUILD, f"{_RELEASE}/bootstrap.py", f"{_RELEASE}/executable_inputs.py", f"{_RELEASE}/cli.py", f"{_RELEASE}/results.py",
+           f"{_RELEASE}/process_ancestry.py", f"{_RELEASE}/lifecycle/pre.py", f"{_RELEASE}/lifecycle/owner.py", f"{_RELEASE}/lifecycle/words.py")
+_FORMS: dict[str, object] = {"called": ["transaction", "build"], "refused": 26, "unexpected": [], "codepages_after": ["437"], "variables_left": [],
+                             "directories_left": []}
+_CALLED: dict[str, object] = {"status": 0, "version": "called", "codepage_after": "437", "variables_left": [], "directories_left": []}
+_CHECK_REFUSED: dict[str, object] = {"status": 2, "gate": False, "directories_left": 0}
+_GATED: dict[str, object] = {"gate_arguments": [], "version": "1.2.0-SNAPSHOT", "owner_runs_the_gate": True, "status": 2}
+_STALLED = "stalled-runner"
+_STALL_BOUND = 3
+_STALL_SECONDS = 120
+_ABOUT = ("Native checks of the v0.14.0 build-release-lifecycle batch files and engine, written by "
+          "tests/unit/tools/release_workflow/lifecycle_native_checks.py on a real kernel with temporary repositories. A check passes when its "
+          "observation equals its expectation within its bound; sources holds the LF-normalized SHA-256 of every repository file the check "
+          "exercises. Until post ships, a build that reached its gate ends with status 2.")
+
+
+@dataclass(frozen=True)
+class _Check:
+    """One native check: its milestone, expected observation, bound, sources and run."""
+
+    identifier: str
+    milestone: str
+    expected: dict[str, object]
+    bound: float
+    sources: tuple[str, ...]
+    run: Callable[[Path], dict[str, object]]
+
+
+_CHECKS = (
+    _Check("launcher-output-forms", "step-10", {"off": _FORMS, "on": _FORMS, "home_unchanged": True}, 90, _LAUNCHER, scenarios.check_output_forms),
+    _Check("launcher-boundary", "step-10",
+           {"whole-off": _CALLED, "whole-on": _CALLED, "truncated-off": {**_CALLED, "status": 1}, "truncated-on": {**_CALLED, "status": 1, "version": ""}},
+           60, _LAUNCHER, scenarios.check_boundary),
+    _Check("launcher-other-commands", "step-10",
+           {"output_is_the_engines": True, "status": "0", "codepage_after": "437", "variables_left": [], "directories_left": 0}, 60, _ENGINE,
+           scenarios.check_other_commands),
+    _Check("build-owner", "step-10",
+           {"build": _GATED, "awkward": _GATED, "refused-release": {"status": 2, "gate": False, "home": False},
+            "outside-a-build": {"status": 0, "owner_known": [False]}}, 60, _ENGINE, scenarios.check_owner),
+    _Check("build-arguments", "step-10",
+           {"arrived_unchanged": ["words", "spaces", "empty", "backslash", "punctuation", "star", "accent", "must-fail"],
+            "refused": ["ampersand", "caret", "escaped-quote", "exclamation", "greater", "less", "odd-quote", "percent", "pipe", "quoted-ampersand"],
+            "reached_the_gate": [], "markers": [], "directories_left": []}, 90, _ENGINE, scenarios.check_arguments),
+    _Check("build-argument-check", "step-10",
+           dict.fromkeys(("missing-capture", "empty-capture", "cut-capture", "no-directory", "absent-checker", "failing-checker"), _CHECK_REFUSED),
+           60, _BUILD, scenarios.check_argument_check),
+)
+
+
+def _run_check(identifier: str, scratch: Path, output: Path) -> int:
+    """Runner mode: run one check and write its observation or failure; the stall check never returns."""
+    if identifier == _STALLED:
+        helper = subprocess.Popen([sys.executable, "-I", "-c", "import time; time.sleep(120)"])  # noqa: S603
+        output.write_text(str(helper.pid), encoding="utf-8")
+        time.sleep(_STALL_SECONDS)
+        return 1
+    check = next(check for check in _CHECKS if check.identifier == identifier)
+    try:
+        report: dict[str, object] = {"observed": check.run(scratch)}
+    except (subprocess.TimeoutExpired, TimeoutError) as error:
+        report = {"outcome": "timed-out", "reason": _HOST_PATH.sub("<path>", str(error))}
+    except Exception as error:  # noqa: BLE001 - a check that cannot run is recorded, never raised
+        report = {"outcome": "cannot-run", "reason": _HOST_PATH.sub("<path>", f"{type(error).__name__}: {error}")}
+    output.write_text(json.dumps(report), encoding="utf-8")
+    return 0
+
+
+def _runner(identifier: str, scratch: Path, output: Path, bound: float, api: Observed | None = None) -> tuple[bool, str]:
+    """Run a check in its own runner process, contained and ended job-wide at its bound; return expiry and stderr."""
+    request = ChildRequest(Path(sys.executable), ("-m", _MODULE, "--run-check", identifier, str(scratch), str(output)), cwd=ROOT,
+                           deadline=bound)
+    outcome = run_contained(request, api=api)
+    return outcome.timed_out, outcome.stderr.decode("utf-8", "replace")[-400:]
+
+
+def _digest(path: str) -> str:
+    """Hash a repository file with LF line endings."""
+    return hashlib.sha256((ROOT / path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def _outcome(check: _Check, scratch: Path) -> tuple[str, dict[str, object], dict[str, str]]:
+    """Run a check under its bound and read its outcome, observation and details."""
+    result = scratch / "result.json"
+    try:
+        timed_out, errors = _runner(check.identifier, scratch, result, check.bound)
+    except ContainmentError as error:
+        return "cannot-run", {}, {"reason": _HOST_PATH.sub("<path>", str(error))}
+    if timed_out:
+        return "timed-out", {}, {"reason": f"the check runner was ended job-wide at its {check.bound} s bound"}
+    if not result.exists():
+        return "cannot-run", {}, {"reason": _HOST_PATH.sub("<path>", errors) or "the check runner wrote no result"}
+    report = json.loads(result.read_text(encoding="utf-8"))
+    if "observed" not in report:
+        return report["outcome"], {}, {"reason": report["reason"]}
+    return ("passed" if report["observed"] == check.expected else "failed"), report["observed"], {}
+
+
+def _record(check: _Check) -> dict[str, object]:
+    """Run one check in its own scratch directory and runner process, and record its outcome."""
+    start = time.monotonic()
+    with tempfile.TemporaryDirectory(prefix="lifecycle-native-", ignore_cleanup_errors=True) as scratch:
+        outcome, observed, details = _outcome(check, Path(scratch))
+    duration = round(time.monotonic() - start, 3)
+    if outcome == "passed" and duration > check.bound:
+        outcome = "timed-out"
+    return {"id": check.identifier, "outcome": outcome, "expected": check.expected, "observed": observed, "details": details,
+            "bound_seconds": check.bound, "duration_seconds": duration, "sources": {path: _digest(path) for path in check.sources}}
+
+
+def _demonstrate_timeout() -> dict[str, object]:
+    """Run a deliberately stalled runner with a helper child: alive at the bound, the whole tree ended after it."""
+    seen: dict[str, Any] = {}
+    start = time.monotonic()
+    with tempfile.TemporaryDirectory(prefix="lifecycle-native-", ignore_cleanup_errors=True) as scratch:
+        pid_file = Path(scratch) / "stalled.pid"
+
+        def before_terminate() -> None:
+            seen["handle"] = KERNEL.open_process(int(pid_file.read_text(encoding="utf-8")))
+            seen["alive"] = KERNEL.alive(seen["handle"])
+
+        observed = Observed(before_terminate)
+        timed_out, _errors = _runner(_STALLED, Path(scratch), pid_file, _STALL_BOUND, observed)
+        observed.raise_hook_error()
+        ended = KERNEL.ended(seen["handle"], SETTLE)
+    return {"bound_seconds": _STALL_BOUND, "duration_seconds": round(time.monotonic() - start, 3),
+            "observed": {"timed_out": timed_out, "helper_alive_at_bound": seen["alive"], "helper_tree_ended": ended}}
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the due checks of a milestone and write the record, or run one check runner."""
+    parser = argparse.ArgumentParser(description="Record the native checks of the release lifecycle.")
+    parser.add_argument("--milestone", choices=_MILESTONES)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--run-check", help=argparse.SUPPRESS)
+    parser.add_argument("runner_arguments", nargs="*", help=argparse.SUPPRESS)
+    arguments = parser.parse_args(argv)
+    if arguments.run_check:
+        return _run_check(arguments.run_check, Path(arguments.runner_arguments[0]), Path(arguments.runner_arguments[1]))
+    if arguments.milestone is None or arguments.output is None:
+        parser.error("--milestone and --output are required")
+    return _record_milestone(arguments.milestone, Path(arguments.output))
+
+
+def _record_milestone(milestone: str, output: Path) -> int:
+    """Run the due checks of a milestone and the timeout demonstration, then write the record."""
+    position = _MILESTONES.index(milestone)
+    checks = [_record(check) for check in _CHECKS if _MILESTONES.index(check.milestone) <= position]
+    timeout = _demonstrate_timeout()
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()  # noqa: S603, S607
+    record = {"format": 1, "about": _ABOUT, "milestone": milestone, "commit": commit,
+              "host": {"windows_build": platform.version(), "architecture": platform.machine()}, "checks": checks,
+              "recorder_timeout": timeout}
+    text = json.dumps(record, indent=2, sort_keys=True) + "\n"
+    if _HOST_PATH.search(text) is not None:
+        msg = "the record still holds a host path; nothing was written"
+        raise SystemExit(msg)
+    output.write_bytes(text.encode("utf-8"))
+    for check in checks:
+        sys.stdout.write(f"{check['outcome']:>10}  {check['duration_seconds']:>7.3f} s  {check['id']}\n")
+    sys.stdout.write(f"  timeout:  {timeout['duration_seconds']:>7.3f} s  {timeout['observed']}\n")
+    return 0 if all(check["outcome"] == "passed" for check in checks) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+
+# eof
