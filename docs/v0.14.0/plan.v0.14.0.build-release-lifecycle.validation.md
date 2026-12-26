@@ -1442,8 +1442,11 @@ No feature lost.
 
 ### Analysis of Step 10 implementation state
 
-Not started. Step 10 is not implemented because `pre` is not a command, and
-`bin/release_workflow.bat` keeps nothing from the engine's stdout.
+Yes. Step 10 has been fully implemented.
+
+`pre` hands an ordinary build its version, title and arguments through the
+launcher. The release path is complete and tested up to its published handoff,
+but the shipped command refuses `rel` until Step 11 and `snap` until Step 12.
 
 ### Goal for Step 10
 
@@ -1465,27 +1468,124 @@ the release path is complete and tested but stays refused to callers until Step
 
 ### What was implemented for Step 10
 
-_(empty — no check has taken place yet.)_.
+- **Ordinary build**: `pre` reads `version.txt` and no declaration, so it works below
+  the tooling minimum and beside a pending release, with one warning for each. It
+  takes no lock and writes no record. A value no batch line can carry is refused
+  before the artifact home is made.
+- **Release**: the checks, the lock, the checks again, the first record, the writes and
+  the handoff, in that order. The handoff holds the token, and the record only
+  its digest. A release without a build owner is refused.
+- **Invocation identifier**: one that any record of the project holds is refused before
+  the checks, and again under the lock just before the record. The loser of a
+  race gets no admission file.
+- **Handoff not published**: the lock is taken back and the project restored, status 1.
+  When the lock cannot be taken back, the release keeps waiting, status 3, and the
+  report gives both causes.
+- **Output**: the path is printed only after the published file was read back from the
+  home the declarations give now. It is the only text on stdout, with a normal
+  batch line ending. A file that reads back otherwise gives status 1.
+- **Kinds of build**: `PreCommand.available` names what the command prepares. The
+  shipped one has ordinary builds only; tests pass the release kind.
+- **Minimum per operation**: a handler had one class for a whole command, but an
+  ordinary `pre` warns below the minimum while a release stops. `Handler.stops`
+  names the operations that stop.
+- **Launcher**: for `pre` alone, the engine's stdout goes to a file in a new private
+  directory. The launcher checks its lines, the path and the id, calls the
+  handoff in the caller's scope under code page 65001 and compares the
+  completion id. One way out restores the code page and removes the directory
+  and its own variables.
+- **First word**: the launcher knows `pre` by its first argument. An option before it
+  would hide it, so the engine refuses that order for a batch entry.
+- **Inherited `ERRORLEVEL`**: the launcher drops a variable of that name, which would
+  have hidden every status it reads.
+- **Consuming build**: the representative `build.bat` starts one command processor per
+  build, checks its arguments as text, and runs `pre`, the gate and `post`. It
+  passes its root in a variable, since a batch argument cannot hold `%`, `^` or
+  `!`. Without the tooling it still makes an ordinary build.
+- **Native record**: milestone `step-10` has six checks. They cover 28 outputs of the
+  engine in both expansion modes, a home with awkward characters, a truncated
+  handoff, the owner, eight argument forms, ten refused lists and six ways the
+  argument check itself can fail.
+- **Consoles of the recorder**: the code page belongs to the console, so each native
+  run gets one of its own. Two builds at the same time in one console could
+  change each other's code page; the launcher then refuses the handoff, status 1.
+- **`launcher_simulation.py`**: its code did not need to change. The simulated adapters
+  reach the run through the injected handler, which its docstring now says.
+- **Validation evidence**: `ghog day --full=speed --whole-suite` ended with exit 0 and
+  coverage 100.
+- **Line counts**: `pre.py` has 241 lines, `cli.py` 295, the largest new test file 360
+  and the largest support file 414. No split was needed.
 
 ### New types or classes introduced for Step 10
 
-_(empty — no check has taken place yet.)_.
+- `PreCommand`: the handler, with its boundaries and the kinds of build it prepares.
+- `PrePorts`: the preflight, the writes of a release, the ancestry, the build id and
+  the publication.
+- `PreError`: a build refused before any write.
+- `_Started`: a release whose first record is written, with its locked plan.
 
 ### Architecture check for Step 10
 
-_(empty — no check has taken place yet.)_.
+- **Orchestration only**: `pre.py` orders the words, the preflight, the lock, the
+  preparation and the handoff. Each rule stays in its own module.
+- **One refusal of the lock**: `lock_refusal` was a part of `admission.py` and is now
+  shared, so `pre` and the standalone writers say the same thing.
+- **Injected boundaries**: processes, Git, files, clock and random values are ports
+  with production defaults.
+- **Dependency direction**: `cli.py` imports `pre.py` only when `pre` runs, and nothing
+  of the lifecycle imports it.
+- **Channel**: the launcher checks the form of a path and nothing of a release; the
+  engine alone knows the artifact home.
+
+No, there is nothing that needs to be addressed.
 
 ### Performance check for Step 10
 
-_(empty — no check has taken place yet.)_.
+- **Ordinary build**: one read of `version.txt`, one listing of the artifact home, one
+  written and one read file. The records found there are read once each.
+- **Release**: it plans twice, before and under the lock, as the design asks. The
+  identifier check reads the records of the home, twice.
+- **Launcher**: `pre` starts two more short programs, both `findstr`. Other commands
+  start none.
+- **Start of the engine**: the lifecycle modules load only for `pre`.
+- **Order of growth**: every pass is linear in the records of the home.
+
+No, there is no performance issue that needs to be addressed.
 
 ### Unit test coverage check for Step 10
 
-_(empty — no check has taken place yet.)_.
+- **`pre.py`**: `test_lifecycle_pre/` runs the command through the dispatcher. It covers
+  both kinds of build, every refusal, the race under the lock, the three failures
+  after retention and the recovery once the build ended.
+- **`cli.py`**: `test_cli/` holds the class of each operation and the shipped commands.
+- **`admission.py`**: its tests and those of `pre` cover both answers of `lock_refusal`.
+- **Batch files**: `test_release_handoff_tdd.py` holds their order and wording, and runs
+  `pre` through the real bootstrap for the exact bytes. `test_gcliff_source_tdd.py`
+  removes the `pre` blocks before it compares both launchers.
+- **Native record**: `test_lifecycle_native_evidence/` repeats the catalog, checks the
+  digest of each source and refuses twelve broken records.
+- **Scope of the evidence**: `pyproject.toml` measures `tools`, which holds `pre.py`. The
+  batch files, the recorder and its scenarios carry no coverage percentage.
+
+- **Independent review evidence (round 1)**: the bound whole-suite
+  `ghog affected --no-cov --scope-file=<round scope>` completed with exit 0
+  and a fresh log. Static review checked the launcher boundary and cleanup,
+  publication failures and recovery, and the staged native catalog. All six
+  retained native observations pass, and every listed source digest matches the
+  current files. The reviewer did not repeat the native runs or measure coverage.
+
+No, there is no unit-tested class below 100% that needs completing. No top-level
+symbol of the recorder or its scenarios is unreferenced.
 
 ### Feature integrity for Step 10
 
-_(empty — no check has taken place yet.)_.
+- **Other commands**: they still write straight to their caller. The native record
+  compares the output of `version` with the engine's own.
+- **`gcliff.bat`**: unchanged.
+- **Standalone writers**: their lock messages are the same.
+- **`brel`**: the old alias stays until the step that replaces it.
+
+No feature lost.
 
 ---
 
