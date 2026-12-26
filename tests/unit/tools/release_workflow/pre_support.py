@@ -2,7 +2,7 @@
 
 Step 10 of v0.14.0 build-release-lifecycle. `Builds` binds the production command
 to the simulated repository of `Preparations`, a declared owner and the kinds of
-build it may prepare, `rel` included before the shipped command allows it.
+build it may prepare, those of the shipped command unless a test says otherwise.
 `publish` stands before the real publication of the handoff, so a test can fail
 or stop there.
 """

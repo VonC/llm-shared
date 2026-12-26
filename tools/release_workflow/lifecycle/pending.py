@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING
 
 from tools.release_workflow.artifacts import PreparedArtifacts
 from tools.release_workflow.lifecycle.handoff import Handoff, HandoffError
-from tools.release_workflow.lifecycle.messages import RECOVER
+from tools.release_workflow.lifecycle.messages import RECOVER, finish
 from tools.release_workflow.lifecycle.record import RecordError, State
 from tools.release_workflow.lifecycle.transaction import (
     DIRECTORY_PREFIX,
@@ -73,7 +73,7 @@ class KnownTransaction:
         target = self.record.target.tag or self.record.target.version
         line = f"the {self.record.kind} {self.identifier} of {target} is pending ({self.record.state}), recorded in {self.directory / RECORD_NAME}"
         if self.record.state in (State.FINALIZING, State.UNVALIDATED, State.UNRESOLVED):
-            return f"{line}; finish it with post --transaction {self.identifier} 0, or {RECOVER}"
+            return f"{line}; {finish(self.identifier)}"
         if self.build is None or self.build is ProcessState.DEAD:
             return f"{line}; {RECOVER}"
         why = "still runs" if self.build is ProcessState.ALIVE else "may still run"

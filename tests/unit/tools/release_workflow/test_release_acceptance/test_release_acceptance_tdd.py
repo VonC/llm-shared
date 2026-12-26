@@ -13,7 +13,8 @@ Step 9 of v0.14.0 version-sources ships exactly `version` and `versions`; the
 acceptance handler names stay unavailable through production bootstrap, and
 an installed launcher's `version` on a project without `version.txt` returns
 its status 2 without any fallback. Step 13 of v0.14.0 changelog-management
-adds `changelog` and `fixes` to the shipped names.
+adds `changelog` and `fixes` to the shipped names, and v0.14.0
+build-release-lifecycle adds `recover`, `pre` and `post`.
 """
 
 from __future__ import annotations
@@ -172,7 +173,7 @@ def test_shipped_registry_rejects_acceptance_names(name: str, launcher_tooling: 
                                                    lock_facts: LockFacts) -> None:
     """Only in-process injection reaches the acceptance handlers; production ships its own commands only."""
     assert set(handlers(lock_facts)) == set(_ACCEPTANCE_NAMES)
-    assert set(cli.SHIPPED_HANDLERS) == {"version", "versions", "changelog", "fixes", "recover", "pre"}
+    assert set(cli.SHIPPED_HANDLERS) == {"version", "versions", "changelog", "fixes", "recover", "pre", "post"}
     result = launcher_tooling.run([name, "--project-root", str(git_sandbox.home / "B")], sandbox=git_sandbox,
                                   cwd=git_sandbox.home, handlers=None)
     assert result.returncode == _INVALID

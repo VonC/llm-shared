@@ -26,19 +26,16 @@ from tools.release_workflow.artifacts import PreparedArtifacts
 from tools.release_workflow.lifecycle import messages
 from tools.release_workflow.lifecycle.pending import scan
 from tools.release_workflow.lifecycle.record import (
-    CHANGES,
-    IntentKind,
     Outcome,
     RecordError,
     RecordSchemaError,
     State,
 )
 from tools.release_workflow.lifecycle.restoration import (
-    WRITTEN_STATES,
     ProjectAccess,
     classify,
+    completed,
     run,
-    tag_ref,
 )
 from tools.release_workflow.lifecycle.transaction import (
     PRODUCTION,
@@ -63,7 +60,6 @@ if TYPE_CHECKING:
     from tools.release_workflow.invocation import InvocationContext
     from tools.release_workflow.lifecycle.pending import KnownTransaction, RootState
     from tools.release_workflow.lifecycle.record import TransactionRecord
-    from tools.release_workflow.lifecycle.restoration import RestorationView
     from tools.release_workflow.operation_lock import LockView
 
 _FAILED, _REFUSED = 1, 2
@@ -94,14 +90,6 @@ def _lost(prepared: PreparedArtifacts, identifier: str) -> bool:
     except RecordError:
         return True
     return False
-
-
-def _completed(record: TransactionRecord, view: RestorationView) -> bool:
-    """Tell whether the release's own valid tag is in place; a state that may end validated has a green gate result."""
-    tag = tag_ref(record)
-    final = None if tag is None else record.intent(IntentKind.FINALIZATION, tag)
-    return (final is not None and final.state in WRITTEN_STATES and view.tag is not None and view.tag == final.intended
-            and State.VALIDATED in CHANGES[record.state])
 
 
 @dataclass(frozen=True)
@@ -162,7 +150,7 @@ class RecoverCommand:
         if not transaction.record.state.pending and outcome is not None:
             return outcome.status, ("the transaction was already finished; only its operation lock was left", messages.outcome_line(transaction.record, outcome))
         view = access.observe(transaction.record)
-        if _completed(transaction.record, view):
+        if completed(transaction.record, view.tag):
             transaction.advance(State.VALIDATED)
             return 0, ("the valid tag was already in place; the release is now recorded as complete",
                        messages.outcome_line(transaction.record, Outcome.VALIDATED))

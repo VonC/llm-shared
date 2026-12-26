@@ -1,6 +1,7 @@
 """What `pre` hands to an ordinary build and to a release, what it refuses, and what it takes back.
 
-Step 10 of v0.14.0 build-release-lifecycle.
+Step 10 of v0.14.0 build-release-lifecycle. Step 11 ships the release with
+`post`, so the shipped command refuses only the snapshot.
 """
 
 from __future__ import annotations
@@ -188,14 +189,14 @@ def test_the_second_plan_is_made_under_the_lock(build: Builds) -> None:
 # Refusals.
 
 
-@pytest.mark.parametrize(("words", "kind"), [(("rel",), "release"), (("rel", "prj_error"), "release"), (("snap",), "snapshot"), (("snap", "minor"), "snapshot")])
-def test_the_shipped_command_prepares_ordinary_builds_only(build: Builds, words: tuple[str, ...], kind: str) -> None:
-    """A release needs `post` and a snapshot its own step: status 2, nothing written."""
+@pytest.mark.parametrize("words", [("snap",), ("snap", "minor")])
+def test_the_shipped_command_prepares_no_snapshot(build: Builds, words: tuple[str, ...]) -> None:
+    """It waits for its own step: status 2, nothing written."""
     build.available = PreCommand().available
     before = build.release.state()
     run = build.run(*words)
     assert (run.status, run.out, build.home.exists()) == (INVALID, "", False)
-    assert run.err == f"pre failed: a {kind} is unavailable in this tooling checkout\n"
+    assert run.err == "pre failed: a snapshot is unavailable in this tooling checkout\n"
     assert build.release.state() == before
 
 
@@ -345,16 +346,16 @@ def test_the_shipped_boundaries_are_the_real_ones() -> None:
     first, second = ports.build_id(), ports.build_id()
     assert first != second
     assert Handoff(first, "1.0.0", "").identifier == first
-    assert PreCommand().available == {BuildKind.ORDINARY}
+    assert PreCommand().available == {BuildKind.ORDINARY, BuildKind.RELEASE}
 
 
 def test_the_shipped_handler_reaches_the_command(git_sandbox: GitSandbox) -> None:
-    """The public registry refuses a release with status 2 and leaves no trace."""
+    """The public registry refuses a snapshot with status 2 and leaves no trace."""
     project = git_sandbox.home / "A"
     (project / "version.txt").write_bytes(SNAPSHOT_TEXT)
-    run = run_command(git_sandbox, ["pre", "rel"])
+    run = run_command(git_sandbox, ["pre", "snap"])
     assert (run.status, run.out, (project / ".reviews").exists()) == (INVALID, "", False)
-    assert "a release is unavailable in this tooling checkout" in run.err
+    assert "a snapshot is unavailable in this tooling checkout" in run.err
 
 
 # eof

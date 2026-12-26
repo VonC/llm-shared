@@ -14,6 +14,9 @@ Step 7 adds `ReleasedProject`: a release that wrote its files, commit, branch,
 index entries and tag on a simulated repository. A test puts any part of it at
 its original, written or another value, gives each intent any state, and
 restores through the production adapters.
+
+Step 11 lets that project hold more committed files, which a tooling that
+releases itself needs, and choose the message of its tag.
 """
 
 from __future__ import annotations
@@ -416,17 +419,17 @@ def _path_state(project: WriteSimulation, content: bytes | None) -> PathState:
     return PathState(_digest(content), None if content is None else IndexEntry(FILE_MODE, project.hashed("any", content)))
 
 
-def released_project(sandbox: GitSandbox, facts: LockFacts) -> ReleasedProject:
-    """Declare a project at its original state, with the commit and the tag of its release already stored."""
+def released_project(sandbox: GitSandbox, facts: LockFacts, extra: Mapping[str, bytes] = MappingProxyType({}), message: str = "Title\n") -> ReleasedProject:
+    """Declare a project at its original state, with the commit and the tag of its release already stored; `extra` files are committed with it."""
     root, simulation = sandbox.home / "A", WriteSimulation(sandbox.context())
-    files = {name: content for name, content in ORIGINAL.items() if content is not None} | {UNRELATED: b"mine\n"}
+    files = {name: content for name, content in ORIGINAL.items() if content is not None} | {UNRELATED: b"mine\n", **extra}
     head = simulation.declare_commit(root, files)
     home = Home(managed_project(root, files), facts)
     entries = {**simulation.index(root), **{name: IndexEntry(FILE_MODE, simulation.hashed(name, content))
                                             for name, content in WRITTEN.items() if content is not None}}
     del entries[DELETED]
     commit = simulation.store_commit(SimulatedCommit(simulation.store_tree(entries), head, "chore(release): set new 'v0.15.0'\n"))
-    tag = simulation.objects(root).tag(commit, "v0.15.0", _TAGGER, "Title\n")
+    tag = simulation.objects(root).tag(commit, "v0.15.0", _TAGGER, message)
     paths = tuple(OwnedPath(name, _DOMAINS[name].name, _path_state(simulation, ORIGINAL[name]), _path_state(simulation, WRITTEN[name])) for name in ORIGINAL)
     applied = IntentState.APPLIED
     intents = (Intent(IntentKind.DOMAIN, "version", state=applied), Intent(IntentKind.DOMAIN, "changelog", state=applied),

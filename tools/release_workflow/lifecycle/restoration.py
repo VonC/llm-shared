@@ -17,6 +17,9 @@ have created the same object.
 order. Each step is an intent of the transaction and compares the element again
 as it writes. The first failure stops the later steps. A new reading, never the
 list of steps done, decides whether everything is back.
+
+`completed` tells the one case where nothing is undone: the release's own valid
+tag is in place. Step 11 shares it between `recover` and `post`.
 """
 
 from __future__ import annotations
@@ -30,6 +33,7 @@ from tools.release_workflow.git_queries import GitQueries
 from tools.release_workflow.git_refs import GitRefs
 from tools.release_workflow.lifecycle import messages
 from tools.release_workflow.lifecycle.record import (
+    CHANGES,
     EVIDENCE_DOMAINS,
     Intent,
     IntentKind,
@@ -86,6 +90,14 @@ def branch_ref(record: TransactionRecord) -> str:
 def tag_ref(record: TransactionRecord) -> str | None:
     """Return the full name of the release tag; a snapshot has none."""
     return None if record.target.tag is None else f"refs/tags/{record.target.tag}"
+
+
+def completed(record: TransactionRecord, found: str | None) -> bool:
+    """Tell whether the ref of the release tag holds the release's own valid tag; a state that may end validated has a green gate result."""
+    tag = tag_ref(record)
+    final = None if tag is None else record.intent(IntentKind.FINALIZATION, tag)
+    return (final is not None and final.state in WRITTEN_STATES and found is not None and found == final.intended
+            and State.VALIDATED in CHANGES[record.state])
 
 
 @dataclass(frozen=True)

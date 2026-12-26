@@ -37,6 +37,10 @@ must stay recoverable whatever `.release.ini` says.
 Step 10 ships `pre`. An ordinary build warns below the tooling minimum, while a
 release or a snapshot stops, so a handler also names the operations that stop
 in `stops`. Its module loads when it runs, since most commands never need it.
+
+Step 11 ships `post`. For an ordinary build it warns below the minimum too. For
+a release it reads no declaration, and only the request and the environment tell
+the two apart, so a handler may name that case in `record_only`.
 """
 
 from __future__ import annotations
@@ -78,6 +82,8 @@ class Handler:
     `minimum` is what it does below the project's tooling minimum: it stops
     unless declared otherwise, except for the operations `reads` names, which
     only warn, and those `stops` names, which stop whatever is declared.
+    `record_only` recognizes a call that works from a transaction's record
+    alone, whatever the rest says.
     """
 
     execute: Callable[[InvocationContext], OperationResult]
@@ -88,12 +94,19 @@ class Handler:
     minimum: MinimumClass = MinimumClass.STOPS
     reads: frozenset[str] = frozenset()
     stops: frozenset[str] = frozenset()
+    record_only: Callable[[InvocationRequest, Mapping[str, str]], bool] | None = None
 
     def minimum_class(self, operation: tuple[str, ...]) -> MinimumClass:
         """Return the class of one operation, by its first token."""
         if self.stops.intersection(operation[:1]):
             return MinimumClass.STOPS
         return MinimumClass.WARNS if self.reads.intersection(operation[:1]) else self.minimum
+
+    def call_class(self, request: InvocationRequest, environment: Mapping[str, str]) -> MinimumClass:
+        """Return the class of one call, from its options and environment too."""
+        if self.record_only is not None and self.record_only(request, environment):
+            return MinimumClass.RECORD_ONLY
+        return self.minimum_class(request.operation)
 
 
 # The commands that take each operation-specific option, in the order a refusal checks and names them.
@@ -117,6 +130,27 @@ def _scanned(tokens: tuple[str, ...]) -> None:
     del tokens
 
 
+def _post(context: InvocationContext) -> OperationResult:
+    """Receive the result of a build's gate."""
+    from tools.release_workflow.lifecycle.post import PostCommand  # noqa: PLC0415
+
+    return PostCommand()(context)
+
+
+def _gate_status(tokens: tuple[str, ...]) -> None:
+    """Require the one gate status `post` takes."""
+    from tools.release_workflow.lifecycle.post import validate_post  # noqa: PLC0415
+
+    validate_post(tokens)
+
+
+def _of_a_release(request: InvocationRequest, environment: Mapping[str, str]) -> bool:
+    """Tell a `post` that settles a release from one that ends an ordinary build."""
+    from tools.release_workflow.lifecycle.post import released  # noqa: PLC0415
+
+    return released(request, environment) is not None
+
+
 SHIPPED_HANDLERS: Mapping[str, Handler] = MappingProxyType({
     "version": Handler(versions.show_version, minimum=MinimumClass.WARNS),
     "versions": Handler(versions.VersionsCommand(), validate_arguments=versions.validate_versions,
@@ -126,6 +160,7 @@ SHIPPED_HANDLERS: Mapping[str, Handler] = MappingProxyType({
     "fixes": Handler(fixes_command.FixesCommand(), validate_arguments=fixes_command.validate_fixes, reads=frozenset({"dry-run"})),
     "pre": Handler(_pre, validate_arguments=_scanned, minimum=MinimumClass.WARNS, stops=frozenset({"rel", "snap"}),
                    options=frozenset({"allow-unrelated-dirty", "allow-modified-tooling", "invocation", "admission-file"})),
+    "post": Handler(_post, validate_arguments=_gate_status, minimum=MinimumClass.WARNS, options=frozenset({"transaction"}), record_only=_of_a_release),
     "recover": Handler(RecoverCommand(), minimum=MinimumClass.RECORD_ONLY),
 })
 
@@ -274,10 +309,11 @@ def main(argv: list[str], *, entry_kind: str, original_cwd: Path,  # noqa: PLR09
             identity = RuntimeIdentity.load(Path(__file__).resolve().parents[2] if tooling_root is None else tooling_root)
         else:
             identity = RuntimeIdentity(runtime.root, runtime.environment)
+        inherited = dict(os.environ if environment is None else environment)
         context = create_context(
             request, runtime=identity, entry_kind=entry_kind, original_argv=tuple(argv),
-            original_cwd=original_cwd, environment=dict(os.environ if environment is None else environment),
-            stdin_console=stdin_is_console(), minimum=handler.minimum_class(request.operation),
+            original_cwd=original_cwd, environment=inherited,
+            stdin_console=stdin_is_console(), minimum=handler.call_class(request, inherited),
         )
         payload = read_payload(
             context.input_file, use_stdin=request.input_stdin, text=request.text,

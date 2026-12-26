@@ -16,9 +16,9 @@ the writes, then the handoff. The caller's invocation identifier must be unused
 at both checks. When the handoff cannot be published, the lock that was left to
 the release is taken back and the project restored.
 
-Until `post` can receive a gate result, `rel` is refused, and `snap` is until the
-snapshot exists: `available` names what the shipped command prepares. Tests pass
-the kinds and the boundaries they need.
+`available` names what the shipped command prepares. Step 11 adds the release,
+whose gate result `post` now receives; `snap` is refused until the snapshot
+exists. Tests pass the kinds and the boundaries they need.
 """
 
 from __future__ import annotations
@@ -142,7 +142,7 @@ class PreCommand:
     """The `pre` handler; `available` are the kinds of build it prepares."""
 
     ports: PrePorts = field(default_factory=PrePorts)
-    available: frozenset[BuildKind] = frozenset({BuildKind.ORDINARY})
+    available: frozenset[BuildKind] = frozenset({BuildKind.ORDINARY, BuildKind.RELEASE})
 
     def __call__(self, context: InvocationContext) -> OperationResult:
         """Prepare what the words ask for, and print the path of its handoff."""

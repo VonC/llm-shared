@@ -32,6 +32,7 @@ from tests.unit.tools.release_workflow.launcher_simulation import patch_git
 from tests.unit.tools.release_workflow.minimum_support import separate_world
 from tools.release_workflow import cli
 from tools.release_workflow.git import GitExecutionContext
+from tools.release_workflow.invocation import InvocationRequest
 from tools.release_workflow.lifecycle import admission
 from tools.release_workflow.lifecycle.minimum_class import MinimumClass
 from tools.release_workflow.results import OperationResult
@@ -270,8 +271,8 @@ def test_changelog_inputs_fail_before_any_read(argv: list[str], message: str, tm
 
 
 def test_only_the_finished_commands_ship() -> None:
-    """`version`, `versions`, `changelog` and `fixes`, then `recover` with Step 7 of build-release-lifecycle and `pre` with Step 10."""
-    assert set(cli.SHIPPED_HANDLERS) == {"version", "versions", "changelog", "fixes", "recover", "pre"}
+    """`version`, `versions`, `changelog` and `fixes`, then `recover` with Step 7 of build-release-lifecycle `pre` with Step 10 and `post` with Step 11."""
+    assert set(cli.SHIPPED_HANDLERS) == {"version", "versions", "changelog", "fixes", "recover", "pre", "post"}
 
 
 _TRANSACTION = "20261216T101502-8f3c2a91d04e7b65"
@@ -334,11 +335,21 @@ def test_every_shipped_operation_has_one_class() -> None:
         ("fixes", ("init",)): MinimumClass.STOPS, ("fixes", ("convert",)): MinimumClass.STOPS, ("fixes", ("dry-run",)): MinimumClass.WARNS,
         ("pre", ()): MinimumClass.WARNS, ("pre", ("prj_error", "rel")): MinimumClass.WARNS,
         ("pre", ("rel",)): MinimumClass.STOPS, ("pre", ("snap", "minor")): MinimumClass.STOPS,
-        ("recover", ()): MinimumClass.RECORD_ONLY,
+        ("post", ("0",)): MinimumClass.WARNS, ("recover", ()): MinimumClass.RECORD_ONLY,
     }
     assert {key: cli.SHIPPED_HANDLERS[key[0]].minimum_class(key[1]) for key in operations} == operations
     assert {name for name, _ in operations} == set(cli.SHIPPED_HANDLERS)
     assert cli.Handler(lambda _context: OperationResult()).minimum is MinimumClass.STOPS
+
+
+@pytest.mark.parametrize(("transaction", "variable", "expected"), [
+    (None, None, MinimumClass.WARNS), (None, "", MinimumClass.WARNS), (_TRANSACTION, None, MinimumClass.RECORD_ONLY),
+    (None, _TRANSACTION, MinimumClass.RECORD_ONLY), (None, "-", MinimumClass.RECORD_ONLY)])
+def test_the_post_of_a_release_reads_no_declaration(transaction: str | None, variable: str | None, expected: MinimumClass) -> None:
+    """The option or the handoff makes it one, Windows giving the name in capitals; an ordinary build only warns."""
+    request = InvocationRequest(operation=("0",), transaction=transaction)
+    environment = {} if variable is None else {"RELEASE_TRANSACTION": variable}
+    assert cli.SHIPPED_HANDLERS["post"].call_class(request, environment) is expected
 
 
 def _below_minimum(sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch, argv: list[str]) -> int:

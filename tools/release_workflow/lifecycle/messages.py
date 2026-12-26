@@ -27,6 +27,11 @@ ARCHIVE = "a.release-archive"
 NOTHING_PENDING = "there is nothing to recover: no release or snapshot of this project is pending"
 
 
+def finish(identifier: str) -> str:
+    """Say how to end a release whose gate passed: validate it again, or undo it."""
+    return f"finish it with post --transaction {identifier} 0, or {RECOVER}"
+
+
 def shown_entry(entry: IndexEntry | None) -> str:
     """Show an index entry, or its absence."""
     if entry is None:
