@@ -47,6 +47,7 @@ from tools.release_workflow.windows_process import ProcessState
 if TYPE_CHECKING:
     from tests.unit.tools.release_workflow.acceptance_support import LockFacts
     from tests.unit.tools.release_workflow.git_test_support import GitSandbox
+    from tests.unit.tools.release_workflow.pre_support import Builds
     from tools.release_workflow.lifecycle.record import TransactionRecord
 
 FAILED, REFUSED, INCOMPLETE = 1, 2, 3
@@ -256,9 +257,8 @@ def test_a_green_release_whose_restoration_began_is_never_validated(release: Pos
 # With an id `pre` has just issued.
 
 
-def test_the_id_of_a_real_release_continues_it_from_a_fresh_shell(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:
-    """The tooling changed during the gate, was put back, and the id read from the record finishes the release."""
-    build = builds(git_sandbox, lock_facts)
+def _gate_that_changed_the_tooling(build: Builds) -> str:
+    """Make a release whose green gate changed the tooling, put the tooling back, and return the id its record holds."""
     handoff = build.handoff(build.run("rel"))
     engine = build.release.project.tooling / "tools/release_workflow/cli.py"
     kept = engine.read_bytes()
@@ -268,10 +268,22 @@ def test_the_id_of_a_real_release_continues_it_from_a_fresh_shell(git_sandbox: G
     record = build.release.disk()
     assert (first.status, record.state) == (FAILED, State.UNVALIDATED)
     engine.write_bytes(kept)
-    assert post_after(build, "--transaction", record.transaction, "1").status == REFUSED
-    assert post_after(build, "--transaction", record.transaction, "0").status == 0
+    return record.transaction
+
+
+def test_the_id_of_a_real_release_continues_it_from_a_fresh_shell(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:
+    """The tooling changed during the gate, was put back, and the id read from the record finishes the release."""
+    build = builds(git_sandbox, lock_facts)
+    assert post_after(build, "--transaction", _gate_that_changed_the_tooling(build), "0").status == 0
     refs = build.release.simulation.facts.refs
     assert build.release.simulation.objects(build.root).read_tag(refs[RELEASE_TAG]).message.endswith("\n[valid]\n")
+
+
+def test_the_id_of_a_real_release_takes_no_other_result(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:
+    """A red status after the recorded green one is refused, and the release waits as it was."""
+    build = builds(git_sandbox, lock_facts)
+    assert post_after(build, "--transaction", _gate_that_changed_the_tooling(build), "1").status == REFUSED
+    assert build.release.disk().state is State.UNVALIDATED
 
 
 # eof
