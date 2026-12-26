@@ -12,6 +12,9 @@ failed program printed does not count.
 
 Step 4 adds `content_ids`, a file's content as Git would store it, and what a
 status record says of a submodule, whose own queries `submodule` gives.
+
+Step 11 adds `commit_change`, the parents of one commit and every path it
+changes, which a release of the tooling by itself must prove at its end.
 """
 
 from __future__ import annotations
@@ -44,6 +47,7 @@ _STATUS = (
     "--no-optional-locks", "status", "--porcelain=v2", "-z", "--untracked-files=all", "--ignored=no",
     "--find-renames", "--ignore-submodules=none",
 )
+_CHANGE = ("diff-tree", "--root", "--always", "-r", "-z", "--no-renames", "--name-only", "--format=%P")
 # The fields before the path of each porcelain v2 record, its type letter included.
 _RECORD_FIELDS = {"1": 8, "2": 9, "u": 10, "?": 1}
 _SUBMODULE_FIELD, _INDEX_MODE, _INDEX_OBJECT = 2, 4, 7
@@ -115,6 +119,14 @@ class SigningReadiness:
 
     required: bool
     problem: str | None = None
+
+
+@dataclass(frozen=True)
+class CommitChange:
+    """What one commit is made of: its parents, and each path that differs from the only one; a merge names no path."""
+
+    parents: tuple[str, ...]
+    paths: tuple[str, ...]
 
 
 class IdentityMissingError(GitCommandError):
@@ -248,6 +260,11 @@ class GitQueries:
     def index_entries(self, paths: Sequence[str]) -> dict[str, IndexEntry | None]:
         """Return the index entry of each exact path from one call, `None` when absent; no path, no call."""
         return parse_entries(paths, self.git.run([*LIST_ENTRIES, *paths], cwd=self.cwd).stdout) if paths else {}
+
+    def commit_change(self, commit: str) -> CommitChange:
+        """Return the parents and the changed paths of a commit, from one call."""
+        parents, _, paths = self.git.run([*_CHANGE, checked_id(commit)], cwd=self.cwd).stdout.partition("\0")
+        return CommitChange(tuple(parents.split()), tuple(paths.removeprefix("\n").split("\0")[:-1]))
 
     def submodule(self, path: str) -> GitQueries | None:
         """Return the queries of a submodule's own checkout, or `None` when it is not checked out."""

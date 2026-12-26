@@ -2,6 +2,8 @@
 
 Step 3 of v0.14.0 build-release-lifecycle: each query has its exact vector, a
 failure and its parsing. Signing readiness has its own file.
+
+Step 11 adds the parents and the changed paths of one commit.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ from tools.release_workflow.git import GitCommandError
 from tools.release_workflow.git_environment import GitPolicyError
 from tools.release_workflow.git_index import IndexEntry
 from tools.release_workflow.git_queries import (
+    CommitChange,
     GitQueries,
     Identities,
     Identity,
@@ -33,6 +36,7 @@ _FAILURES: list[tuple[str, Callable[[GitQueries], object]]] = [
     ("--no-optional-locks", lambda queries: queries.status()), ("ls-files", lambda queries: queries.index_entries(["a"])),
     ("describe", lambda queries: queries.describe()), ("config", lambda queries: queries.tag_signing_setting()),
     ("config", lambda queries: queries.signing_readiness()), ("hash-object", lambda queries: queries.content_ids(["a"])),
+    ("diff-tree", lambda queries: queries.commit_change(ID_A)),
 ]
 
 
@@ -135,6 +139,17 @@ def test_index_entries_come_from_one_call(vector_git: VectorGit) -> None:
     assert _queries(vector_git).index_entries([]) == {}
     assert _queries(vector_git).index_entries(["a", "b"]) == {"a": IndexEntry("100644", ID_A), "b": None}
     assert [call.words for call in vector_git.calls] == [("ls-files", "--stage", "-z", "--", "a", "b")]
+
+
+@pytest.mark.parametrize(("output", "change"), [
+    (f"{ID_B}\0\nversion.txt\0docs/a b.md\0", CommitChange((ID_B,), ("version.txt", "docs/a b.md"))),
+    (f"{ID_B} {ID_C}\0", CommitChange((ID_B, ID_C), ())), (f"{ID_B}\0", CommitChange((ID_B,), ())), ("\0\nfirst\0", CommitChange((), ("first",))),
+])
+def test_a_commit_names_its_parents_and_paths(vector_git: VectorGit, output: str, change: CommitChange) -> None:
+    """One plumbing call, which no configuration changes: an ordinary commit, a merge, an empty one and a first one."""
+    vector_git.reply("diff-tree", output)
+    assert _queries(vector_git).commit_change(ID_A) == change
+    assert vector_git.calls[0].words == ("diff-tree", "--root", "--always", "-r", "-z", "--no-renames", "--name-only", "--format=%P", ID_A)
 
 
 def test_both_identities_are_resolved(vector_git: VectorGit) -> None:

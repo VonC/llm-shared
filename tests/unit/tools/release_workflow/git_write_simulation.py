@@ -19,6 +19,9 @@ commit, branch or tag also appears to the version and changelog readers.
 Step 4 adds the private tag namespaces: their refs appear to the tag reader
 under their namespace, and `delete_all` is one all-or-nothing transaction. A
 submodule is another simulated repository, declared by `add_submodule`.
+
+Step 11 adds `commit_change`, which compares the stored trees of a commit and
+its parent.
 """
 
 from __future__ import annotations
@@ -50,6 +53,7 @@ from tools.release_workflow.git_objects import (
     tag_body,
 )
 from tools.release_workflow.git_queries import (
+    CommitChange,
     GitQueries,
     Identities,
     Identity,
@@ -379,6 +383,13 @@ class SimulatedQueries(GitQueries):
         self.facts.before("index_entries", *paths)
         entries = self.simulation.index(self.cwd)
         return {path: entries.get(path) for path in paths}
+
+    def commit_change(self, commit: str) -> CommitChange:
+        """Compare the tree of a stored commit with that of its parent."""
+        self.facts.before("commit_change", commit)
+        parent, after = self.facts.commits[commit].parent, self.simulation.files_of(commit)
+        before = {} if parent is None else self.simulation.files_of(parent)
+        return CommitChange(() if parent is None else (parent,), tuple(sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))))
 
     def content_ids(self, paths: Sequence[str]) -> dict[str, str]:
         """Return the filtered blob id of each file on disk, storing nothing."""
