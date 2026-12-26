@@ -28,6 +28,10 @@ Running the two production sources again would take a third of a test's CPU
 budget per run, so the tooling holds short sources that hand over the public
 names of the modules already loaded, with the same classes; the binding itself
 is real, and `test_executable_inputs` binds the production sources.
+
+Step 10 of v0.14.0 build-release-lifecycle runs `pre` here too: a handler built
+by `pre_support.Builds` carries the simulated Git adapters of the lifecycle, so
+they reach the run through `handlers` and no further method is patched.
 """
 
 from __future__ import annotations

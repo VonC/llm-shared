@@ -19,6 +19,10 @@ unchanged) is in `test_git_cliff_launcher`.
 rule of `senv.doskey`; `senv.doskey` itself has no `gcliff` macro (item 8 adds
 it), and the cross-site status contract of `test_codepage_tdd.py` keeps the two
 release launchers only.
+
+Step 10 of v0.14.0 build-release-lifecycle gives `pre` its own channel in the
+release launcher, which git-cliff has no use for: `_without_pre` removes those
+blocks first, and everything left must still be the same text.
 """
 
 from __future__ import annotations
@@ -48,6 +52,22 @@ def _source(name: str) -> str:
     return (_ROOT / name).read_text(encoding="utf-8")
 
 
+def _cut(text: str, start: str, end: str) -> str:
+    """Remove one block, from its first line to the line before `end`."""
+    assert text.count(start) == 1
+    first = text.index(start)
+    return text[:first] + text[text.index(end, first):]
+
+
+def _without_pre(text: str) -> str:
+    """Remove what the release launcher does for `pre` alone."""
+    text = _cut(text, 'set "_release_pre="\n', "REM Self-locate")
+    text = _cut(text, "if defined _release_pre goto handoff_engine\n", '"%_release_root%\\%_release_environment%')
+    text = _cut(text, ":engine_status\n", _CAPTURE)
+    text = _cut(text, ":handoff_engine\n", ":invalid_version\n")
+    return _cut(text, "if defined _release_pre goto handoff_exit\n", "endlocal & exit")
+
+
 def _macros(text: str) -> dict[str, str]:
     """Read doskey macro lines as `name=definition`, the first `=` ending the name."""
     pairs = (line.split("=", 1) for line in text.splitlines() if line.strip() and "=" in line)
@@ -55,8 +75,8 @@ def _macros(text: str) -> dict[str, str]:
 
 
 def test_gcliff_is_the_release_launcher_with_four_changes() -> None:
-    """Status 69 first, the gcliff-batch entry, the dynamic status, no normalization; every other block is the release launcher's."""
-    release = _source("bin/release_workflow.bat")
+    """Status 69 first, the gcliff-batch entry, the dynamic status, no normalization; all but the `pre` channel is the release launcher's."""
+    release = _without_pre(_source("bin/release_workflow.bat"))
     expected = (release.replace('set "_release_status=2"\n', f'set "_release_status=69"\n{_STATUS_NOTE}')
                 .replace("--entry-kind explicit-batch -- %*", "--entry-kind gcliff-batch -- %*")
                 .replace(_CAPTURE + _NORMALIZATION, _DYNAMIC + "goto cleanup\n"))
