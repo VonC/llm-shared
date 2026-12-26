@@ -5649,3 +5649,398 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-1 -->
+
+## Round 1 by requestor - Step 12
+
+- Recorded: 2026-12-26T21:04:04+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 12
+- Outcome: request
+
+### Review identity for step 12 build-release-lifecycle (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+Implementation step: 12
+Review round: 1
+
+### Code review evidence for step 12 build-release-lifecycle (round 1)
+
+request_index_tree: fbd5babfe080d2595d5d2d8f2c974e27ef4cbcc7
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): ask for one line or several lines
+group 1 path: tools/release_workflow/inputs.py
+group 1 path: tests/unit/tools/release_workflow/test_inputs/test_inputs_tdd.py
+group 2: feat(release): replace the text with the version
+group 2 path: tools/release_workflow/version_transition.py
+group 2 path: tests/unit/tools/release_workflow/test_version_transition/test_version_replacement_tdd.py
+group 3: refactor(release): share the checks of a release
+group 3 path: tools/release_workflow/lifecycle/trusted_context.py
+group 3 path: tools/release_workflow/lifecycle/preflight.py
+group 3 path: tools/release_workflow/lifecycle/admission.py
+group 3 path: tools/release_workflow/lifecycle/preparation.py
+group 3 path: tools/release_workflow/lifecycle/dirty.py
+group 3 path: tools/release_workflow/lifecycle/committer.py
+group 3 path: tools/release_workflow/lifecycle/words.py
+group 3 path: tools/release_workflow/tags.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_trusted_context/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_trusted_context/test_lifecycle_trusted_context_tdd.py
+group 4: feat(release): make the next snapshot
+group 4 path: tools/release_workflow/lifecycle/snapshot_inputs.py
+group 4 path: tools/release_workflow/lifecycle/snapshot.py
+group 4 path: tools/release_workflow/lifecycle/pre.py
+group 4 path: tools/release_workflow/cli.py
+group 4 path: tests/unit/tools/release_workflow/git_write_simulation.py
+group 4 path: tests/unit/tools/release_workflow/snapshot_support.py
+group 4 path: tests/unit/tools/release_workflow/pre_support.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_snapshot_inputs/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_snapshot_inputs/test_lifecycle_snapshot_inputs_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_snapshot/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_snapshot/test_lifecycle_snapshot_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_snapshot/test_lifecycle_snapshot_failures_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+group 5: test(release): split the retry of a real release
+group 5 path: tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_retry_tdd.py
+group 6: test(release): record a native snapshot
+group 6 path: tests/unit/tools/release_workflow/lifecycle_native_scenarios.py
+group 6 path: tests/unit/tools/release_workflow/lifecycle_native_releases.py
+group 6 path: tests/unit/tools/release_workflow/lifecycle_native_checks.py
+group 6 path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json
+group 6 path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py
+group 7: docs(build-release-lifecycle): record step 12 validation
+group 7 path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: tests/unit/tools/release_workflow/git_write_simulation.py
+staged path: tests/unit/tools/release_workflow/lifecycle_native_checks.py
+staged path: tests/unit/tools/release_workflow/lifecycle_native_releases.py
+staged path: tests/unit/tools/release_workflow/lifecycle_native_scenarios.py
+staged path: tests/unit/tools/release_workflow/pre_support.py
+staged path: tests/unit/tools/release_workflow/snapshot_support.py
+staged path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+staged path: tests/unit/tools/release_workflow/test_inputs/test_inputs_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json
+staged path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_retry_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_snapshot/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_snapshot/test_lifecycle_snapshot_failures_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_snapshot/test_lifecycle_snapshot_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_snapshot_inputs/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_snapshot_inputs/test_lifecycle_snapshot_inputs_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_trusted_context/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_trusted_context/test_lifecycle_trusted_context_tdd.py
+staged path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_version_transition/test_version_replacement_tdd.py
+staged path: tools/release_workflow/cli.py
+staged path: tools/release_workflow/inputs.py
+staged path: tools/release_workflow/lifecycle/admission.py
+staged path: tools/release_workflow/lifecycle/committer.py
+staged path: tools/release_workflow/lifecycle/dirty.py
+staged path: tools/release_workflow/lifecycle/pre.py
+staged path: tools/release_workflow/lifecycle/preflight.py
+staged path: tools/release_workflow/lifecycle/preparation.py
+staged path: tools/release_workflow/lifecycle/snapshot.py
+staged path: tools/release_workflow/lifecycle/snapshot_inputs.py
+staged path: tools/release_workflow/lifecycle/trusted_context.py
+staged path: tools/release_workflow/lifecycle/words.py
+staged path: tools/release_workflow/tags.py
+staged path: tools/release_workflow/version_transition.py
+```
+
+### Validation scope for step 12 build-release-lifecycle (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 12 build-release-lifecycle (round 1)
+
+Step 12 is fully implemented.
+
+- **Tests and coverage**: `ghog day --full=speed --whole-suite` ended with exit 0:
+  every test passes, coverage is 100, with 0 duration outliers and 0 exclusions.
+- **Static checks**: `check.bat` passes: ty, pyright, ruff, radon, vulture, file
+  size, Markdown and end of file.
+- **Native record**: the twelve checks of milestone `step-12` passed on this host,
+  and the committed record matches the staged sources.
+- **Architecture**: `next_target` and `ReplacedText.apply` are pure. The snapshot uses
+  the committer and the restoration of a release, and has none of its own.
+- **Performance**: one fetch at most, two plans, and one more reading of the tags
+  under the mutex.
+- **Features**: `versions set`, releases and ordinary builds behave as before. Two
+  refusals of the release preflight have a wording that fits both commands.
+
+### Implementation report for step 12 build-release-lifecycle (round 1)
+
+- **`snapshot_inputs.py`**: the level, and the title and notes from a payload or the
+  console, kept as typed and validated.
+- **`snapshot.py`**: `next_target`, the starting state, the checks before the lock and
+  under it, the writes, the commit, and the `snapshot` command.
+- **`version_transition.py`**: `ReplacedText` puts the new text in the same write of
+  `version.txt` as the version.
+- **`inputs.py`**: `ask_line` and `ask_lines`.
+- **`pre.py`**: `snap` commits the snapshot and writes a handoff that says the work is
+  done. `cli.py` ships `snapshot`.
+- **Native record**: milestone `step-12`, one more check: a release, a snapshot, a
+  refused second snapshot, then an ordinary build.
+
+Differences from the plan's text:
+
+- `snapshot.run` receives the inputs as a callable. The questions must come after
+  the refusals of the branch, pending work, identity and `version.txt`, and only
+  `run` knows that moment.
+- `snapshot.run` returns the committed snapshot, not an `Outcome`: the handoff needs
+  its id, version and title. A failure is a `PreparationError` with the status.
+- `trusted_context.py` is new. It takes the tooling minimum and its fetch out of the
+  release preflight, so both commands share them.
+- Helpers of `preflight.py`, `preparation.py`, `admission.py`, `tags.py` and
+  `words.py` became public for the same reason.
+- `CommitRequest.guard` is new: the last reading of the tags and the branch move share
+  one section of the repository mutex.
+- The native scenario is in `lifecycle_native_releases.py`, whose helpers it needs.
+- One test of Step 11 was split in two, since it exceeded the CPU limit in three
+  runs in a row. Every check stays.
+
+Points worth a close look:
+
+- The order: refusals without a tag, questions, title size, then the one fetch.
+- A reserved version that appears just before the mutex: the branch does not move.
+- A failed handoff after the commit is status 1, and says that the commit stays.
+- An interruption undoes nothing. The report names the snapshot and `crel`.
+- `pre snap` without a build owner is allowed, since a snapshot waits for no gate.
+
+No exclusion was added or raised.
+
+Writer notes: `.reviews/a.build-release-lifecycle.step12.journal.md` and
+`.reviews/a.build-release-lifecycle.step12.handoff.md`.
+
+### Change summary for step 12 build-release-lifecycle (round 1)
+
+Groups of `a.commit`, in order:
+
+1. `feat(release): ask for one line or several lines`
+2. `feat(release): replace the text with the version`
+3. `refactor(release): share the checks of a release`
+4. `feat(release): make the next snapshot`
+5. `test(release): split the retry of a real release`
+6. `test(release): record a native snapshot`
+7. `docs(build-release-lifecycle): record step 12 validation`
+
+Staged paths (36):
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/git_write_simulation.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_checks.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_releases.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_scenarios.py`
+- `tests/unit/tools/release_workflow/pre_support.py`
+- `tests/unit/tools/release_workflow/snapshot_support.py`
+- `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+- `tests/unit/tools/release_workflow/test_inputs/test_inputs_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_retry_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_snapshot/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_snapshot/test_lifecycle_snapshot_failures_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_snapshot/test_lifecycle_snapshot_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_snapshot_inputs/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_snapshot_inputs/test_lifecycle_snapshot_inputs_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_trusted_context/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_trusted_context/test_lifecycle_trusted_context_tdd.py`
+- `tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_version_transition/test_version_replacement_tdd.py`
+- `tools/release_workflow/cli.py`
+- `tools/release_workflow/inputs.py`
+- `tools/release_workflow/lifecycle/admission.py`
+- `tools/release_workflow/lifecycle/committer.py`
+- `tools/release_workflow/lifecycle/dirty.py`
+- `tools/release_workflow/lifecycle/pre.py`
+- `tools/release_workflow/lifecycle/preflight.py`
+- `tools/release_workflow/lifecycle/preparation.py`
+- `tools/release_workflow/lifecycle/snapshot.py`
+- `tools/release_workflow/lifecycle/snapshot_inputs.py`
+- `tools/release_workflow/lifecycle/trusted_context.py`
+- `tools/release_workflow/lifecycle/words.py`
+- `tools/release_workflow/tags.py`
+- `tools/release_workflow/version_transition.py`
+
+### Writer response for step 12 build-release-lifecycle (round 1)
+
+Writer response:
+
+This is the first round: there is no earlier feedback and no disagreement.
+
+### Reviewer focus for step 12 build-release-lifecycle (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-12-round-1 -->
+
+## Round 1 by reviewer - Step 12
+
+- Recorded: 2026-12-26T21:14:11+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 12
+- Outcome: answer
+
+### Assessed index identity for step 12 build-release-lifecycle (exchange 1) (round 1)
+
+Baseline index tree: fbd5babfe080d2595d5d2d8f2c974e27ef4cbcc7
+
+Assessed index tree: ceed67091c97ab0c5e79c99452aeda5637ce8d91
+
+### Implementation check for step 12 build-release-lifecycle (exchange 1) (round 1)
+
+Result:
+
+Yes. Step 12 has been fully implemented.
+
+`snapshot` and `pre snap` share the same transition. Target selection uses the highest eligible stable release reachable from the captured HEAD, or 0.0.0, requires a higher core than both the current version and baseline, and refuses either stable tag spelling reserving that core. Release-form starts require their own reachable eligible tag; snapshot-form starts need no tag.
+
+Cheap start refusals precede questions. Level, replacement text and effective title size are checked before a possible tooling fetch, with answers retained for the locked replan. The snapshot writes only the second plan, applies the recorded version plan with its replacement text, commits owned paths alone, and checks the target and baseline again under the repository mutex through the branch move. Project tags are untouched. Failures use the shared checked restoration; interruptions remain recoverable.
+
+A successful `pre snap` handoff says the snapshot is done. Failure of that handoff reports the existing commit and status 1. The native catalog covers the subsequent ordinary build running its gate again. Existing version-setting behavior remains covered without replacement text.
+
+Architecture and performance review found no blocking issue: pure target and text rules, one shared transition for both entry points, shared committer and restoration, injected external boundaries, and a bounded number of tag listings with at most one conditional fetch. Static coverage review found tests for the added production symbols, input cases, target examples, failure boundaries, locked reservations, pre handoff and CLI integration. Coverage measures `tools`; batch and native recorder behavior use separate evidence.
+
+Readiness floor: exact identity passes; implementation completeness passes; reviewer validation and static coverage assessment pass; staged attribution passes; no unresolved finding remains; `a.commit` passes mechanical and semantic assessment.
+
+Validation plan effects:
+
+Updated only the Step 12 rows of `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md` with the independent reviewer evidence. The exact Yes conclusion remains. No other step or umbrella row was changed.
+
+### Pre-repair mandatory checks and coverage for step 12 build-release-lifecycle (exchange 1) (round 1)
+
+The initial index `fbd5babfe080d2595d5d2d8f2c974e27ef4cbcc7` exactly matched the request-time tree. Baseline validation-state and the validation document's pre-edit blob were retained before metadata edits.
+
+Reviewer evidence: the bound `ghog affected --no-cov --scope-file=.reviews/a.review-scope.code.v0.14.0.build-release-lifecycle.json` completed fresh with exit 0 at 2026-12-26 21:05:48+01:00; `ghog check` completed fresh with exit 0 at 21:07:48+01:00. Both were run once. Groundhog status confirmed both done results. Markdown validation after the metadata edit passed.
+
+The retained native record has twelve passing observations with expected and observed values equal, durations within bounds, and 29 listed LF-normalized source digests matching current files. Its timeout proof reports a live helper at the bound and an ended helper tree afterward. The snapshot scenario covers a release, a snapshot without a gate, refusal of a repeated snapshot, and a later ordinary build that runs the gate with the new title. Native scenarios were not rerun by the reviewer.
+
+### Resolved validation set and sources for step 12 build-release-lifecycle (exchange 1) (round 1)
+
+The request and current resolver require `ghog day --full=speed --whole-suite`, source `project`, with the bound whole-suite speed scope. The requestor reports exit 0, coverage 100, zero duration outliers and zero exclusions. The reviewer did not repeat that requestor-owned walk or measure coverage.
+
+### Resolver drift and direction for step 12 build-release-lifecycle (exchange 1) (round 1)
+
+No drift. `.review-validation` is absent, so the built-in project default applies and is completed with the bound whole-suite selector. No additional mandatory command was declared by this step or request.
+
+### Repository state around validation for step 12 build-release-lifecycle (exchange 1) (round 1)
+
+The final assessed index is `ceed67091c97ab0c5e79c99452aeda5637ce8d91`. Automated before/after comparison reports changes only to the exact Step 12 validation document and `<index>`, plus ignored reviewer logs. Manual review permits these attributable review metadata changes; no implementation, test, other tracked validation side effect or untracked side effect was introduced. The pre-existing unstaged protocol transcript remains outside the staged review subject.
+
+The applicable umbrella digest remains `f83d5a00a1ee52a7e11775d47aeecfba5c731bb045933f5aefc78dac61855e7a`.
+
+### Repair inventory for step 12 build-release-lifecycle (exchange 1) (round 1)
+
+Repairs made:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`: polishing-only review metadata. Added independent reviewer evidence in the exact Step 12 rows. The evidence launcher proved attribution, and only the reviewer metadata patch was staged.
+  No substantive code or test repair was made. There was no literal `Human guidance:` block.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/git_write_simulation.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_checks.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_releases.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_scenarios.py`
+- `tests/unit/tools/release_workflow/pre_support.py`
+- `tests/unit/tools/release_workflow/snapshot_support.py`
+- `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+- `tests/unit/tools/release_workflow/test_inputs/test_inputs_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_retry_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_snapshot/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_snapshot/test_lifecycle_snapshot_failures_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_snapshot/test_lifecycle_snapshot_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_snapshot_inputs/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_snapshot_inputs/test_lifecycle_snapshot_inputs_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_trusted_context/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_trusted_context/test_lifecycle_trusted_context_tdd.py`
+- `tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_version_transition/test_version_replacement_tdd.py`
+- `tools/release_workflow/cli.py`
+- `tools/release_workflow/inputs.py`
+- `tools/release_workflow/lifecycle/admission.py`
+- `tools/release_workflow/lifecycle/committer.py`
+- `tools/release_workflow/lifecycle/dirty.py`
+- `tools/release_workflow/lifecycle/pre.py`
+- `tools/release_workflow/lifecycle/preflight.py`
+- `tools/release_workflow/lifecycle/preparation.py`
+- `tools/release_workflow/lifecycle/snapshot.py`
+- `tools/release_workflow/lifecycle/snapshot_inputs.py`
+- `tools/release_workflow/lifecycle/trusted_context.py`
+- `tools/release_workflow/lifecycle/words.py`
+- `tools/release_workflow/tags.py`
+- `tools/release_workflow/version_transition.py`
+
+### Commit plan assessment for step 12 build-release-lifecycle (exchange 1) (round 1)
+
+The independent checker returned state `valid`, ready `true`, with all 36 staged paths, seven ordered groups and no diagnostics. File membership, dependency order, scope and conventional subjects remain accurate. `a.commit` was left unchanged.
+
+1. `feat(release): ask for one line or several lines` (2 paths).
+2. `feat(release): replace the text with the version` (2 paths).
+3. `refactor(release): share the checks of a release` (10 paths).
+4. `feat(release): make the next snapshot` (15 paths).
+5. `test(release): split the retry of a real release` (1 paths).
+6. `test(release): record a native snapshot` (5 paths).
+7. `docs(build-release-lifecycle): record step 12 validation` (1 paths).
+
+### Findings and boundaries for step 12 build-release-lifecycle (exchange 1) (round 1)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 12 build-release-lifecycle (exchange 1) (round 1)
+
+Consume this advisory `commit-ready` answer through the requestor workflow. Retain the Step 12 validation metadata. Any commit choice and the continuation of the owning workflow remain with the requestor and human; this answer does not authorize a commit.
+
+### Decision rationale for step 12 build-release-lifecycle (exchange 1) (round 1)
+
+Recommend advisory `commit-ready`. All six readiness-floor results pass, the focused reviewer evidence is green, no static coverage gap or unresolved defect was found, and the round made only attributable review metadata edits.
+
+### Final reviewer decision for step 12 build-release-lifecycle (exchange 1) (round 1)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-12-round-1 -->
+
+## Round 1 by human - Step 12 - human-confirmation
+
+- Recorded: 2026-12-26T23:22:53+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 12
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-1 -->
