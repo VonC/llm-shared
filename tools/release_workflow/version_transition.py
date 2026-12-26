@@ -47,6 +47,10 @@ Step 6 of v0.14.0 build-release-lifecycle: a standalone call is admitted under
 its lock before that check, so a pending release or snapshot stops it with
 status 2 even after a crash freed the lock. The kept evidence of a finished
 transaction stops neither a standalone call nor a later release.
+
+Step 9 of that effort adds `apply_version_plan` for a caller that recorded its
+plan first: the sources read again under the lock must still give that very
+plan, or nothing is written.
 """
 
 from __future__ import annotations
@@ -88,10 +92,14 @@ if TYPE_CHECKING:
     from tools.release_workflow import managed_transition
     from tools.release_workflow.managed_evidence import EvidenceDirectory
     from tools.release_workflow.sources.model import (
+        Claim,
+        FileCapture,
         FileEdit,
+        LocatedSource,
         SourceChange,
         VersionInputs,
         VersionToken,
+        VisibleRecord,
     )
 
 __all__ = [
@@ -104,6 +112,7 @@ __all__ = [
     "TransitionOutcome",
     "TransitionPorts",
     "TransitionResult",
+    "apply_version_plan",
     "plan_transition",
     "set_versions",
 ]
@@ -163,13 +172,7 @@ def set_versions(inputs: VersionInputs, target: VersionToken, *, lifecycle: Life
                  ports: TransitionPorts = DEFAULT_PORTS) -> TransitionResult:
     """Run one transition, standalone under its own lock or inside a lifecycle caller's lock."""
     if lifecycle is not None:
-        owner = _transaction(lifecycle)
-        try:
-            prepared = lifecycle.lock.verify_held(inputs.artifacts)
-        except OperationLockError as exc:
-            msg = f"the lifecycle lock cannot be used for this project: {exc}"
-            raise TransitionError(msg, exit_code=1) from exc
-        return _transition(inputs, target, TransitionCall(prepared, _DOMAIN, owner, str(target), ports), finished_owners(inputs))
+        return _transition(inputs, target, _owned_call(inputs, target, lifecycle, ports), finished_owners(inputs))
     plan_transition(inputs, target, ports.view())
     prepared = prepare_artifacts(inputs.artifacts, inputs.git)
     try:
@@ -196,6 +199,52 @@ def set_versions(inputs: VersionInputs, target: VersionToken, *, lifecycle: Life
     return result
 
 
+def apply_version_plan(inputs: VersionInputs, plan: Plan, *, lifecycle: LifecycleOwnership,
+                       ports: TransitionPorts = DEFAULT_PORTS) -> TransitionResult:
+    """Apply the plan a lifecycle caller recorded, and nothing else, inside its lock.
+
+    The sources are read again first. One that appeared, disappeared or changed
+    since the plan stops the call before any evidence or write, so the files
+    written are always those the caller owns.
+
+    Raises:
+        TransitionError: The transaction has no own identity (2), the lock is not held for this project (1),
+            leftover evidence stops the write (2), or the sources are no longer those of the plan (1).
+    """
+    return _transition(inputs, plan.target, _owned_call(inputs, plan.target, lifecycle, ports), finished_owners(inputs), locked=plan)
+
+
+def _owned_call(inputs: VersionInputs, target: VersionToken, lifecycle: LifecycleOwnership, ports: TransitionPorts) -> TransitionCall:
+    """Describe a call inside a lifecycle caller's lock, which must be held for this project."""
+    owner = _transaction(lifecycle)
+    try:
+        prepared = lifecycle.lock.verify_held(inputs.artifacts)
+    except OperationLockError as exc:
+        msg = f"the lifecycle lock cannot be used for this project: {exc}"
+        raise TransitionError(msg, exit_code=1) from exc
+    return TransitionCall(prepared, _DOMAIN, owner, str(target), ports)
+
+
+def _facts(plan: Plan) -> set[LocatedSource | VisibleRecord | Claim | FileCapture]:
+    """Gather all a plan knows of its files, those that take no part included."""
+    inventory = plan.inventory
+    return {*inventory.sources, *inventory.visible, *inventory.claims, *inventory.captures}
+
+
+def _still_planned(inputs: VersionInputs, locked: Plan, view: FileView) -> Plan:
+    """Read the sources again, and refuse any that is not what the locked plan holds, naming it."""
+    try:
+        plan = plan_transition(inputs, locked.target, view)
+    except (ValueError, OSError) as exc:
+        msg = f"the version sources changed since they were planned: {exc}"
+        raise TransitionError(msg, exit_code=1) from exc
+    if plan != locked:
+        changed = {fact.path for fact in _facts(locked) ^ _facts(plan)}
+        msg = f"the version sources changed since they were planned: {', '.join(sorted(map(str, changed)))}"
+        raise TransitionError(msg, exit_code=1)
+    return plan
+
+
 def _transaction(lifecycle: LifecycleOwnership) -> str:
     """Require a transaction identity distinct from standalone evidence."""
     if not lifecycle.transaction or lifecycle.transaction == STANDALONE:
@@ -204,10 +253,12 @@ def _transaction(lifecycle: LifecycleOwnership) -> str:
     return lifecycle.transaction
 
 
-def _transition(inputs: VersionInputs, target: VersionToken, call: TransitionCall, finished: frozenset[str]) -> TransitionResult:
+def _transition(inputs: VersionInputs, target: VersionToken, call: TransitionCall, finished: frozenset[str], *,
+                locked: Plan | None = None) -> TransitionResult:
     """Check the evidence of both domains, plan under the lock, then apply the ordered edits through the shared transition."""
     warnings = check_leftover(inputs.artifacts, call.owner, call.ports, finished=finished)
-    plan = plan_transition(inputs, target, call.ports.view())
+    view = call.ports.view()
+    plan = plan_transition(inputs, target, view) if locked is None else _still_planned(inputs, locked, view)
     if not plan.edits:
         return TransitionResult(TransitionOutcome.UNCHANGED, (), warnings)
     edits = _ordered(plan.edits)

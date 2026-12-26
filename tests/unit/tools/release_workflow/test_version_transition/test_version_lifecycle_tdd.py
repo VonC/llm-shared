@@ -8,6 +8,8 @@ restore handle restores the sources with the same routine; `discard` deletes
 it. The transaction's own earlier evidence is accepted, any other unfinished
 evidence stops the call, and two calls with the same clock and process id
 keep disjoint evidence whose first handle still restores the first originals.
+A caller that recorded its plan applies that plan or nothing (Step 9 of v0.14.0
+build-release-lifecycle).
 """
 
 from __future__ import annotations
@@ -44,6 +46,8 @@ from tools.release_workflow.version_transition import (
     LifecycleOwnership,
     TransitionError,
     TransitionOutcome,
+    apply_version_plan,
+    plan_transition,
     set_versions,
 )
 
@@ -98,6 +102,41 @@ def test_supplied_lock_is_kept_and_the_handle_restores(git_sandbox: GitSandbox, 
     result.restore.discard()
     assert not evidence.exists()
     lock.release()
+
+
+def test_a_recorded_plan_is_applied_as_it_is(git_sandbox: GitSandbox, lock_facts: LockFacts) -> None:
+    """Every file holds the bytes of the plan, under the same ownership as `set_versions`."""
+    inputs = version_project(git_sandbox, _PATTERN.files, _PATTERN.ini)
+    plan, lock = plan_transition(inputs, TARGET), _held(inputs, lock_facts)
+    ports = replace(Faults(inputs.artifacts.home).ports(lock_facts.probe), lock_factory=_no_acquisition)
+    result = apply_version_plan(inputs, plan, lifecycle=LifecycleOwnership(lock, _TRANSACTION), ports=ports)
+    assert result.outcome is TransitionOutcome.APPLIED
+    assert {edit.capture.path: edit.capture.path.read_bytes() for edit in plan.edits} == {edit.capture.path: edit.new for edit in plan.edits}
+
+
+@pytest.mark.parametrize("change", ["appeared", "appeared without a version", "disappeared", "edited"])
+def test_sources_that_changed_since_the_plan_stop_before_any_write(git_sandbox: GitSandbox, lock_facts: LockFacts, change: str) -> None:
+    """The file is named, even one that is only listed, and no evidence is created."""
+    files = {**_PATTERN.files, "package.json": b'{\n  "name": "a",\n  "version": "0.13.0"\n}\n'}
+    name = "package.json"
+    inputs = version_project(git_sandbox, files, _PATTERN.ini)
+    path = inputs.project.root / name
+    if change.startswith("appeared"):
+        path.unlink()
+    plan, lock = plan_transition(inputs, TARGET), _held(inputs, lock_facts)
+    if change == "disappeared":
+        path.unlink()
+    elif change == "appeared without a version":
+        path.write_bytes(b'{\n  "private": true\n}\n')
+    else:
+        path.write_bytes(files[name].replace(b"0.13.0", b"0.12.0"))
+    before = source_bytes(inputs.project.root, list(_PATTERN.files))
+    ports = Faults(inputs.artifacts.home).ports(lock_facts.probe)
+    with pytest.raises(TransitionError, match=r"changed since they were planned: .*package\.json") as caught:
+        apply_version_plan(inputs, plan, lifecycle=LifecycleOwnership(lock, _TRANSACTION), ports=ports)
+    assert caught.value.exit_code == _EXECUTION
+    assert source_bytes(inputs.project.root, list(_PATTERN.files)) == before
+    assert not (inputs.artifacts.home / EVIDENCE_NAME).exists()
 
 
 @pytest.mark.parametrize("case", ["released", "other project", "reserved name"])
