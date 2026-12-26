@@ -12,9 +12,11 @@ The launcher scenarios give the production `bin/release_workflow.bat` a stand-in
 engine, which prints chosen bytes: only so can the launcher meet an output the
 real engine never writes. The build scenarios run the representative
 `lifecycle_consuming_project/build.bat` with the engine of this checkout on a new
-repository; a stand-in `pytest` module records what reaches the gate. Until
-Step 11 ships `post`, such a build ends with the status 2 of that refusal, after
-its gate.
+repository; a stand-in `pytest` module records what reaches the gate, and ends
+with the status and the side effect a scenario asks for.
+
+Step 11 ships `post`, so such a build ends with the status of its gate. The
+scenarios of complete releases are in `lifecycle_native_releases.py`.
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from itertools import chain
 from pathlib import Path
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from tools.release_workflow.lifecycle.handoff import Handoff, handoff_name
@@ -40,12 +43,12 @@ ROOT = Path(__file__).resolve().parents[4]
 CONSUMER = ROOT / "tests/unit/tools/release_workflow/lifecycle_consuming_project/build.bat"
 LAUNCHER = ROOT / "bin/release_workflow.bat"
 _WORKERS = 4
-_LIMIT = 60
+LIMIT = 60
 _SYSTEM = Path(os.environ.get("SYSTEMROOT", "C:\\Windows"))
 _CMD = _SYSTEM / "System32/cmd.exe"
 _TRANSACTION, _BUILD, _OLDER = "20261216T101502-8f3c2a91d04e7b65", "0123456789abcdef" * 2, "f" * 32
 _TOKEN = "5a" * 16
-_CODEPAGE = "437"
+CODEPAGE = "437"
 _AWKWARD = "h\u00e9 a%b!c&d^e"
 _MODES = ("off", "on")
 _OWN = ("_release_", "release_handoff_mode", "release_handoff_path", "release_handoff_expected", "release_handoff_codepage")
@@ -62,9 +65,17 @@ if not os.environ.get("PYTEST_DUMMY_FAIL"):
     pathlib.Path(os.environ["gate_report"]).write_text(json.dumps({
         "arguments": sys.argv[sys.argv.index("-q") + 1:], "processor": [processor.identity.pid, processor.identity.created],
         "values": {name: os.environ.get(name, "") for name in names}}), encoding="utf-8")
-sys.exit(0)
+    action = os.environ.get("gate_action", "")
+    if action == "edit":
+        pathlib.Path("version.txt").write_text("mine\\n", encoding="utf-8")
+    elif action == "unplug":
+        pathlib.Path(os.environ["gate_target"]).unlink()
+    elif action == "kill":
+        os.kill(processor.identity.pid, 9)
+    sys.exit(int(os.environ.get("gate_status", "0")))
+sys.exit(1)
 """
-_CALLER = """@echo off
+CALLER = """@echo off
 setlocal {scope}DelayedExpansion
 "%SystemRoot%\\System32\\chcp.com" {codepage} >nul
 call "%launcher%" {arguments}
@@ -95,17 +106,17 @@ def environment(temp: Path, extra: Mapping[str, str]) -> dict[str, str]:
 def run_cmd(line: str, cwd: Path, values: Mapping[str, str], *, delayed: bool = False) -> Ran:
     """Run one line in a command processor that has its own console."""
     done = subprocess.run(f'"{_CMD}" /d /v:{"on" if delayed else "off"} /s /c "{line}"', cwd=cwd, env=dict(values), capture_output=True,  # noqa: S603
-                          stdin=subprocess.DEVNULL, timeout=_LIMIT, creationflags=subprocess.CREATE_NO_WINDOW, check=False)
+                          stdin=subprocess.DEVNULL, timeout=LIMIT, creationflags=subprocess.CREATE_NO_WINDOW, check=False)
     return Ran(done.returncode, done.stdout.decode("utf-8", "replace"), done.stderr.decode("utf-8", "replace"))
 
 
-def _each[T, R](cases: Iterable[T], run: Callable[[T], R]) -> list[R]:
+def each[T, R](cases: Iterable[T], run: Callable[[T], R]) -> list[R]:
     """Run independent cases, a few at a time, and keep their order."""
     with ThreadPoolExecutor(_WORKERS) as pool:
         return list(pool.map(run, cases))
 
 
-def _write_batch(path: Path, text: str) -> None:
+def write_batch(path: Path, text: str) -> None:
     """Write a batch file with its own line endings."""
     path.write_bytes(text.replace("\n", "\r\n").encode("utf-8"))
 
@@ -113,7 +124,7 @@ def _write_batch(path: Path, text: str) -> None:
 # The launcher, in front of an engine that prints what the scenario wants.
 
 
-def _stand_in(scratch: Path) -> Path:
+def stand_in(scratch: Path) -> Path:
     """Build a tooling that holds the production launcher, a copy of this environment's interpreter and the stand-in engine."""
     tooling = scratch / "tooling"
     scripts = tooling / "venvs/stand-in/Scripts"
@@ -153,7 +164,7 @@ def _launch(scratch: Path, tooling: Path, home: Path, output: _Output, mode: str
     here = scratch / f"{mode}-{output.name}"
     here.mkdir()
     (here / "output.txt").write_bytes(output.content)
-    _write_batch(here / "caller.bat", _CALLER.format(scope="Enable" if mode == "on" else "Disable", codepage=_CODEPAGE, arguments="pre"))
+    write_batch(here / "caller.bat", CALLER.format(scope="Enable" if mode == "on" else "Disable", codepage=CODEPAGE, arguments="pre"))
     older = str(home / handoff_name(_OLDER))
     values = environment(here / "temp", {
         "launcher": str(tooling / "bin" / LAUNCHER.name), "stand_in_output": str(here / "output.txt"), "stand_in_status": str(output.status),
@@ -228,11 +239,11 @@ def _summary(results: list[tuple[_Output, _Call]]) -> dict[str, object]:
 
 def check_output_forms(scratch: Path) -> dict[str, object]:
     """Only an output of one complete path to a file with an id of one of the two forms is called."""
-    tooling, home = _stand_in(scratch), scratch / "home/.reviews"
+    tooling, home = stand_in(scratch), scratch / "home/.reviews"
     outputs = _outputs(home)
     before = sorted(path.name for path in home.iterdir())
     cases = [(output, mode) for mode in _MODES for output in outputs]
-    calls = _each(cases, lambda case: _launch(scratch, tooling, home, *case))
+    calls = each(cases, lambda case: _launch(scratch, tooling, home, *case))
     found: dict[str, object] = {mode: _summary([(output, call) for (output, held), call in zip(cases, calls, strict=True) if held == mode])
                                 for mode in _MODES}
     return {**found, "home_unchanged": before == sorted(path.name for path in home.iterdir())}
@@ -240,7 +251,7 @@ def check_output_forms(scratch: Path) -> dict[str, object]:
 
 def check_boundary(scratch: Path) -> dict[str, object]:
     """A handoff in a home with every awkward character is called whole, a truncated one stops the build, whatever an older build left."""
-    tooling, home = _stand_in(scratch), scratch / _AWKWARD / ".reviews"
+    tooling, home = stand_in(scratch), scratch / _AWKWARD / ".reviews"
     home.mkdir(parents=True)
     whole = Handoff(_BUILD, "called", "100% done! a & b ^ c")
     (home / handoff_name(_BUILD)).write_bytes(whole.encode())
@@ -250,7 +261,7 @@ def check_boundary(scratch: Path) -> dict[str, object]:
     outputs = [_Output("whole", f"{home / handoff_name(_BUILD)}\r\n".encode(), called=True),
                _Output("truncated", f"{home / handoff_name(_TRANSACTION)}\r\n".encode())]
     cases = [(output, mode) for mode in _MODES for output in outputs]
-    calls = _each(cases, lambda case: _launch(scratch, tooling, home, *case))
+    calls = each(cases, lambda case: _launch(scratch, tooling, home, *case))
     return {f"{output.name}-{mode}": {"status": call.status, "version": call.version, "codepage_after": call.codepage, "variables_left": list(call.left),
                                       "directories_left": list(call.directories)} for (output, mode), call in zip(cases, calls, strict=True)}
 
@@ -286,8 +297,8 @@ class Project:
         return [Handoff.decode(path.read_bytes()) for path in sorted((self.root / ".reviews").glob("a.release-handoff.*.bat"))]
 
 
-def project(scratch: Path, name: str, *, folder: str = "project", extra: Mapping[str, str] | None = None) -> Project:
-    """Create a committed repository at 1.2.0-SNAPSHOT below a directory of its own, with the stand-in gate beside it."""
+def project(scratch: Path, name: str, *, folder: str = "project", extra: Mapping[str, str] | None = None, files: Mapping[str, str] = MappingProxyType({})) -> Project:
+    """Create a committed repository at 1.2.0-SNAPSHOT below a directory of its own, with the stand-in gate beside it and more files if given."""
     place = scratch / name
     root = place / folder
     (place / "gate").mkdir(parents=True)
@@ -295,20 +306,22 @@ def project(scratch: Path, name: str, *, folder: str = "project", extra: Mapping
     root.mkdir()
     shutil.copyfile(CONSUMER, root / "build.bat")
     (root / "version.txt").write_text("1.2.0-SNAPSHOT -- A title\n\nNotes\n", encoding="utf-8", newline="\n")
-    (root / ".gitignore").write_text(".reviews/\n", encoding="utf-8", newline="\n")
+    for path, text in {".gitignore": ".reviews/\n", **files}.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(text, encoding="utf-8", newline="\n")
     values = environment(place / "temp", {})
     for arguments in (("init", "-q", "-b", "main"), ("add", "-A"),
                       ("-c", "user.name=Release User", "-c", "user.email=user@example.invalid", "commit", "-q", "-m", "start")):
-        subprocess.run(["git", *arguments], cwd=root, env=values, check=True, capture_output=True, stdin=subprocess.DEVNULL, timeout=_LIMIT)  # noqa: S603, S607
+        subprocess.run(["git", *arguments], cwd=root, env=values, check=True, capture_output=True, stdin=subprocess.DEVNULL, timeout=LIMIT)  # noqa: S603, S607
     return Project(root, place / "temp", {} if extra is None else extra)
 
 
 def check_owner(scratch: Path) -> dict[str, object]:
     """The build owner the engine finds is the processor that runs the gate; statuses and an empty argument list survive."""
     names: tuple[str, ...] = ("build", "awkward", "status", "outside")
-    projects: dict[str, Project] = dict(zip(names, _each(names, lambda name: project(
+    projects: dict[str, Project] = dict(zip(names, each(names, lambda name: project(
         scratch, name, folder=_AWKWARD if name == "awkward" else "project", extra={"ERRORLEVEL": "7"})), strict=True))
-    lines = {"build": "", "awkward": "", "status": "rel"}
+    lines = {"build": "", "awkward": "", "status": "snap"}
 
     def run(name: str) -> Ran:
         if name != "outside":
@@ -317,7 +330,7 @@ def check_owner(scratch: Path) -> dict[str, object]:
         values = environment(held.temp, {"release_build_root": f"{held.root}\\", "launcher": str(LAUNCHER)})
         return run_cmd('call "%launcher%" pre --project-root-env release_build_root', held.root, values)
 
-    ran = dict(zip(names, _each(names, run), strict=True))
+    ran = dict(zip(names, each(names, run), strict=True))
     found: dict[str, object] = {}
     for name in ("build", "awkward"):
         gate, handoffs = projects[name].gate(), projects[name].handoffs()
@@ -325,7 +338,7 @@ def check_owner(scratch: Path) -> dict[str, object]:
         found[name] = {"gate_arguments": None if gate is None else gate["arguments"], "version": None if gate is None else gate["values"]["project_version"],
                        "owner_runs_the_gate": gate is not None and owner is not None and gate["processor"] == [owner.pid, owner.created],
                        "status": ran[name].status}
-    found["refused-release"] = {"status": ran["status"].status, "gate": projects["status"].gate() is not None,
+    found["refused-snapshot"] = {"status": ran["status"].status, "gate": projects["status"].gate() is not None,
                                 "home": (projects["status"].root / ".reviews").exists()}
     found["outside-a-build"] = {"status": ran["outside"].status, "owner_known": [handoff.owner is not None for handoff in projects["outside"].handoffs()]}
     return found
@@ -354,7 +367,7 @@ def check_arguments(scratch: Path) -> dict[str, object]:
         held = project(scratch, name)
         return held, held.build(cases[name])
 
-    ran = dict(zip(cases, _each(cases, run), strict=True))
+    ran = dict(zip(cases, each(cases, run), strict=True))
     unchanged = [name for name, (_line, expected) in _ARGUMENTS.items() if (ran[name][0].gate() or {}).get("arguments") == expected]
     return {"arrived_unchanged": unchanged,
             "refused": _matching(ran, _REFUSED, lambda _held, done: done.status == 2 and "cannot be passed on unchanged" in done.err),  # noqa: PLR2004 - the refusal
@@ -376,7 +389,7 @@ def check_argument_check(scratch: Path) -> dict[str, object]:
         if name in _CAPTURES:
             text = CONSUMER.read_text(encoding="utf-8")
             assert text.count(_CHECK_LINE) == 1  # noqa: S101 - the scenario changes that line's surroundings only
-            _write_batch(held.root / "build.bat", text.replace(_CHECK_LINE, f"{_CAPTURES[name]}\n{_CHECK_LINE}"))
+            write_batch(held.root / "build.bat", text.replace(_CHECK_LINE, f"{_CAPTURES[name]}\n{_CHECK_LINE}"))
         extra = dict(held.extra)
         if name == "no-directory":
             # `md` makes missing parents, but nothing below a file.
@@ -391,20 +404,20 @@ def check_argument_check(scratch: Path) -> dict[str, object]:
         done = Project(held.root, held.temp, extra).build("-k name")
         return {"status": done.status, "gate": held.report.exists(), "directories_left": len(list(held.temp.glob("release-*")))}
 
-    return dict(zip(names, _each(names, run), strict=True))
+    return dict(zip(names, each(names, run), strict=True))
 
 
 def check_other_commands(scratch: Path) -> dict[str, object]:
     """A command other than `pre` still writes straight to its caller, and leaves its variables and code page alone."""
     held = project(scratch, "version")
     here = held.root
-    _write_batch(here / "caller.bat", _CALLER.format(scope="Enable", codepage=_CODEPAGE, arguments="version --project-root-env release_build_root"))
+    write_batch(here / "caller.bat", CALLER.format(scope="Enable", codepage=CODEPAGE, arguments="version --project-root-env release_build_root"))
     values = environment(held.temp, {"launcher": str(LAUNCHER), "release_build_root": f"{here}\\", "ERRORLEVEL": "7"})
     done = run_cmd(".\\caller.bat", here, values)
     lines = (here / "variables.txt").read_text(encoding="utf-8").splitlines()
     engine = [sys.executable, "-I", "-X", "utf8", str(ROOT / "tools/release_workflow/bootstrap.py"), "--entry-kind", "explicit-native", "--",
               "version", "--project-root", str(here)]
-    direct = subprocess.run(engine, cwd=here, env=values, capture_output=True, stdin=subprocess.DEVNULL, timeout=_LIMIT, check=True)  # noqa: S603
+    direct = subprocess.run(engine, cwd=here, env=values, capture_output=True, stdin=subprocess.DEVNULL, timeout=LIMIT, check=True)  # noqa: S603
     return {"output_is_the_engines": done.out == direct.stdout.decode("utf-8") != "", "status": next(line.partition("=")[2] for line in lines if line.startswith("caller_status=")),
             "codepage_after": re.findall(r"\d+", (here / "codepage.txt").read_text(encoding="ascii", errors="replace"))[-1],
             "variables_left": [line.partition("=")[0] for line in lines if line.lower().startswith(_OWN)],

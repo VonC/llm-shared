@@ -8,7 +8,8 @@ and never imported by a test, from the project root:
 
 It holds the catalog, the runner and the record; the scenarios are in
 `lifecycle_native_scenarios.py`. `--milestone` selects the cumulative due set,
-and later steps add theirs.
+and later steps add theirs. Step 11 adds complete releases, whose scenarios are in
+`lifecycle_native_releases.py`: record it with `--milestone step-11`.
 
 Each check runs in its own process, this module started with `--run-check`,
 through `run_contained` with the check's bound as deadline: a check that stalls
@@ -37,6 +38,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from tests.unit.tools.release_workflow import lifecycle_native_releases as releases
 from tests.unit.tools.release_workflow import lifecycle_native_scenarios as scenarios
 from tests.unit.tools.release_workflow.git_cliff_native_probes import (
     KERNEL,
@@ -54,27 +56,37 @@ if TYPE_CHECKING:
 
 ROOT = scenarios.ROOT
 _MODULE = "tests.unit.tools.release_workflow.lifecycle_native_checks"
-_MILESTONES = ("step-10",)
+_MILESTONES = ("step-10", "step-11")
 _HOST_PATH = re.compile(r"[A-Za-z]:[\\/]\S*|[\\/](?:Users|home)[\\/]\S*")
 _TESTS = "tests/unit/tools/release_workflow"
 _RELEASE = "tools/release_workflow"
-_RECORDER = (f"{_TESTS}/lifecycle_native_checks.py", f"{_TESTS}/lifecycle_native_scenarios.py")
+_RECORDER = (f"{_TESTS}/lifecycle_native_checks.py", f"{_TESTS}/lifecycle_native_scenarios.py", f"{_TESTS}/lifecycle_native_releases.py")
 _LAUNCHER = (*_RECORDER, "bin/release_workflow.bat", f"{_RELEASE}/lifecycle/handoff.py")
 _BUILD = (*_LAUNCHER, f"{_TESTS}/lifecycle_consuming_project/build.bat")
 _ENGINE = (*_BUILD, f"{_RELEASE}/bootstrap.py", f"{_RELEASE}/executable_inputs.py", f"{_RELEASE}/cli.py", f"{_RELEASE}/results.py",
-           f"{_RELEASE}/process_ancestry.py", f"{_RELEASE}/lifecycle/pre.py", f"{_RELEASE}/lifecycle/owner.py", f"{_RELEASE}/lifecycle/words.py")
+           f"{_RELEASE}/process_ancestry.py", f"{_RELEASE}/lifecycle/pre.py", f"{_RELEASE}/lifecycle/owner.py", f"{_RELEASE}/lifecycle/words.py",
+           f"{_RELEASE}/lifecycle/post.py")
+_SETTLED = (*_ENGINE, *(f"{_RELEASE}/lifecycle/{name}.py" for name in (
+    "validation", "annotation", "preparation", "restoration", "recover", "record", "transaction")))
 _FORMS: dict[str, object] = {"called": ["transaction", "build"], "refused": 26, "unexpected": [], "codepages_after": ["437"], "variables_left": [],
                              "directories_left": []}
 _CALLED: dict[str, object] = {"status": 0, "version": "called", "codepage_after": "437", "variables_left": [], "directories_left": []}
 _CHECK_REFUSED: dict[str, object] = {"status": 2, "gate": False, "directories_left": 0}
-_GATED: dict[str, object] = {"gate_arguments": [], "version": "1.2.0-SNAPSHOT", "owner_runs_the_gate": True, "status": 2}
+_GATED: dict[str, object] = {"gate_arguments": [], "version": "1.2.0-SNAPSHOT", "owner_runs_the_gate": True, "status": 0}
+_ENGINES = 5
+_ORDINARY: dict[str, object] = {"0": [0, 1, 1, 1, 1], "2": [2] * _ENGINES, "3": [3] * _ENGINES, **dict.fromkeys(("1", "4", "9009", "-1"), [1] * _ENGINES)}
+_START: dict[str, object] = {"version": "1.2.0-SNAPSHOT", "commits": 1, "tag": "none", "clean": True}
+_RELEASED: dict[str, object] = {"version": "1.2.0", "commits": 2, "tag": "unvalidated", "clean": True, "record": "awaiting-gate"}
+_VALIDATED = {**_RELEASED, "tag": "valid", "record": "validated"}
+_RESTORED = {**_START, "record": "restored"}
+_EDITED = {**_RELEASED, "version": "mine", "clean": False}
 _STALLED = "stalled-runner"
 _STALL_BOUND = 3
 _STALL_SECONDS = 120
 _ABOUT = ("Native checks of the v0.14.0 build-release-lifecycle batch files and engine, written by "
           "tests/unit/tools/release_workflow/lifecycle_native_checks.py on a real kernel with temporary repositories. A check passes when its "
           "observation equals its expectation within its bound; sources holds the LF-normalized SHA-256 of every repository file the check "
-          "exercises. Until post ships, a build that reached its gate ends with status 2.")
+          "exercises.")
 
 
 @dataclass(frozen=True)
@@ -98,7 +110,7 @@ _CHECKS = (
            {"output_is_the_engines": True, "status": "0", "codepage_after": "437", "variables_left": [], "directories_left": 0}, 60, _ENGINE,
            scenarios.check_other_commands),
     _Check("build-owner", "step-10",
-           {"build": _GATED, "awkward": _GATED, "refused-release": {"status": 2, "gate": False, "home": False},
+           {"build": _GATED, "awkward": _GATED, "refused-snapshot": {"status": 2, "gate": False, "home": False},
             "outside-a-build": {"status": 0, "owner_known": [False]}}, 60, _ENGINE, scenarios.check_owner),
     _Check("build-arguments", "step-10",
            {"arrived_unchanged": ["words", "spaces", "empty", "backslash", "punctuation", "star", "accent", "must-fail"],
@@ -107,6 +119,20 @@ _CHECKS = (
     _Check("build-argument-check", "step-10",
            dict.fromkeys(("missing-capture", "empty-capture", "cut-capture", "no-directory", "absent-checker", "failing-checker"), _CHECK_REFUSED),
            60, _BUILD, scenarios.check_argument_check),
+    _Check("launcher-post-status", "step-11",
+           {"ordinary": _ORDINARY, "released": {form: [0, 1, 2, 3, 2] for form in ("handoff", "option-first", "option-last", "option-joined")},
+            "codepages_after": ["437"], "variables_left": []}, 60, _LAUNCHER, releases.check_post_status),
+    _Check("release-gate", "step-11",
+           {"green": {"status": 0, "tests": ["test_dummy"], "after": _VALIDATED}, "none-failed": {"status": 0, "tests": [], "after": _VALIDATED},
+            "red": {"status": 1, "tests": ["test_dummy"], "after": _RESTORED}}, 90, _SETTLED, releases.check_release_gate),
+    _Check("release-killed", "step-11",
+           {"after": _RELEASED, "gate_version": "1.2.0", "retry": 2, "after_retry": _RELEASED, "recover": 1, "recovered": _RESTORED},
+           60, _SETTLED, releases.check_killed),
+    _Check("post-unavailable", "step-11",
+           {"release": {"status": 2, "after": _RELEASED, "recover": 1, "recovered": _RESTORED}, "green": 1, "red": 3}, 60, _SETTLED, releases.check_unavailable),
+    _Check("release-retry", "step-11",
+           {"unvalidated": {"build": 1, "after": {**_EDITED, "record": "unvalidated"}, "conflict": 2, "again": 1, "repaired": 0, "finished": _VALIDATED},
+            "incomplete": {"build": 3, "conflict": 2, "again": 3, "after": {**_EDITED, "record": "restoration-incomplete"}}}, 60, _SETTLED, releases.check_retry),
 )
 
 

@@ -1,10 +1,10 @@
 {
-  "about": "Native checks of the v0.14.0 build-release-lifecycle batch files and engine, written by tests/unit/tools/release_workflow/lifecycle_native_checks.py on a real kernel with temporary repositories. A check passes when its observation equals its expectation within its bound; sources holds the LF-normalized SHA-256 of every repository file the check exercises. Until post ships, a build that reached its gate ends with status 2.",
+  "about": "Native checks of the v0.14.0 build-release-lifecycle batch files and engine, written by tests/unit/tools/release_workflow/lifecycle_native_checks.py on a real kernel with temporary repositories. A check passes when its observation equals its expectation within its bound; sources holds the LF-normalized SHA-256 of every repository file the check exercises.",
   "checks": [
     {
       "bound_seconds": 90,
       "details": {},
-      "duration_seconds": 7.466,
+      "duration_seconds": 6.882,
       "expected": {
         "home_unchanged": true,
         "off": {
@@ -66,16 +66,17 @@
       },
       "outcome": "passed",
       "sources": {
-        "bin/release_workflow.bat": "db10305b9db42d9d3cf91d51f160d4c6a342b3a9cf80df016d643a6ccfadc862",
-        "tests/unit/tools/release_workflow/lifecycle_native_checks.py": "2d32f8c05f0dfad4581e8eec4ac054cc297d17ca250aada499daf8ddd4c87b81",
-        "tests/unit/tools/release_workflow/lifecycle_native_scenarios.py": "1a2865f45a639b31515f4b5e42c370eac4c1b8e13a8cbe633dbad42bff85cc19",
+        "bin/release_workflow.bat": "bcf780ee539662e9e0eb510c8d5660346723a4268a22acb1038c42205b61be82",
+        "tests/unit/tools/release_workflow/lifecycle_native_checks.py": "b1ad64e0f2beb240d0bb5796cc0a9a82ea10886c805a920a003d24c4bbb29e6e",
+        "tests/unit/tools/release_workflow/lifecycle_native_releases.py": "3866f6f5fec4d06da0c493d5c25380f0c5eec3561e9793e94ffdc96e157d0483",
+        "tests/unit/tools/release_workflow/lifecycle_native_scenarios.py": "358619c58564e41eb5e5a929dd3ef832e3766e2115553ef97a94a4adaa1cf4c0",
         "tools/release_workflow/lifecycle/handoff.py": "ce410ae25812ff2edc1ce6f5db5161c61ade03bbb30f3e73fc15543fae877809"
       }
     },
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 1.138,
+      "duration_seconds": 1.092,
       "expected": {
         "truncated-off": {
           "codepage_after": "437",
@@ -139,16 +140,17 @@
       },
       "outcome": "passed",
       "sources": {
-        "bin/release_workflow.bat": "db10305b9db42d9d3cf91d51f160d4c6a342b3a9cf80df016d643a6ccfadc862",
-        "tests/unit/tools/release_workflow/lifecycle_native_checks.py": "2d32f8c05f0dfad4581e8eec4ac054cc297d17ca250aada499daf8ddd4c87b81",
-        "tests/unit/tools/release_workflow/lifecycle_native_scenarios.py": "1a2865f45a639b31515f4b5e42c370eac4c1b8e13a8cbe633dbad42bff85cc19",
+        "bin/release_workflow.bat": "bcf780ee539662e9e0eb510c8d5660346723a4268a22acb1038c42205b61be82",
+        "tests/unit/tools/release_workflow/lifecycle_native_checks.py": "b1ad64e0f2beb240d0bb5796cc0a9a82ea10886c805a920a003d24c4bbb29e6e",
+        "tests/unit/tools/release_workflow/lifecycle_native_releases.py": "3866f6f5fec4d06da0c493d5c25380f0c5eec3561e9793e94ffdc96e157d0483",
+        "tests/unit/tools/release_workflow/lifecycle_native_scenarios.py": "358619c58564e41eb5e5a929dd3ef832e3766e2115553ef97a94a4adaa1cf4c0",
         "tools/release_workflow/lifecycle/handoff.py": "ce410ae25812ff2edc1ce6f5db5161c61ade03bbb30f3e73fc15543fae877809"
       }
     },
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 2.536,
+      "duration_seconds": 2.306,
       "expected": {
         "codepage_after": "437",
         "directories_left": 0,
@@ -166,16 +168,18 @@
       },
       "outcome": "passed",
       "sources": {
-        "bin/release_workflow.bat": "db10305b9db42d9d3cf91d51f160d4c6a342b3a9cf80df016d643a6ccfadc862",
+        "bin/release_workflow.bat": "bcf780ee539662e9e0eb510c8d5660346723a4268a22acb1038c42205b61be82",
         "tests/unit/tools/release_workflow/lifecycle_consuming_project/build.bat": "25b382c8c287a6311f5ba0afbc353e122ed9a6fb68bb3567cd59e0331dbb0d3b",
-        "tests/unit/tools/release_workflow/lifecycle_native_checks.py": "2d32f8c05f0dfad4581e8eec4ac054cc297d17ca250aada499daf8ddd4c87b81",
-        "tests/unit/tools/release_workflow/lifecycle_native_scenarios.py": "1a2865f45a639b31515f4b5e42c370eac4c1b8e13a8cbe633dbad42bff85cc19",
+        "tests/unit/tools/release_workflow/lifecycle_native_checks.py": "b1ad64e0f2beb240d0bb5796cc0a9a82ea10886c805a920a003d24c4bbb29e6e",
+        "tests/unit/tools/release_workflow/lifecycle_native_releases.py": "3866f6f5fec4d06da0c493d5c25380f0c5eec3561e9793e94ffdc96e157d0483",
+        "tests/unit/tools/release_workflow/lifecycle_native_scenarios.py": "358619c58564e41eb5e5a929dd3ef832e3766e2115553ef97a94a4adaa1cf4c0",
         "tools/release_workflow/bootstrap.py": "39ad6cfb89f8c50486410f557e3ca3b03b2330333df0947fb7b9ed3e1bfc7a69",
-        "tools/release_workflow/cli.py": "0bf820b65a8535e37e1fa66406aa51ea154f269ba811f8aa98132388de64b68f",
+        "tools/release_workflow/cli.py": "0a062cb3ec346b6d7ce0fae106bc0d1fe11e74d660487026f647dc48b59d45d9",
         "tools/release_workflow/executable_inputs.py": "66d963694eef1ed6ae45a68d713be07cc519be9ccc0ed328fa291fc2f5958cb6",
         "tools/release_workflow/lifecycle/handoff.py": "ce410ae25812ff2edc1ce6f5db5161c61ade03bbb30f3e73fc15543fae877809",
         "tools/release_workflow/lifecycle/owner.py": "a52f13b1efcf39092e6f61902bc235086b2a6758ba3d0d386b35dbdd8887e5e2",
-        "tools/release_workflow/lifecycle/pre.py": "cbdcf4067df61f0b94e65fc1a1d7c55089e1a5c460546ce18faec0fa5d7a6e75",
+        "tools/release_workflow/lifecycle/post.py": "48959be480c55dedc4a238c963a841a6add8d25daafec8c62fbf7484d59c5a37",
+        "tools/release_workflow/lifecycle/pre.py": "8de350464572326380ec2086a19077325d3d27cd5e5ed57260861021c4688be3",
         "tools/release_workflow/lifecycle/words.py": "6c5f63dc5e54d551b5af93477a8e131cff3b101b15f1f4e532ba20a6430765ea",
         "tools/release_workflow/process_ancestry.py": "e0add1b8ef6408eee1e2ad2f50551df20288feb62b606d3a32451692f2e49d3e",
         "tools/release_workflow/results.py": "eb0deaf88ed5fb34729b1b7e4aa2a70e0c8d428e57d0d1cd43dfcf2b49d4fceb"
@@ -184,18 +188,18 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 3.396,
+      "duration_seconds": 3.556,
       "expected": {
         "awkward": {
           "gate_arguments": [],
           "owner_runs_the_gate": true,
-          "status": 2,
+          "status": 0,
           "version": "1.2.0-SNAPSHOT"
         },
         "build": {
           "gate_arguments": [],
           "owner_runs_the_gate": true,
-          "status": 2,
+          "status": 0,
           "version": "1.2.0-SNAPSHOT"
         },
         "outside-a-build": {
@@ -204,7 +208,7 @@
           ],
           "status": 0
         },
-        "refused-release": {
+        "refused-snapshot": {
           "gate": false,
           "home": false,
           "status": 2
@@ -215,13 +219,13 @@
         "awkward": {
           "gate_arguments": [],
           "owner_runs_the_gate": true,
-          "status": 2,
+          "status": 0,
           "version": "1.2.0-SNAPSHOT"
         },
         "build": {
           "gate_arguments": [],
           "owner_runs_the_gate": true,
-          "status": 2,
+          "status": 0,
           "version": "1.2.0-SNAPSHOT"
         },
         "outside-a-build": {
@@ -230,7 +234,7 @@
           ],
           "status": 0
         },
-        "refused-release": {
+        "refused-snapshot": {
           "gate": false,
           "home": false,
           "status": 2
@@ -238,16 +242,18 @@
       },
       "outcome": "passed",
       "sources": {
-        "bin/release_workflow.bat": "db10305b9db42d9d3cf91d51f160d4c6a342b3a9cf80df016d643a6ccfadc862",
+        "bin/release_workflow.bat": "bcf780ee539662e9e0eb510c8d5660346723a4268a22acb1038c42205b61be82",
         "tests/unit/tools/release_workflow/lifecycle_consuming_project/build.bat": "25b382c8c287a6311f5ba0afbc353e122ed9a6fb68bb3567cd59e0331dbb0d3b",
-        "tests/unit/tools/release_workflow/lifecycle_native_checks.py": "2d32f8c05f0dfad4581e8eec4ac054cc297d17ca250aada499daf8ddd4c87b81",
-        "tests/unit/tools/release_workflow/lifecycle_native_scenarios.py": "1a2865f45a639b31515f4b5e42c370eac4c1b8e13a8cbe633dbad42bff85cc19",
+        "tests/unit/tools/release_workflow/lifecycle_native_checks.py": "b1ad64e0f2beb240d0bb5796cc0a9a82ea10886c805a920a003d24c4bbb29e6e",
+        "tests/unit/tools/release_workflow/lifecycle_native_releases.py": "3866f6f5fec4d06da0c493d5c25380f0c5eec3561e9793e94ffdc96e157d0483",
+        "tests/unit/tools/release_workflow/lifecycle_native_scenarios.py": "358619c58564e41eb5e5a929dd3ef832e3766e2115553ef97a94a4adaa1cf4c0",
         "tools/release_workflow/bootstrap.py": "39ad6cfb89f8c50486410f557e3ca3b03b2330333df0947fb7b9ed3e1bfc7a69",
-        "tools/release_workflow/cli.py": "0bf820b65a8535e37e1fa66406aa51ea154f269ba811f8aa98132388de64b68f",
+        "tools/release_workflow/cli.py": "0a062cb3ec346b6d7ce0fae106bc0d1fe11e74d660487026f647dc48b59d45d9",
         "tools/release_workflow/executable_inputs.py": "66d963694eef1ed6ae45a68d713be07cc519be9ccc0ed328fa291fc2f5958cb6",
         "tools/release_workflow/lifecycle/handoff.py": "ce410ae25812ff2edc1ce6f5db5161c61ade03bbb30f3e73fc15543fae877809",
         "tools/release_workflow/lifecycle/owner.py": "a52f13b1efcf39092e6f61902bc235086b2a6758ba3d0d386b35dbdd8887e5e2",
-        "tools/release_workflow/lifecycle/pre.py": "cbdcf4067df61f0b94e65fc1a1d7c55089e1a5c460546ce18faec0fa5d7a6e75",
+        "tools/release_workflow/lifecycle/post.py": "48959be480c55dedc4a238c963a841a6add8d25daafec8c62fbf7484d59c5a37",
+        "tools/release_workflow/lifecycle/pre.py": "8de350464572326380ec2086a19077325d3d27cd5e5ed57260861021c4688be3",
         "tools/release_workflow/lifecycle/words.py": "6c5f63dc5e54d551b5af93477a8e131cff3b101b15f1f4e532ba20a6430765ea",
         "tools/release_workflow/process_ancestry.py": "e0add1b8ef6408eee1e2ad2f50551df20288feb62b606d3a32451692f2e49d3e",
         "tools/release_workflow/results.py": "eb0deaf88ed5fb34729b1b7e4aa2a70e0c8d428e57d0d1cd43dfcf2b49d4fceb"
@@ -256,7 +262,7 @@
     {
       "bound_seconds": 90,
       "details": {},
-      "duration_seconds": 7.811,
+      "duration_seconds": 8.483,
       "expected": {
         "arrived_unchanged": [
           "words",
@@ -314,16 +320,18 @@
       },
       "outcome": "passed",
       "sources": {
-        "bin/release_workflow.bat": "db10305b9db42d9d3cf91d51f160d4c6a342b3a9cf80df016d643a6ccfadc862",
+        "bin/release_workflow.bat": "bcf780ee539662e9e0eb510c8d5660346723a4268a22acb1038c42205b61be82",
         "tests/unit/tools/release_workflow/lifecycle_consuming_project/build.bat": "25b382c8c287a6311f5ba0afbc353e122ed9a6fb68bb3567cd59e0331dbb0d3b",
-        "tests/unit/tools/release_workflow/lifecycle_native_checks.py": "2d32f8c05f0dfad4581e8eec4ac054cc297d17ca250aada499daf8ddd4c87b81",
-        "tests/unit/tools/release_workflow/lifecycle_native_scenarios.py": "1a2865f45a639b31515f4b5e42c370eac4c1b8e13a8cbe633dbad42bff85cc19",
+        "tests/unit/tools/release_workflow/lifecycle_native_checks.py": "b1ad64e0f2beb240d0bb5796cc0a9a82ea10886c805a920a003d24c4bbb29e6e",
+        "tests/unit/tools/release_workflow/lifecycle_native_releases.py": "3866f6f5fec4d06da0c493d5c25380f0c5eec3561e9793e94ffdc96e157d0483",
+        "tests/unit/tools/release_workflow/lifecycle_native_scenarios.py": "358619c58564e41eb5e5a929dd3ef832e3766e2115553ef97a94a4adaa1cf4c0",
         "tools/release_workflow/bootstrap.py": "39ad6cfb89f8c50486410f557e3ca3b03b2330333df0947fb7b9ed3e1bfc7a69",
-        "tools/release_workflow/cli.py": "0bf820b65a8535e37e1fa66406aa51ea154f269ba811f8aa98132388de64b68f",
+        "tools/release_workflow/cli.py": "0a062cb3ec346b6d7ce0fae106bc0d1fe11e74d660487026f647dc48b59d45d9",
         "tools/release_workflow/executable_inputs.py": "66d963694eef1ed6ae45a68d713be07cc519be9ccc0ed328fa291fc2f5958cb6",
         "tools/release_workflow/lifecycle/handoff.py": "ce410ae25812ff2edc1ce6f5db5161c61ade03bbb30f3e73fc15543fae877809",
         "tools/release_workflow/lifecycle/owner.py": "a52f13b1efcf39092e6f61902bc235086b2a6758ba3d0d386b35dbdd8887e5e2",
-        "tools/release_workflow/lifecycle/pre.py": "cbdcf4067df61f0b94e65fc1a1d7c55089e1a5c460546ce18faec0fa5d7a6e75",
+        "tools/release_workflow/lifecycle/post.py": "48959be480c55dedc4a238c963a841a6add8d25daafec8c62fbf7484d59c5a37",
+        "tools/release_workflow/lifecycle/pre.py": "8de350464572326380ec2086a19077325d3d27cd5e5ed57260861021c4688be3",
         "tools/release_workflow/lifecycle/words.py": "6c5f63dc5e54d551b5af93477a8e131cff3b101b15f1f4e532ba20a6430765ea",
         "tools/release_workflow/process_ancestry.py": "e0add1b8ef6408eee1e2ad2f50551df20288feb62b606d3a32451692f2e49d3e",
         "tools/release_workflow/results.py": "eb0deaf88ed5fb34729b1b7e4aa2a70e0c8d428e57d0d1cd43dfcf2b49d4fceb"
@@ -332,7 +340,7 @@
     {
       "bound_seconds": 60,
       "details": {},
-      "duration_seconds": 1.51,
+      "duration_seconds": 1.353,
       "expected": {
         "absent-checker": {
           "directories_left": 0,
@@ -400,24 +408,579 @@
       },
       "outcome": "passed",
       "sources": {
-        "bin/release_workflow.bat": "db10305b9db42d9d3cf91d51f160d4c6a342b3a9cf80df016d643a6ccfadc862",
+        "bin/release_workflow.bat": "bcf780ee539662e9e0eb510c8d5660346723a4268a22acb1038c42205b61be82",
         "tests/unit/tools/release_workflow/lifecycle_consuming_project/build.bat": "25b382c8c287a6311f5ba0afbc353e122ed9a6fb68bb3567cd59e0331dbb0d3b",
-        "tests/unit/tools/release_workflow/lifecycle_native_checks.py": "2d32f8c05f0dfad4581e8eec4ac054cc297d17ca250aada499daf8ddd4c87b81",
-        "tests/unit/tools/release_workflow/lifecycle_native_scenarios.py": "1a2865f45a639b31515f4b5e42c370eac4c1b8e13a8cbe633dbad42bff85cc19",
+        "tests/unit/tools/release_workflow/lifecycle_native_checks.py": "b1ad64e0f2beb240d0bb5796cc0a9a82ea10886c805a920a003d24c4bbb29e6e",
+        "tests/unit/tools/release_workflow/lifecycle_native_releases.py": "3866f6f5fec4d06da0c493d5c25380f0c5eec3561e9793e94ffdc96e157d0483",
+        "tests/unit/tools/release_workflow/lifecycle_native_scenarios.py": "358619c58564e41eb5e5a929dd3ef832e3766e2115553ef97a94a4adaa1cf4c0",
         "tools/release_workflow/lifecycle/handoff.py": "ce410ae25812ff2edc1ce6f5db5161c61ade03bbb30f3e73fc15543fae877809"
+      }
+    },
+    {
+      "bound_seconds": 60,
+      "details": {},
+      "duration_seconds": 5.98,
+      "expected": {
+        "codepages_after": [
+          "437"
+        ],
+        "ordinary": {
+          "-1": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "0": [
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "1": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "2": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "3": [
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "4": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "9009": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "released": {
+          "handoff": [
+            0,
+            1,
+            2,
+            3,
+            2
+          ],
+          "option-first": [
+            0,
+            1,
+            2,
+            3,
+            2
+          ],
+          "option-joined": [
+            0,
+            1,
+            2,
+            3,
+            2
+          ],
+          "option-last": [
+            0,
+            1,
+            2,
+            3,
+            2
+          ]
+        },
+        "variables_left": []
+      },
+      "id": "launcher-post-status",
+      "observed": {
+        "codepages_after": [
+          "437"
+        ],
+        "ordinary": {
+          "-1": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "0": [
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "1": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "2": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "3": [
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "4": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "9009": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "released": {
+          "handoff": [
+            0,
+            1,
+            2,
+            3,
+            2
+          ],
+          "option-first": [
+            0,
+            1,
+            2,
+            3,
+            2
+          ],
+          "option-joined": [
+            0,
+            1,
+            2,
+            3,
+            2
+          ],
+          "option-last": [
+            0,
+            1,
+            2,
+            3,
+            2
+          ]
+        },
+        "variables_left": []
+      },
+      "outcome": "passed",
+      "sources": {
+        "bin/release_workflow.bat": "bcf780ee539662e9e0eb510c8d5660346723a4268a22acb1038c42205b61be82",
+        "tests/unit/tools/release_workflow/lifecycle_native_checks.py": "b1ad64e0f2beb240d0bb5796cc0a9a82ea10886c805a920a003d24c4bbb29e6e",
+        "tests/unit/tools/release_workflow/lifecycle_native_releases.py": "3866f6f5fec4d06da0c493d5c25380f0c5eec3561e9793e94ffdc96e157d0483",
+        "tests/unit/tools/release_workflow/lifecycle_native_scenarios.py": "358619c58564e41eb5e5a929dd3ef832e3766e2115553ef97a94a4adaa1cf4c0",
+        "tools/release_workflow/lifecycle/handoff.py": "ce410ae25812ff2edc1ce6f5db5161c61ade03bbb30f3e73fc15543fae877809"
+      }
+    },
+    {
+      "bound_seconds": 90,
+      "details": {},
+      "duration_seconds": 10.447,
+      "expected": {
+        "green": {
+          "after": {
+            "clean": true,
+            "commits": 2,
+            "record": "validated",
+            "tag": "valid",
+            "version": "1.2.0"
+          },
+          "status": 0,
+          "tests": [
+            "test_dummy"
+          ]
+        },
+        "none-failed": {
+          "after": {
+            "clean": true,
+            "commits": 2,
+            "record": "validated",
+            "tag": "valid",
+            "version": "1.2.0"
+          },
+          "status": 0,
+          "tests": []
+        },
+        "red": {
+          "after": {
+            "clean": true,
+            "commits": 1,
+            "record": "restored",
+            "tag": "none",
+            "version": "1.2.0-SNAPSHOT"
+          },
+          "status": 1,
+          "tests": [
+            "test_dummy"
+          ]
+        }
+      },
+      "id": "release-gate",
+      "observed": {
+        "green": {
+          "after": {
+            "clean": true,
+            "commits": 2,
+            "record": "validated",
+            "tag": "valid",
+            "version": "1.2.0"
+          },
+          "status": 0,
+          "tests": [
+            "test_dummy"
+          ]
+        },
+        "none-failed": {
+          "after": {
+            "clean": true,
+            "commits": 2,
+            "record": "validated",
+            "tag": "valid",
+            "version": "1.2.0"
+          },
+          "status": 0,
+          "tests": []
+        },
+        "red": {
+          "after": {
+            "clean": true,
+            "commits": 1,
+            "record": "restored",
+            "tag": "none",
+            "version": "1.2.0-SNAPSHOT"
+          },
+          "status": 1,
+          "tests": [
+            "test_dummy"
+          ]
+        }
+      },
+      "outcome": "passed",
+      "sources": {
+        "bin/release_workflow.bat": "bcf780ee539662e9e0eb510c8d5660346723a4268a22acb1038c42205b61be82",
+        "tests/unit/tools/release_workflow/lifecycle_consuming_project/build.bat": "25b382c8c287a6311f5ba0afbc353e122ed9a6fb68bb3567cd59e0331dbb0d3b",
+        "tests/unit/tools/release_workflow/lifecycle_native_checks.py": "b1ad64e0f2beb240d0bb5796cc0a9a82ea10886c805a920a003d24c4bbb29e6e",
+        "tests/unit/tools/release_workflow/lifecycle_native_releases.py": "3866f6f5fec4d06da0c493d5c25380f0c5eec3561e9793e94ffdc96e157d0483",
+        "tests/unit/tools/release_workflow/lifecycle_native_scenarios.py": "358619c58564e41eb5e5a929dd3ef832e3766e2115553ef97a94a4adaa1cf4c0",
+        "tools/release_workflow/bootstrap.py": "39ad6cfb89f8c50486410f557e3ca3b03b2330333df0947fb7b9ed3e1bfc7a69",
+        "tools/release_workflow/cli.py": "0a062cb3ec346b6d7ce0fae106bc0d1fe11e74d660487026f647dc48b59d45d9",
+        "tools/release_workflow/executable_inputs.py": "66d963694eef1ed6ae45a68d713be07cc519be9ccc0ed328fa291fc2f5958cb6",
+        "tools/release_workflow/lifecycle/annotation.py": "b5d0a996d8216bbd111990bbfdea612c0d7dffa3bd1fd5f268da4869f14f2083",
+        "tools/release_workflow/lifecycle/handoff.py": "ce410ae25812ff2edc1ce6f5db5161c61ade03bbb30f3e73fc15543fae877809",
+        "tools/release_workflow/lifecycle/owner.py": "a52f13b1efcf39092e6f61902bc235086b2a6758ba3d0d386b35dbdd8887e5e2",
+        "tools/release_workflow/lifecycle/post.py": "48959be480c55dedc4a238c963a841a6add8d25daafec8c62fbf7484d59c5a37",
+        "tools/release_workflow/lifecycle/pre.py": "8de350464572326380ec2086a19077325d3d27cd5e5ed57260861021c4688be3",
+        "tools/release_workflow/lifecycle/preparation.py": "5eae637f1a5f9bd3dee9573cb395ad9b765c76435f4b3858ece06d57f212762a",
+        "tools/release_workflow/lifecycle/record.py": "8482e76f35ae55b4695868e90ceb30f8d1181a4b35cf8e53b5ea1bc104c3ff13",
+        "tools/release_workflow/lifecycle/recover.py": "7d8fb2d47f499e9c45fdca91366afa6502c2399ed489e0bfff7a16010b8b0b12",
+        "tools/release_workflow/lifecycle/restoration.py": "1edef6c8c2e57bd3cab9b562a3b3c631930fac2f14189fac5a631f4894fbde1f",
+        "tools/release_workflow/lifecycle/transaction.py": "98d7a87c5c0bef0b818c158a8c9c6c85e16fd45fca7eec7f37860abf4e03dd7d",
+        "tools/release_workflow/lifecycle/validation.py": "32f9ee30ebc03ad7aabc52b5094bb8b6c9b5b5cd32b0f22a086911d93222bb64",
+        "tools/release_workflow/lifecycle/words.py": "6c5f63dc5e54d551b5af93477a8e131cff3b101b15f1f4e532ba20a6430765ea",
+        "tools/release_workflow/process_ancestry.py": "e0add1b8ef6408eee1e2ad2f50551df20288feb62b606d3a32451692f2e49d3e",
+        "tools/release_workflow/results.py": "eb0deaf88ed5fb34729b1b7e4aa2a70e0c8d428e57d0d1cd43dfcf2b49d4fceb"
+      }
+    },
+    {
+      "bound_seconds": 60,
+      "details": {},
+      "duration_seconds": 8.359,
+      "expected": {
+        "after": {
+          "clean": true,
+          "commits": 2,
+          "record": "awaiting-gate",
+          "tag": "unvalidated",
+          "version": "1.2.0"
+        },
+        "after_retry": {
+          "clean": true,
+          "commits": 2,
+          "record": "awaiting-gate",
+          "tag": "unvalidated",
+          "version": "1.2.0"
+        },
+        "gate_version": "1.2.0",
+        "recover": 1,
+        "recovered": {
+          "clean": true,
+          "commits": 1,
+          "record": "restored",
+          "tag": "none",
+          "version": "1.2.0-SNAPSHOT"
+        },
+        "retry": 2
+      },
+      "id": "release-killed",
+      "observed": {
+        "after": {
+          "clean": true,
+          "commits": 2,
+          "record": "awaiting-gate",
+          "tag": "unvalidated",
+          "version": "1.2.0"
+        },
+        "after_retry": {
+          "clean": true,
+          "commits": 2,
+          "record": "awaiting-gate",
+          "tag": "unvalidated",
+          "version": "1.2.0"
+        },
+        "gate_version": "1.2.0",
+        "recover": 1,
+        "recovered": {
+          "clean": true,
+          "commits": 1,
+          "record": "restored",
+          "tag": "none",
+          "version": "1.2.0-SNAPSHOT"
+        },
+        "retry": 2
+      },
+      "outcome": "passed",
+      "sources": {
+        "bin/release_workflow.bat": "bcf780ee539662e9e0eb510c8d5660346723a4268a22acb1038c42205b61be82",
+        "tests/unit/tools/release_workflow/lifecycle_consuming_project/build.bat": "25b382c8c287a6311f5ba0afbc353e122ed9a6fb68bb3567cd59e0331dbb0d3b",
+        "tests/unit/tools/release_workflow/lifecycle_native_checks.py": "b1ad64e0f2beb240d0bb5796cc0a9a82ea10886c805a920a003d24c4bbb29e6e",
+        "tests/unit/tools/release_workflow/lifecycle_native_releases.py": "3866f6f5fec4d06da0c493d5c25380f0c5eec3561e9793e94ffdc96e157d0483",
+        "tests/unit/tools/release_workflow/lifecycle_native_scenarios.py": "358619c58564e41eb5e5a929dd3ef832e3766e2115553ef97a94a4adaa1cf4c0",
+        "tools/release_workflow/bootstrap.py": "39ad6cfb89f8c50486410f557e3ca3b03b2330333df0947fb7b9ed3e1bfc7a69",
+        "tools/release_workflow/cli.py": "0a062cb3ec346b6d7ce0fae106bc0d1fe11e74d660487026f647dc48b59d45d9",
+        "tools/release_workflow/executable_inputs.py": "66d963694eef1ed6ae45a68d713be07cc519be9ccc0ed328fa291fc2f5958cb6",
+        "tools/release_workflow/lifecycle/annotation.py": "b5d0a996d8216bbd111990bbfdea612c0d7dffa3bd1fd5f268da4869f14f2083",
+        "tools/release_workflow/lifecycle/handoff.py": "ce410ae25812ff2edc1ce6f5db5161c61ade03bbb30f3e73fc15543fae877809",
+        "tools/release_workflow/lifecycle/owner.py": "a52f13b1efcf39092e6f61902bc235086b2a6758ba3d0d386b35dbdd8887e5e2",
+        "tools/release_workflow/lifecycle/post.py": "48959be480c55dedc4a238c963a841a6add8d25daafec8c62fbf7484d59c5a37",
+        "tools/release_workflow/lifecycle/pre.py": "8de350464572326380ec2086a19077325d3d27cd5e5ed57260861021c4688be3",
+        "tools/release_workflow/lifecycle/preparation.py": "5eae637f1a5f9bd3dee9573cb395ad9b765c76435f4b3858ece06d57f212762a",
+        "tools/release_workflow/lifecycle/record.py": "8482e76f35ae55b4695868e90ceb30f8d1181a4b35cf8e53b5ea1bc104c3ff13",
+        "tools/release_workflow/lifecycle/recover.py": "7d8fb2d47f499e9c45fdca91366afa6502c2399ed489e0bfff7a16010b8b0b12",
+        "tools/release_workflow/lifecycle/restoration.py": "1edef6c8c2e57bd3cab9b562a3b3c631930fac2f14189fac5a631f4894fbde1f",
+        "tools/release_workflow/lifecycle/transaction.py": "98d7a87c5c0bef0b818c158a8c9c6c85e16fd45fca7eec7f37860abf4e03dd7d",
+        "tools/release_workflow/lifecycle/validation.py": "32f9ee30ebc03ad7aabc52b5094bb8b6c9b5b5cd32b0f22a086911d93222bb64",
+        "tools/release_workflow/lifecycle/words.py": "6c5f63dc5e54d551b5af93477a8e131cff3b101b15f1f4e532ba20a6430765ea",
+        "tools/release_workflow/process_ancestry.py": "e0add1b8ef6408eee1e2ad2f50551df20288feb62b606d3a32451692f2e49d3e",
+        "tools/release_workflow/results.py": "eb0deaf88ed5fb34729b1b7e4aa2a70e0c8d428e57d0d1cd43dfcf2b49d4fceb"
+      }
+    },
+    {
+      "bound_seconds": 60,
+      "details": {},
+      "duration_seconds": 8.603,
+      "expected": {
+        "green": 1,
+        "red": 3,
+        "release": {
+          "after": {
+            "clean": true,
+            "commits": 2,
+            "record": "awaiting-gate",
+            "tag": "unvalidated",
+            "version": "1.2.0"
+          },
+          "recover": 1,
+          "recovered": {
+            "clean": true,
+            "commits": 1,
+            "record": "restored",
+            "tag": "none",
+            "version": "1.2.0-SNAPSHOT"
+          },
+          "status": 2
+        }
+      },
+      "id": "post-unavailable",
+      "observed": {
+        "green": 1,
+        "red": 3,
+        "release": {
+          "after": {
+            "clean": true,
+            "commits": 2,
+            "record": "awaiting-gate",
+            "tag": "unvalidated",
+            "version": "1.2.0"
+          },
+          "recover": 1,
+          "recovered": {
+            "clean": true,
+            "commits": 1,
+            "record": "restored",
+            "tag": "none",
+            "version": "1.2.0-SNAPSHOT"
+          },
+          "status": 2
+        }
+      },
+      "outcome": "passed",
+      "sources": {
+        "bin/release_workflow.bat": "bcf780ee539662e9e0eb510c8d5660346723a4268a22acb1038c42205b61be82",
+        "tests/unit/tools/release_workflow/lifecycle_consuming_project/build.bat": "25b382c8c287a6311f5ba0afbc353e122ed9a6fb68bb3567cd59e0331dbb0d3b",
+        "tests/unit/tools/release_workflow/lifecycle_native_checks.py": "b1ad64e0f2beb240d0bb5796cc0a9a82ea10886c805a920a003d24c4bbb29e6e",
+        "tests/unit/tools/release_workflow/lifecycle_native_releases.py": "3866f6f5fec4d06da0c493d5c25380f0c5eec3561e9793e94ffdc96e157d0483",
+        "tests/unit/tools/release_workflow/lifecycle_native_scenarios.py": "358619c58564e41eb5e5a929dd3ef832e3766e2115553ef97a94a4adaa1cf4c0",
+        "tools/release_workflow/bootstrap.py": "39ad6cfb89f8c50486410f557e3ca3b03b2330333df0947fb7b9ed3e1bfc7a69",
+        "tools/release_workflow/cli.py": "0a062cb3ec346b6d7ce0fae106bc0d1fe11e74d660487026f647dc48b59d45d9",
+        "tools/release_workflow/executable_inputs.py": "66d963694eef1ed6ae45a68d713be07cc519be9ccc0ed328fa291fc2f5958cb6",
+        "tools/release_workflow/lifecycle/annotation.py": "b5d0a996d8216bbd111990bbfdea612c0d7dffa3bd1fd5f268da4869f14f2083",
+        "tools/release_workflow/lifecycle/handoff.py": "ce410ae25812ff2edc1ce6f5db5161c61ade03bbb30f3e73fc15543fae877809",
+        "tools/release_workflow/lifecycle/owner.py": "a52f13b1efcf39092e6f61902bc235086b2a6758ba3d0d386b35dbdd8887e5e2",
+        "tools/release_workflow/lifecycle/post.py": "48959be480c55dedc4a238c963a841a6add8d25daafec8c62fbf7484d59c5a37",
+        "tools/release_workflow/lifecycle/pre.py": "8de350464572326380ec2086a19077325d3d27cd5e5ed57260861021c4688be3",
+        "tools/release_workflow/lifecycle/preparation.py": "5eae637f1a5f9bd3dee9573cb395ad9b765c76435f4b3858ece06d57f212762a",
+        "tools/release_workflow/lifecycle/record.py": "8482e76f35ae55b4695868e90ceb30f8d1181a4b35cf8e53b5ea1bc104c3ff13",
+        "tools/release_workflow/lifecycle/recover.py": "7d8fb2d47f499e9c45fdca91366afa6502c2399ed489e0bfff7a16010b8b0b12",
+        "tools/release_workflow/lifecycle/restoration.py": "1edef6c8c2e57bd3cab9b562a3b3c631930fac2f14189fac5a631f4894fbde1f",
+        "tools/release_workflow/lifecycle/transaction.py": "98d7a87c5c0bef0b818c158a8c9c6c85e16fd45fca7eec7f37860abf4e03dd7d",
+        "tools/release_workflow/lifecycle/validation.py": "32f9ee30ebc03ad7aabc52b5094bb8b6c9b5b5cd32b0f22a086911d93222bb64",
+        "tools/release_workflow/lifecycle/words.py": "6c5f63dc5e54d551b5af93477a8e131cff3b101b15f1f4e532ba20a6430765ea",
+        "tools/release_workflow/process_ancestry.py": "e0add1b8ef6408eee1e2ad2f50551df20288feb62b606d3a32451692f2e49d3e",
+        "tools/release_workflow/results.py": "eb0deaf88ed5fb34729b1b7e4aa2a70e0c8d428e57d0d1cd43dfcf2b49d4fceb"
+      }
+    },
+    {
+      "bound_seconds": 60,
+      "details": {},
+      "duration_seconds": 12.204,
+      "expected": {
+        "incomplete": {
+          "after": {
+            "clean": false,
+            "commits": 2,
+            "record": "restoration-incomplete",
+            "tag": "unvalidated",
+            "version": "mine"
+          },
+          "again": 3,
+          "build": 3,
+          "conflict": 2
+        },
+        "unvalidated": {
+          "after": {
+            "clean": false,
+            "commits": 2,
+            "record": "unvalidated",
+            "tag": "unvalidated",
+            "version": "mine"
+          },
+          "again": 1,
+          "build": 1,
+          "conflict": 2,
+          "finished": {
+            "clean": true,
+            "commits": 2,
+            "record": "validated",
+            "tag": "valid",
+            "version": "1.2.0"
+          },
+          "repaired": 0
+        }
+      },
+      "id": "release-retry",
+      "observed": {
+        "incomplete": {
+          "after": {
+            "clean": false,
+            "commits": 2,
+            "record": "restoration-incomplete",
+            "tag": "unvalidated",
+            "version": "mine"
+          },
+          "again": 3,
+          "build": 3,
+          "conflict": 2
+        },
+        "unvalidated": {
+          "after": {
+            "clean": false,
+            "commits": 2,
+            "record": "unvalidated",
+            "tag": "unvalidated",
+            "version": "mine"
+          },
+          "again": 1,
+          "build": 1,
+          "conflict": 2,
+          "finished": {
+            "clean": true,
+            "commits": 2,
+            "record": "validated",
+            "tag": "valid",
+            "version": "1.2.0"
+          },
+          "repaired": 0
+        }
+      },
+      "outcome": "passed",
+      "sources": {
+        "bin/release_workflow.bat": "bcf780ee539662e9e0eb510c8d5660346723a4268a22acb1038c42205b61be82",
+        "tests/unit/tools/release_workflow/lifecycle_consuming_project/build.bat": "25b382c8c287a6311f5ba0afbc353e122ed9a6fb68bb3567cd59e0331dbb0d3b",
+        "tests/unit/tools/release_workflow/lifecycle_native_checks.py": "b1ad64e0f2beb240d0bb5796cc0a9a82ea10886c805a920a003d24c4bbb29e6e",
+        "tests/unit/tools/release_workflow/lifecycle_native_releases.py": "3866f6f5fec4d06da0c493d5c25380f0c5eec3561e9793e94ffdc96e157d0483",
+        "tests/unit/tools/release_workflow/lifecycle_native_scenarios.py": "358619c58564e41eb5e5a929dd3ef832e3766e2115553ef97a94a4adaa1cf4c0",
+        "tools/release_workflow/bootstrap.py": "39ad6cfb89f8c50486410f557e3ca3b03b2330333df0947fb7b9ed3e1bfc7a69",
+        "tools/release_workflow/cli.py": "0a062cb3ec346b6d7ce0fae106bc0d1fe11e74d660487026f647dc48b59d45d9",
+        "tools/release_workflow/executable_inputs.py": "66d963694eef1ed6ae45a68d713be07cc519be9ccc0ed328fa291fc2f5958cb6",
+        "tools/release_workflow/lifecycle/annotation.py": "b5d0a996d8216bbd111990bbfdea612c0d7dffa3bd1fd5f268da4869f14f2083",
+        "tools/release_workflow/lifecycle/handoff.py": "ce410ae25812ff2edc1ce6f5db5161c61ade03bbb30f3e73fc15543fae877809",
+        "tools/release_workflow/lifecycle/owner.py": "a52f13b1efcf39092e6f61902bc235086b2a6758ba3d0d386b35dbdd8887e5e2",
+        "tools/release_workflow/lifecycle/post.py": "48959be480c55dedc4a238c963a841a6add8d25daafec8c62fbf7484d59c5a37",
+        "tools/release_workflow/lifecycle/pre.py": "8de350464572326380ec2086a19077325d3d27cd5e5ed57260861021c4688be3",
+        "tools/release_workflow/lifecycle/preparation.py": "5eae637f1a5f9bd3dee9573cb395ad9b765c76435f4b3858ece06d57f212762a",
+        "tools/release_workflow/lifecycle/record.py": "8482e76f35ae55b4695868e90ceb30f8d1181a4b35cf8e53b5ea1bc104c3ff13",
+        "tools/release_workflow/lifecycle/recover.py": "7d8fb2d47f499e9c45fdca91366afa6502c2399ed489e0bfff7a16010b8b0b12",
+        "tools/release_workflow/lifecycle/restoration.py": "1edef6c8c2e57bd3cab9b562a3b3c631930fac2f14189fac5a631f4894fbde1f",
+        "tools/release_workflow/lifecycle/transaction.py": "98d7a87c5c0bef0b818c158a8c9c6c85e16fd45fca7eec7f37860abf4e03dd7d",
+        "tools/release_workflow/lifecycle/validation.py": "32f9ee30ebc03ad7aabc52b5094bb8b6c9b5b5cd32b0f22a086911d93222bb64",
+        "tools/release_workflow/lifecycle/words.py": "6c5f63dc5e54d551b5af93477a8e131cff3b101b15f1f4e532ba20a6430765ea",
+        "tools/release_workflow/process_ancestry.py": "e0add1b8ef6408eee1e2ad2f50551df20288feb62b606d3a32451692f2e49d3e",
+        "tools/release_workflow/results.py": "eb0deaf88ed5fb34729b1b7e4aa2a70e0c8d428e57d0d1cd43dfcf2b49d4fceb"
       }
     }
   ],
-  "commit": "acf1347bf8872475771d9a0aeb83470b6a539737",
+  "commit": "50a46b9791e23cdb42770c31f577ad0f2a6c533a",
   "format": 1,
   "host": {
     "architecture": "AMD64",
     "windows_build": "10.0.26300"
   },
-  "milestone": "step-10",
+  "milestone": "step-11",
   "recorder_timeout": {
     "bound_seconds": 3,
-    "duration_seconds": 3.025,
+    "duration_seconds": 3.015,
     "observed": {
       "helper_alive_at_bound": true,
       "helper_tree_ended": true,
