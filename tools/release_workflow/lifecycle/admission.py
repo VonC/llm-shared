@@ -12,7 +12,8 @@ of the tooling's tags and compares again, before any declaration of a domain is
 read. The lock is then released: the writer's own locked run admits itself
 again, since something may have become pending in between.
 
-Step 10 shares `lock_refusal` with `pre`, which takes the same lock.
+Step 10 shares `lock_refusal` with `pre`, which takes the same lock. Step 12
+gives a release and a snapshot `take_lock`, which words that refusal itself.
 """
 
 from __future__ import annotations
@@ -37,6 +38,7 @@ from tools.release_workflow.managed_transition import (
 )
 from tools.release_workflow.operation_lock import (
     LockState,
+    OperationLock,
     OperationLockError,
     inspect_lock,
 )
@@ -124,6 +126,18 @@ def lock_refusal(prepared: PreparedArtifacts, exc: OperationLockError) -> Transi
         return TransitionError(f"the operation lock is kept for the release or snapshot {view.handoff}, which is not finished, so nothing is written: {exc}",
                                exit_code=_INVALID)
     return TransitionError(f"another operation holds this project, so nothing is written: {exc}", exit_code=1)
+
+
+def take_lock(prepared: PreparedArtifacts, probe: Callable[[ProcessIdentity], ProcessState]) -> OperationLock:
+    """Take the operation lock; one kept for a release refuses this one, another operation's is contention.
+
+    Raises:
+        TransitionError: The lock is kept (2) or held (1), see `lock_refusal`.
+    """
+    try:
+        return OperationLock(prepared, probe=probe).acquire()
+    except OperationLockError as exc:
+        raise lock_refusal(prepared, exc) from exc
 
 
 @contextlib.contextmanager

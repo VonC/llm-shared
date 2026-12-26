@@ -12,10 +12,15 @@ before the first intent. Then come the commit object, the branch by compare and
 swap from the captured HEAD, and the index entries, each compared with its
 recorded baseline under Git's own lock. A failure leaves this module as an
 error, and the caller restores.
+
+Step 12 lets a snapshot give a `guard`: it is entered just before the branch
+moves and left just after, so what it checks still holds when the commit is
+published.
 """
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Self
 
@@ -32,7 +37,8 @@ from tools.release_workflow.lifecycle.transaction import TransactionError
 from tools.release_workflow.managed_restoration import FileState, read_file
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
+    from contextlib import AbstractContextManager
 
     from tools.release_workflow.artifacts import ArtifactDeclaration
     from tools.release_workflow.git import GitExecutionContext
@@ -45,12 +51,16 @@ _CREATED_MODE = "100644"
 
 @dataclass(frozen=True)
 class CommitRequest:
-    """What to commit: the captured HEAD, the planned bytes of each owned path (`None` for a deleted one), the subject, and whether to sign."""
+    """What to commit: the captured HEAD, the planned bytes of each owned path (`None` for a deleted one), the subject, whether to sign.
+
+    `guard` stands around the move of the branch.
+    """
 
     baseline: str
     paths: Mapping[str, bytes | None]
     subject: str
     sign: bool
+    guard: Callable[[], AbstractContextManager[None]] = nullcontext
 
 
 def require_files(record: TransactionRecord, project: ProjectIdentity, state: FileState) -> None:
@@ -85,7 +95,7 @@ class Committer:
             TransactionError: A file no longer holds what the transaction wrote; nothing was stored.
             RefRefusedError: The branch no longer names the captured HEAD.
             IndexConflictError: An owned entry was staged meanwhile; no entry changed.
-            ValueError: Git refused another write, a signature included.
+            ValueError: Git refused another write, a signature included, or the guard refused the branch move.
         """
         require_files(transaction.record, self.access.declaration.project, FileState.WRITTEN)
         built = tuple(self._built(owned, request.paths[owned.path]) for owned in transaction.record.paths)
@@ -96,8 +106,9 @@ class Committer:
             lambda: self.objects.commit(tree, request.baseline, f"{request.subject}\n", sign=request.sign,
                                         interactive=not self.objects.git.non_interactive))
         branch = branch_ref(transaction.record)
-        transaction.perform(Intent(IntentKind.BRANCH, branch, request.baseline, commit),
-                            lambda: self.access.refs.move(branch, commit, request.baseline))
+        with request.guard():
+            transaction.perform(Intent(IntentKind.BRANCH, branch, request.baseline, commit),
+                                lambda: self.access.refs.move(branch, commit, request.baseline))
         changes = [IndexChange(owned.path, owned.baseline.index, owned.planned.index) for owned in built]
         transaction.perform(Intent(IntentKind.INDEX, INDEX_ELEMENT), lambda: self.access.index.apply(changes))
         return commit

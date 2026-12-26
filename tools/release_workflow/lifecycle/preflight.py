@@ -26,13 +26,17 @@ for a committed one.
 
 Every refusal is status 2, a failure of Git or git-cliff included, since nothing
 is written yet. Only a repository another run keeps busy is status 1.
+
+Step 12 shares with the snapshot what both check: `read_branch`,
+`check_pending`, `check_identity`, `check_invocation`, `refusing` and `own_paths`.
+The minimum and its one fetch are in `trusted_context.py`.
 """
 
 from __future__ import annotations
 
 import hashlib
 from contextlib import contextmanager
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Self
 
@@ -50,24 +54,19 @@ from tools.release_workflow.changelog.transition import (
     release_rules,
     validate_curated_release,
 )
-from tools.release_workflow.configuration import (
-    UntrustedConfigurationError,
-    load_configuration,
-    read_declarations,
-)
 from tools.release_workflow.git_queries import GitQueries
 from tools.release_workflow.inputs import confirm
 from tools.release_workflow.lifecycle import annotation
 from tools.release_workflow.lifecycle.dirty import KeptWork, assess, read_exemptions
 from tools.release_workflow.lifecycle.handoff import HandoffError, check_size
 from tools.release_workflow.lifecycle.pending import scan
-from tools.release_workflow.lifecycle.record import OwnedPath, PathState
+from tools.release_workflow.lifecycle.record import Kind, OwnedPath, PathState
 from tools.release_workflow.lifecycle.tooling import ToolingFingerprint, accept_tooling
 from tools.release_workflow.lifecycle.tooling_minimum import (
     PRODUCTION,
-    MinimumCheck,
     MinimumPorts,
 )
+from tools.release_workflow.lifecycle.trusted_context import TrustedContext
 from tools.release_workflow.managed_evidence import (
     CHANGELOG_DOMAIN,
     VERSION_DOMAIN,
@@ -88,7 +87,6 @@ if TYPE_CHECKING:
 
     from tools.release_workflow.changelog.planning import ChangelogPlan
     from tools.release_workflow.changelog.render import GitCliffStarter
-    from tools.release_workflow.configuration import Declarations
     from tools.release_workflow.git import GitExecutionContext
     from tools.release_workflow.git_index import IndexEntry
     from tools.release_workflow.git_queries import StatusRecord
@@ -157,14 +155,12 @@ class ReleasePlan:
 
     def describe(self, root: Path) -> tuple[str, ...]:
         """List each version that changes, each other file to write, then the work left as it is."""
-        changes = [f"{_relative(root, change.path)} {change.field}: {change.old} -> {change.new}"
-                   for edit in self.versions.edits for change in edit.changes]
         writes = () if self.changelog is None else self.changelog.writes
-        return (*changes, *(f"{write.action} {write.path}" for write in writes), *self.kept.describe())
+        return (*describe_versions(root, self.versions), *(f"{write.action} {write.path}" for write in writes), *self.kept.describe())
 
     def contents(self) -> dict[str, bytes | None]:
         """Return the planned bytes of each owned path, `None` for one the release deletes."""
-        return {write.path: write.new for write in _planned_writes(self.context.project.root, self.versions, self.changelog)}
+        return planned_contents(self.context.project.root, self.versions, self.changelog)
 
 
 @dataclass(frozen=True)
@@ -186,9 +182,14 @@ class _Listed:
     contents: dict[str, str | None]
 
 
-def _relative(root: Path, path: Path) -> str:
+def relative(root: Path, path: Path) -> str:
     """Spell a path of the project as Git does."""
     return path.relative_to(root).as_posix()
+
+
+def describe_versions(root: Path, versions: Plan) -> tuple[str, ...]:
+    """List each version that changes, on its own line."""
+    return tuple(f"{relative(root, change.path)} {change.field}: {change.old} -> {change.new}" for edit in versions.edits for change in edit.changes)
 
 
 def _digest(content: bytes | None) -> str | None:
@@ -197,7 +198,7 @@ def _digest(content: bytes | None) -> str | None:
 
 
 @contextmanager
-def _refusing() -> Generator[None]:
+def refusing(kind: Kind) -> Generator[None]:
     """Give every failure of a preflight the status of a refusal, or of contention for a busy repository."""
     try:
         yield
@@ -207,18 +208,23 @@ def _refusing() -> Generator[None]:
     except (ValueError, OSError) as exc:
         if getattr(exc, "exit_code", 1) == _INVALID:
             raise
-        msg = f"the release cannot be prepared, so nothing is written: {exc}"
+        msg = f"the {kind} cannot be prepared, so nothing is written: {exc}"
         raise PreflightError(msg) from exc
 
 
-def check_branch(queries: GitQueries) -> str:
-    """Require `main` with no Git operation under way, and return the commit HEAD names (check 2)."""
+def read_branch(queries: GitQueries) -> tuple[str, str | None]:
+    """Require that no Git operation is under way, and return the commit HEAD names and its branch, `None` when detached."""
     head = queries.git.head_commit(cwd=queries.cwd)
     operation = queries.operation_in_progress()
     if operation is not None:
         msg = f"a {operation} is in progress in {queries.cwd}; finish or abort it first"
         raise PreflightError(msg)
-    branch = queries.symbolic_head()
+    return head, queries.symbolic_head()
+
+
+def check_branch(queries: GitQueries) -> str:
+    """Require `main` with no Git operation under way, and return the commit HEAD names (check 2)."""
+    head, branch = read_branch(queries)
     if branch != _MAIN:
         found = "HEAD is detached" if branch is None else f"the current branch is `{branch.removeprefix('refs/heads/')}`"
         msg = f"{found} in {queries.cwd}, and a release is made from `main`; switch to `main` first"
@@ -234,6 +240,18 @@ def check_pending(context: InvocationContext, probe: Callable[[ProcessIdentity],
     if lines:
         msg = f"earlier work of this project is not finished: {'; '.join(lines)}"
         raise PreflightError(msg)
+
+
+def check_invocation(context: InvocationContext, probe: Callable[[ProcessIdentity], ProcessState]) -> None:
+    """Refuse an invocation identifier that a record of this project already holds."""
+    identifier = context.request.invocation
+    if identifier is None:
+        return
+    state = scan(context.artifacts, probe=probe)
+    for known in (*state.pending, *state.finished):
+        if known.record.invocation == identifier:
+            msg = f"the invocation identifier {identifier} already belongs to {known.identifier}; use a new one for each attempt"
+            raise PreflightError(msg)
 
 
 def check_document(root: Path, view: FileView) -> VersionDocument:
@@ -288,10 +306,10 @@ def _contents(root: Path, names: Iterable[str]) -> dict[str, str | None]:
     return {name: _digest((root / name).read_bytes() if (root / name).is_file() else None) for name in names}
 
 
-def _with_physical(context: InvocationContext, names: Iterable[str]) -> frozenset[str]:
+def with_physical(context: InvocationContext, names: Iterable[str]) -> frozenset[str]:
     """Add where each path leads when a link of the project redirects it, since Git reports the change there."""
     root, listed = context.project.root, tuple(names)
-    return frozenset((*listed, *(_relative(root, authorize_write(context.project, root / name).path) for name in listed)))
+    return frozenset((*listed, *(relative(root, authorize_write(context.project, root / name).path) for name in listed)))
 
 
 @dataclass(frozen=True)
@@ -304,22 +322,40 @@ class _Write:
     new: bytes | None
 
 
+def planned_contents(root: Path, versions: Plan, changelog: ChangelogPlan | None = None) -> dict[str, bytes | None]:
+    """Return the planned bytes of each path both domains write, `None` for one they delete."""
+    return {write.path: write.new for write in _planned_writes(root, versions, changelog)}
+
+
 def _planned_writes(root: Path, versions: Plan, changelog: ChangelogPlan | None) -> tuple[_Write, ...]:
     """Gather the writes of both domains, the versions first."""
     planned = () if changelog is None else changelog.writes
-    return (*(_Write(_relative(root, edit.capture.path), VERSION_DOMAIN.name, edit.capture.original, edit.new) for edit in versions.edits),
+    return (*(_Write(relative(root, edit.capture.path), VERSION_DOMAIN.name, edit.capture.original, edit.new) for edit in versions.edits),
             *(_Write(write.path, CHANGELOG_DOMAIN.name, write.captured, write.new) for write in planned))
 
 
 def _owned_path(project: ProjectIdentity, write: _Write, entry: IndexEntry | None) -> OwnedPath:
-    """Authorize one path, and require Git to track as a file what a release replaces or deletes."""
+    """Authorize one path, and require Git to track as a file what the plan replaces or deletes."""
     target = authorize_write(project, project.root / write.path).path
     if write.original is not None and (entry is None or not entry.mode.startswith(_REGULAR)):
-        msg = f"Git does not track {write.path} as a regular file, ignored or a link perhaps, so a release cannot commit it"
+        msg = f"Git does not track {write.path} as a regular file, ignored or a link perhaps, so it cannot be committed"
         raise PreflightError(msg)
-    physical = None if target == project.root / write.path else _relative(project.root, target)
+    physical = None if target == project.root / write.path else relative(project.root, target)
     return OwnedPath(write.path, write.domain, PathState(_digest(write.original), entry),
                      PathState(_digest(write.new), None, indexed=write.new is None), physical)
+
+
+def own_paths(context: InvocationContext, queries: GitQueries, versions: Plan, changelog: ChangelogPlan | None = None) -> tuple[OwnedPath, ...]:
+    """Authorize each planned path and the artifact home, and record what each path holds (check 11)."""
+    writes = _planned_writes(context.project.root, versions, changelog)
+    entries = queries.index_entries([write.path for write in writes])
+    if len(entries) != len(writes):
+        shared = ", ".join(write.path for write in writes if write.domain == VERSION_DOMAIN.name)
+        msg = f"a version source lies in a changelog file the release writes: {shared}"
+        raise PreflightError(msg)
+    owned = tuple(_owned_path(context.project, write, entries[write.path]) for write in writes)
+    resolve_artifacts(context.project, context.git)
+    return owned
 
 
 @dataclass
@@ -332,9 +368,7 @@ class ReleasePreflight:
     def __post_init__(self) -> None:
         """Capture the release date and read the declared minimum; nothing is compared yet."""
         self._date = self.ports.clock().date().isoformat()
-        self._declared = read_declarations(self.context.project)
-        self._minimum = MinimumCheck(self.context.project, self._declared.minimum, self.context.runtime.root, self.context.git,
-                                     ports=self.ports.minimum)
+        self._trusted = TrustedContext(self.context, self.ports.minimum)
         self._queries = self.ports.queries(self.context.git, self.context.project.root)
         self._tooling: tuple[ToolingFingerprint, tuple[str, ...]] | None = None
 
@@ -344,12 +378,12 @@ class ReleasePreflight:
 
     def __exit__(self, *_error: object) -> None:
         """Delete the private tags of a fetch that `replan` did not follow."""
-        self._minimum.__exit__()
+        self._trusted.__exit__()
 
     @property
     def diagnostics(self) -> tuple[str, ...]:
         """Return what the fetch and its cleanup had to say, for stderr, after a refusal too."""
-        return self._minimum.diagnostics
+        return self._trusted.diagnostics
 
     def run(self) -> ReleasePlan:
         """Check and plan the release, fetching the tooling's tags at most once; no lock may be held.
@@ -357,18 +391,16 @@ class ReleasePreflight:
         Raises:
             ValueError: The release is refused, with its `exit_code`; nothing was written in the project.
         """
-        with _refusing():
+        with refusing(Kind.RELEASE):
             early: list[_Start] = []
 
             def before_fetch() -> None:
                 early.append(self._start())
                 self._check_commits()
 
-            verdict = self._minimum.fetch_once(before_fetch)
-            if not verdict.satisfied:
-                raise verdict.refusal()
+            self._trusted.compare(before_fetch)
             start = early[0] if early else self._start()
-            return self._plan(self._trusted(self._declared), start, commits=not early, ask=not self.context.non_interactive)
+            return self._plan(self._trusted.load(), start, commits=not early, ask=not self.context.non_interactive)
 
     def replan(self) -> ReleasePlan:
         """Check and plan again from a fresh read, under the caller's operation lock, without a fetch or a question.
@@ -376,21 +408,9 @@ class ReleasePreflight:
         Raises:
             ValueError: The release is refused, with its `exit_code`; nothing was written in the project.
         """
-        with _refusing():
-            declared = read_declarations(self.context.project)
-            checked = self._declared.minimum
-            if declared.minimum is not None and (checked is None or declared.minimum.key > checked.key):
-                msg = f"{declared.source} now requires tooling {declared.minimum}, which this run has not compared with its own; release again"
-                raise UntrustedConfigurationError(msg)
-            with self._minimum:
-                verdict = self._minimum.compare()
-            if not verdict.satisfied:
-                raise verdict.refusal()
-            return self._plan(self._trusted(declared), self._start(), commits=True, ask=False)
-
-    def _trusted(self, declared: Declarations) -> InvocationContext:
-        """Validate the declarations whose minimum was just compared."""
-        return replace(self.context, declared=load_configuration(self.context.project, declarations=declared))
+        with refusing(Kind.RELEASE):
+            self._trusted.compare_again()
+            return self._plan(self._trusted.load(), self._start(), commits=True, ask=False)
 
     def _start(self) -> _Start:
         """Run checks 2, 3 and 4, the notes against a trailer of the usual form."""
@@ -429,9 +449,9 @@ class ReleasePreflight:
         if commits:
             self._check_commits()
         writes = () if changelog is None else changelog.writes
-        kept = assess(listed.status, listed.managed | _with_physical(context, (write.path for write in writes)), listed.exempt,
+        kept = assess(listed.status, listed.managed | with_physical(context, (write.path for write in writes)), listed.exempt,
                       allowed=context.request.allow_unrelated_dirty)
-        owned = self._owned(context, versions, changelog)
+        owned = own_paths(context, self._queries, versions, changelog)
         return ReleasePlan(context, target, self._date, start.document.title, start.head, trailer, message, versions, changelog, owned, kept,
                            fingerprint, (*accepted, *notices))
 
@@ -451,12 +471,12 @@ class ReleasePreflight:
         root = context.project.root
         current = plan_transition(VersionInputs.from_context(context), start.document.token, start.view)
         names = _changelog_names(context)
-        managed = _with_physical(context, (*names, *(_relative(root, capture.path) for capture in current.inventory.captures)))
+        managed = with_physical(context, (*names, *(relative(root, capture.path) for capture in current.inventory.captures)))
         contents = _contents(root, names)
         listed = _Listed(tuple(self._queries.status()), managed, tuple(read_exemptions(root)), contents)
         assess(listed.status, managed, listed.exempt, allowed=context.request.allow_unrelated_dirty)
         if current.edits:
-            drift = ", ".join(f"{_relative(root, change.path)} {change.field} is {change.old}, not {change.new}"
+            drift = ", ".join(f"{relative(root, change.path)} {change.field} is {change.old}, not {change.new}"
                               for edit in current.edits for change in edit.changes)
             msg = f"version sources do not follow {_VERSION}: {drift}; run versions set {start.document.token} and commit it first"
             raise PreflightError(msg)
@@ -470,18 +490,6 @@ class ReleasePreflight:
         plan = plan_release_changelog(context, version=target, release_date=self._date,
                                       ports=ChangelogPorts(self.ports.starter(context), self.ports.confirm))
         return plan, plan.notices
-
-    def _owned(self, context: InvocationContext, versions: Plan, changelog: ChangelogPlan | None) -> tuple[OwnedPath, ...]:
-        """Run check 11: authorize each planned path and the artifact home, and record what each path holds."""
-        writes = _planned_writes(context.project.root, versions, changelog)
-        entries = self._queries.index_entries([write.path for write in writes])
-        if len(entries) != len(writes):
-            shared = ", ".join(write.path for write in writes if write.domain == VERSION_DOMAIN.name)
-            msg = f"a version source lies in a changelog file the release writes: {shared}"
-            raise PreflightError(msg)
-        owned = tuple(_owned_path(context.project, write, entries[write.path]) for write in writes)
-        resolve_artifacts(context.project, context.git)
-        return owned
 
 
 # eof

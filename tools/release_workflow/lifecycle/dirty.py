@@ -20,6 +20,9 @@ meaning Python gives them. It is searched at the end of the root-relative path.
 
 Step 9 adds `captured`, which turns differences into what a transaction records
 of them, before its first write and again when its gate starts.
+
+Step 12: a snapshot sorts the same way and keeps unrelated work without an
+option; `kind` names what refuses in the messages.
 """
 
 from __future__ import annotations
@@ -28,7 +31,7 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from tools.release_workflow.lifecycle.record import KeptPath
+from tools.release_workflow.lifecycle.record import KeptPath, Kind
 from tools.release_workflow.lifecycle.tooling import working_digest
 
 if TYPE_CHECKING:
@@ -54,10 +57,10 @@ class KeptWork:
     exempt: tuple[StatusRecord, ...] = ()
     unrelated: tuple[StatusRecord, ...] = ()
 
-    def describe(self) -> tuple[str, ...]:
-        """Name each difference on its own line."""
+    def describe(self, kind: Kind = Kind.RELEASE) -> tuple[str, ...]:
+        """Name each difference on its own line, and what leaves it out."""
         return (*(f"exempt by {EXEMPT_FILE}: {_spelled(record)}" for record in self.exempt),
-                *(f"left out of the release: {_spelled(record)}" for record in self.unrelated))
+                *(f"left out of the {kind}: {_spelled(record)}" for record in self.unrelated))
 
 
 def _spelled(record: StatusRecord) -> str:
@@ -102,14 +105,16 @@ def _ends_with(path: str, pattern: re.Pattern[str]) -> bool:
     return found is not None and any(pattern.fullmatch(path, start) for start in range(found.start(), len(path) + 1))
 
 
-def assess(status: Sequence[StatusRecord], managed: Collection[str], exempt: Sequence[re.Pattern[str]], *, allowed: bool) -> KeptWork:
+def assess(status: Sequence[StatusRecord], managed: Collection[str], exempt: Sequence[re.Pattern[str]], *, allowed: bool,
+           kind: Kind = Kind.RELEASE) -> KeptWork:
     """Sort one status listing, in one pass, and return what the release keeps as it is.
 
     Args:
         status: Every difference of the worktree, untracked files included.
         managed: The root-relative paths of the plans.
         exempt: What `read_exemptions` returned.
-        allowed: `--allow-unrelated-dirty` was given.
+        allowed: `--allow-unrelated-dirty` was given, or the caller needs no option.
+        kind: What the caller makes.
 
     Raises:
         DirtyError: A difference refuses the release; the message names each one.
@@ -126,7 +131,7 @@ def assess(status: Sequence[StatusRecord], managed: Collection[str], exempt: Seq
             ignored.append(record)
         else:
             unrelated.append(record)
-    _refuse(touched, unrelated, allowed=allowed)
+    _refuse(touched, unrelated, allowed=allowed, kind=kind)
     return KeptWork(tuple(ignored), tuple(unrelated))
 
 
@@ -135,10 +140,10 @@ def captured(root: Path, records: Iterable[StatusRecord]) -> tuple[KeptPath, ...
     return tuple(KeptPath(record.path, record.code, record.index, working_digest(root / record.path), record.original) for record in records)
 
 
-def _refuse(touched: Sequence[StatusRecord], unrelated: Sequence[StatusRecord], *, allowed: bool) -> None:
+def _refuse(touched: Sequence[StatusRecord], unrelated: Sequence[StatusRecord], *, allowed: bool, kind: Kind) -> None:
     """Refuse managed differences first, then unrelated ones nobody allowed, then those that cannot be kept."""
     if touched:
-        msg = f"files the release writes or reads differ from the last commit: {_listed(touched)}; prepare and commit them first"
+        msg = f"files the {kind} writes or reads differ from the last commit: {_listed(touched)}; prepare and commit them first"
         raise DirtyError(msg)
     if unrelated and not allowed:
         msg = (f"the worktree holds changes that are not part of the release: {_listed(unrelated)}; commit them, set them aside, "

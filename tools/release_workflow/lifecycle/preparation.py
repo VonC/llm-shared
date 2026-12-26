@@ -19,6 +19,10 @@ Any failure on the way is undone at once by the restoration of Step 7, in this
 process, and leaves as a `PreparationError` with its status and its report. A
 caller that fails after the lock was left calls `regain`, then `undo`: it takes
 the lock back as `recover` would, and restores the same way.
+
+Step 12 lets the snapshot use the same pieces: `admission_target` and `admit`,
+`write_domain`, `undo`, whose report names the kind of transaction, `text_digest`
+and `failure`, the result of a command that ends with an error.
 """
 
 from __future__ import annotations
@@ -71,12 +75,13 @@ from tools.release_workflow.managed_transition import (
     TransitionOutcome,
 )
 from tools.release_workflow.operation_lock import OperationLockError
+from tools.release_workflow.results import OperationResult
 from tools.release_workflow.sources.anchor import parse_document
 from tools.release_workflow.sources.model import VersionInputs
 from tools.release_workflow.version_transition import apply_version_plan
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
     from tools.release_workflow.invocation import InvocationContext
     from tools.release_workflow.lifecycle.preflight import ReleasePlan
@@ -123,16 +128,16 @@ def _new_token() -> str:
 
 @dataclass(frozen=True)
 class PreparationPorts:
-    """The boundaries of a preparation; `owner` is the build that will run the gate."""
+    """The boundaries of a preparation; `owner` is the build that will run the gate, `None` for a snapshot no build asked for."""
 
     committer: Committer
-    owner: ProcessIdentity
+    owner: ProcessIdentity | None
     transition: TransitionPorts = DEFAULT_PORTS
     token: Callable[[], str] = _new_token
     transaction: TransactionPorts = PRODUCTION
 
     @classmethod
-    def of(cls, context: InvocationContext, owner: ProcessIdentity) -> Self:
+    def of(cls, context: InvocationContext, owner: ProcessIdentity | None) -> Self:
         """Bind the production adapters to the project of an invocation."""
         return cls(Committer.of(context.artifacts, context.git), owner)
 
@@ -157,7 +162,13 @@ def _digest(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _admission(context: InvocationContext) -> ManagedTarget | None:
+def text_digest(content: bytes) -> str:
+    """Return the digest a record keeps of the title and the notes of a `version.txt`."""
+    document = parse_document(content)
+    return _digest(f"{document.title}\n{document.notes}")
+
+
+def admission_target(context: InvocationContext) -> ManagedTarget | None:
     """Locate the caller's admission file, which must be a new `a.*` file of the artifact home."""
     name = context.request.admission_file
     if name is None:
@@ -172,14 +183,20 @@ def _admission(context: InvocationContext) -> ManagedTarget | None:
     return target
 
 
+def admit(context: InvocationContext, transaction: Transaction, create: Callable[[ManagedTarget, bytes], None]) -> None:
+    """Give the caller the transaction id in its admission file, if it named one: the proof that this attempt is the one recorded."""
+    target = admission_target(context)
+    if target is not None:
+        create(target, f"{transaction.identifier}\n".encode("ascii"))
+
+
 def _first_record(plan: ReleasePlan, now: datetime) -> TransactionRecord:
     """Gather what a later process needs, before anything of the project changes."""
     context, version, at = plan.context, str(plan.target), now.isoformat(timespec="seconds")
-    document = parse_document(plan.contents()[_VERSION] or b"")
     return TransactionRecord(
         plan.tooling.description, new_id(lambda: now), Kind.RELEASE, str(context.project.root), str(context.artifacts.home), at,
         context.request.invocation, Original(_BRANCH, plan.head, (f"v{version}", version)),
-        Target(version, f"v{version}", plan.date, _digest(f"{document.title}\n{document.notes}")), plan.owned,
+        Target(version, f"v{version}", plan.date, text_digest(plan.contents()[_VERSION] or b"")), plan.owned,
         captured(context.project.root, plan.kept.unrelated), plan.tooling, (Step.to(State.PREPARING, at),))
 
 
@@ -190,8 +207,30 @@ def begin_release(lock: OperationLock, plan: ReleasePlan, ports: PreparationPort
         PreparationError: The admission file cannot be the caller's own new one: status 2, nothing written.
         ValueError: The record cannot be written; the caller still holds the lock, and the project is unchanged.
     """
-    _admission(plan.context)
+    admission_target(plan.context)
     return Transaction.begin(lock, plan.context.artifacts, _first_record(plan, ports.transaction.clock()), ports=ports.transaction)
+
+
+def write_domain(transaction: Transaction, domain: EvidenceDomain, apply: Callable[[], TransitionResult | ManagedResult]) -> tuple[str, ...]:
+    """Mark one domain started, run its transition, record where its evidence is, and return what the transition had to say.
+
+    Raises:
+        ValueError: The domain was not written; the caller undoes the transaction.
+    """
+    notices: list[str] = []
+
+    def write() -> str:
+        result = apply()
+        if result.outcome.applied and result.restore is not None:
+            notices.extend(result.diagnostics)
+            return result.restore.evidence.path.name
+        msg = f"the {domain.name} files were not written ({result.outcome}): {'; '.join(result.diagnostics)}"
+        raise (_DomainUndoneError if result.outcome in _UNDONE else TransactionError)(msg)
+
+    name = transaction.perform(Intent(IntentKind.DOMAIN, domain.name), write, refusals=(TransitionError, _DomainUndoneError))
+    record = transaction.record
+    transaction.save(replace(record, evidence=(*record.evidence, EvidenceDirectoryName(domain.name, name))))
+    return tuple(notices)
 
 
 class _Preparation:
@@ -207,7 +246,7 @@ class _Preparation:
     def run(self) -> PreparedRelease:
         """Write everything, then leave the lock to the transaction."""
         plan, transaction = self._plan, self._transaction
-        self._admit()
+        admit(plan.context, transaction, self._ports.transition.create)
         queries = self._ports.access.queries
         sign, committer = queries.signing_readiness().required, queries.identities().committer
         started = datetime.fromisoformat(transaction.record.started)
@@ -220,34 +259,15 @@ class _Preparation:
         tag = self._tag(commit, tagger)
         return PreparedRelease(commit, tag, self._await_gate(), tuple(self._notices))
 
-    def _admit(self) -> None:
-        """Give the caller the transaction id, the proof that this attempt is the one recorded."""
-        target = _admission(self._plan.context)
-        if target is not None:
-            self._ports.transition.create(target, f"{self._transaction.identifier}\n".encode("ascii"))
-
     def _write_domains(self) -> None:
         """Write the version sources, then the changelog unless it is curated."""
         context, changelog = self._plan.context, self._plan.changelog
         ownership, ports = LifecycleOwnership(self._transaction.lock, self._transaction.identifier), self._ports.transition
-        self._write(VERSION_DOMAIN, lambda: apply_version_plan(VersionInputs.from_context(context), self._plan.versions, lifecycle=ownership, ports=ports))
+        self._notices += write_domain(self._transaction, VERSION_DOMAIN, lambda: apply_version_plan(
+            VersionInputs.from_context(context), self._plan.versions, lifecycle=ownership, ports=ports))
         if changelog is not None:
-            self._write(CHANGELOG_DOMAIN, lambda: apply_release_changelog(context, changelog, lifecycle=ownership, ports=ports))
-
-    def _write(self, domain: EvidenceDomain, apply: Callable[[], TransitionResult | ManagedResult]) -> None:
-        """Mark one domain started, run its transition, and record where its evidence is."""
-
-        def write() -> str:
-            result = apply()
-            if result.outcome.applied and result.restore is not None:
-                self._notices.extend(result.diagnostics)
-                return result.restore.evidence.path.name
-            msg = f"the {domain.name} files were not written ({result.outcome}): {'; '.join(result.diagnostics)}"
-            raise (_DomainUndoneError if result.outcome in _UNDONE else TransactionError)(msg)
-
-        name = self._transaction.perform(Intent(IntentKind.DOMAIN, domain.name), write, refusals=(TransitionError, _DomainUndoneError))
-        record = self._transaction.record
-        self._transaction.save(replace(record, evidence=(*record.evidence, EvidenceDirectoryName(domain.name, name))))
+            self._notices += write_domain(self._transaction, CHANGELOG_DOMAIN, lambda: apply_release_changelog(
+                context, changelog, lifecycle=ownership, ports=ports))
 
     def _tag(self, commit: str, tagger: str) -> str:
         """Store the tag object with its exact message, then create the tag while both spellings of its name are free."""
@@ -296,9 +316,16 @@ def undo(transaction: Transaction, cause: Exception, access: ProjectAccess) -> P
         outcome, lines = restoration.outcome, restoration.describe()
     except _FAILURES as exc:
         outcome, lines = Outcome.INCOMPLETE, (f"nothing was restored, because the project cannot be read: {exc}",)
-    way = (f"the release {transaction.identifier} is not finished; {messages.RECOVER}",) if outcome is Outcome.INCOMPLETE else ()
-    return PreparationError(outcome.status, (f"the release stopped: {cause}", *lines, *transaction.leave(),
+    way = (f"the {transaction.record.kind} {transaction.identifier} is not finished; {messages.RECOVER}",) if outcome is Outcome.INCOMPLETE else ()
+    return PreparationError(outcome.status, (f"the {transaction.record.kind} stopped: {cause}", *lines, *transaction.leave(),
                                              messages.outcome_line(transaction.record, outcome), *way))
+
+
+def failure(command: str, notices: Sequence[str], exc: Exception) -> OperationResult:
+    """Report why a command made nothing, with the status the error carries, 1 without one."""
+    if isinstance(exc, PreparationError):
+        return OperationResult(exc.exit_code, diagnostics=(*notices, *exc.diagnostics))
+    return OperationResult(getattr(exc, "exit_code", 1), diagnostics=(*notices, f"{command} failed: {exc}", *getattr(exc, "__notes__", ())))
 
 
 def regain(transaction: Transaction) -> Transaction:

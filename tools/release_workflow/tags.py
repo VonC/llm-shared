@@ -285,7 +285,7 @@ def _boundaries(git: RangeObservations, cwd: Path, revision: str, shown: str) ->
     except GitRevisionNotFoundError as exc:
         msg = f"tag {shown} does not exist; name an existing stable release tag"
         raise RangeError(msg) from exc
-    return boundaries(_stable(records))
+    return boundaries(stable(records))
 
 
 def _without_target(found: Sequence[Boundary], target: str | None) -> list[Boundary]:
@@ -347,12 +347,12 @@ def select_range(git: RangeObservations, *, cwd: Path, target: str | None = None
     return RangeSelection(shown, baseline.name, f"{baseline.name}..{shown}", git.commit_count(f"{start}..{revision}", cwd=cwd), warnings)
 
 
-def _stable(records: Iterable[TagRecord]) -> list[ClassifiedTag]:
+def stable(records: Iterable[TagRecord]) -> list[ClassifiedTag]:
     """Classify the stable tags among records, dropping every other name."""
     return [tag for record in records if (tag := classify(record)) is not None]
 
 
-def _highest_eligible(found: Iterable[Boundary]) -> Boundary | None:
+def highest_eligible(found: Iterable[Boundary]) -> Boundary | None:
     """Return the eligible boundary of the highest version, or `None`."""
     eligible = [boundary for boundary in found if boundary.status is BoundaryClass.ELIGIBLE]
     return max(eligible, key=lambda boundary: boundary.version.key, default=None)
@@ -364,8 +364,8 @@ def check_release_version(git: RangeObservations, *, cwd: Path, version: str) ->
     if token.snapshot:
         msg = f"{version} is not a release version: a release carries no -SNAPSHOT suffix"
         raise RangeError(msg)
-    every = _stable(git.tag_records(cwd=cwd))
-    highest = _highest_eligible(boundaries(_stable(git.tag_records(cwd=cwd, merged=_MAIN))))
+    every = stable(git.tag_records(cwd=cwd))
+    highest = highest_eligible(boundaries(stable(git.tag_records(cwd=cwd, merged=_MAIN))))
     reserved = [tag.record.name for tag in every if tag.name.token.key == token.key]
     if reserved:
         msg = f"version {token} is reserved: tag {_spell(reserved)} already names it; choose another version"
@@ -505,7 +505,7 @@ def release_history(git: GitExecutionContext, *, cwd: Path) -> ReleaseHistoryRes
     graph = parse_commit_graph("") if head is None else git.commit_graph(head, cwd=cwd)
     observed = GraphObservations(records, graph, head)
     selections = [select_range(observed, cwd=cwd)]
-    newest = sorted(boundaries(_stable(observed.tag_records(cwd=cwd, merged=_HEAD))), key=lambda boundary: boundary.version.key, reverse=True)
+    newest = sorted(boundaries(stable(observed.tag_records(cwd=cwd, merged=_HEAD))), key=lambda boundary: boundary.version.key, reverse=True)
     entries: list[ReleaseEntry] = []
     for boundary in newest:
         if boundary.status is BoundaryClass.ELIGIBLE:
@@ -533,7 +533,7 @@ def version_reservation(git: GitExecutionContext, *, cwd: Path, version: Version
     Without such a tag, only the listing is read; otherwise HEAD and, when
     HEAD names a commit, the tags it reaches.
     """
-    named = [tag for tag in _stable(git.tag_records(cwd=cwd)) if tag.name.token.key == version.key]
+    named = [tag for tag in stable(git.tag_records(cwd=cwd)) if tag.name.token.key == version.key]
     if not named:
         return ()
     (release,) = boundaries(named)

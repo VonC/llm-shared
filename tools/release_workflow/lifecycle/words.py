@@ -30,7 +30,7 @@ FLAGS = frozenset({"--non-interactive", "--allow-unrelated-dirty", "--allow-modi
 VALUED = frozenset({"--project-root", "--project-root-env", "--input-file", "--input-file-env", "--invocation", "--admission-file"})
 _RELEASE, _SNAPSHOT, _MUST_FAIL, _TITLE = "rel", "snap", "prj_error", "rel_title"
 _WORDS = (_RELEASE, _SNAPSHOT, _MUST_FAIL)
-_LEVEL = re.compile(r"patch|minor|major|(?:(?:0|[1-9][0-9]*)\.){2}(?:0|[1-9][0-9]*)-SNAPSHOT")
+LEVEL = re.compile(r"patch|minor|major|(?:(?:0|[1-9][0-9]*)\.){2}(?:0|[1-9][0-9]*)-SNAPSHOT")
 _UNSAFE = re.compile(r'[&|<>^%!"]')
 
 
@@ -125,7 +125,7 @@ def _read_words(others: Sequence[str]) -> tuple[frozenset[str], str | None, tupl
             raise WordsError(msg)
         if token in _WORDS:
             seen.add(token)
-        elif previous == _SNAPSHOT and _LEVEL.fullmatch(token):
+        elif previous == _SNAPSHOT and LEVEL.fullmatch(token):
             level = token
         else:
             arguments.append(token)
