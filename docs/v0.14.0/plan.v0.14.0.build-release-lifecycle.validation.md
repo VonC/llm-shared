@@ -1758,8 +1758,11 @@ No feature lost.
 
 ### Analysis of Step 12 implementation state
 
-Not started. Step 12 is not implemented because `snapshot` is not a command, and
-`pre` refuses `snap` as unavailable.
+Yes. Step 12 has been fully implemented.
+
+`snapshot` moves the project to its next snapshot in one commit, and
+`build.bat snap` does the same, then ends the build without a gate. A failure
+before that commit is in place is restored like a release.
 
 ### Goal for Step 12
 
@@ -1776,27 +1779,128 @@ before anything is fetched or written.
 
 ### What was implemented for Step 12
 
-_(empty — no check has taken place yet.)_.
+- **Inputs**: the level comes from the command or the console, the title and the notes
+  from a payload or the console. Each question is asked once. An empty console
+  answer keeps the current value, and a blank title or blank notes are refused by
+  name, status 2.
+- **Text as typed**: spaces and tabs around a title or a note stay. Only the ending of a
+  line is taken off, and the file keeps its own line ending.
+- **Order of the checks**: branch, pending work, identity, signature and `version.txt`
+  come before any question. The questions and the title size come before the
+  possible fetch of the tooling's tags.
+- **Starting state**: a project at a release form needs the eligible tag of that release,
+  in either spelling, reachable from HEAD. A snapshot form needs no tag.
+- **Target**: a level raises one number of the highest eligible release HEAD reaches, or of
+  `0.0.0`. The target must be higher than the current version and than that
+  release, and no tag may name its core.
+- **Dirty paths**: a managed path that differs from the last commit is refused, status 2.
+  Other work is listed, kept, and left out of the commit, without an option.
+- **Second check**: the whole plan is made again under the operation lock. The second plan
+  is the one written.
+- **One write of `version.txt`**: `ReplacedText` puts the title and the notes in the same
+  write as the version. Without it, `versions set` behaves as before.
+- **Commit**: `committer.py` commits the owned paths alone, with the subject
+  `chore(release): prepare for new '<version>'`.
+- **Reserved versions**: `CommitRequest.guard` surrounds the branch move. The snapshot reads
+  the tags again there, and one section of the repository mutex holds that reading
+  and the move.
+- **Failure**: the checked restoration of Step 9 runs, status 1, or 3 when something is
+  not restored. An interruption leaves the record to `crel`.
+- **`pre snap`**: the handoff holds `release_snapshot_done=1`, the new version and the new
+  title. If only the handoff fails, the message says that the snapshot is
+  committed and stays, status 1.
+- **Shared parts**: `TrustedContext` holds the tooling minimum, its one fetch and its
+  comparison under the lock. The release preflight had them, and both commands
+  use them now. The plan did not list this file.
+- **Inputs as a callable**: `snapshot.run` receives a function that gives the inputs,
+  because only `run` knows when the earlier refusals have passed. It returns the
+  committed snapshot, which the handoff needs.
+- **Native record**: milestone `step-12` has one more check. After a real release,
+  `build.bat snap` commits without a gate, a second one is refused, and the next
+  `build.bat` runs its gate with the new title.
+- **Scenario file**: that check is in `lifecycle_native_releases.py`, which has the helpers
+  of complete releases, not in `lifecycle_native_scenarios.py`.
+- **Validation evidence**: `ghog day --full=speed --whole-suite` ended with exit 0 and
+  coverage 100.
+- **Line counts**: `snapshot.py` has 432 lines, `snapshot_inputs.py` 162, `pre.py` 238 and the
+  largest new test file 472. `snapshot.py` needed no split.
 
 ### New types or classes introduced for Step 12
 
-_(empty — no check has taken place yet.)_.
+- `SnapshotInputs`: the level, and the title and notes that replace the current ones.
+- `Asker`: the two questions of the console.
+- `ReplacedText`: the new title and notes, and how they enter `version.txt`.
+- `Choice`: the target, and the release it was counted from.
+- `SnapshotPlan`: all that a snapshot writes, and what it was planned from.
+- `CommittedSnapshot`: the finished record, its commit and the title.
+- `SnapshotCommand`: the handler of `snapshot`.
+- `SnapshotPorts`: the boundaries of a snapshot.
+- `TrustedContext`: the declarations of a project, once the tooling minimum allows them.
 
 ### Architecture check for Step 12
 
-_(empty — no check has taken place yet.)_.
+- **Pure rules**: `next_target` and `ReplacedText.apply` compute from values, without any read.
+- **One path for both commands**: `snapshot` and `pre snap` call the same `run`.
+- **One restoration and one committer**: the snapshot has none of its own.
+- **Injected boundaries**: Git, files, clock, mutex and console are ports with production
+  defaults.
+- **Dependency direction**: `snapshot.py` uses the preflight and preparation modules, and
+  neither imports it. `cli.py` imports it only when the command runs.
+- **Tags**: the step has no call that creates, moves or deletes a tag of the project.
+
+No, there is nothing that needs to be addressed.
 
 ### Performance check for Step 12
 
-_(empty — no check has taken place yet.)_.
+- **Two plans**: one before the lock and one under it, as for a release.
+- **Tags**: they are listed for each plan and once more under the mutex.
+- **Network**: one fetch at most, and only when the tooling is below the minimum.
+- **Order of growth**: choosing the target is linear in the number of tags. The sorts
+  are those of the few version sources of a project, which existed before.
+
+No, there is no performance issue that needs to be addressed.
 
 ### Unit test coverage check for Step 12
 
-_(empty — no check has taken place yet.)_.
+- **`snapshot_inputs.py`**: `test_lifecycle_snapshot_inputs/` covers each form of a level, a
+  payload and a console answer.
+- **`snapshot.py`**: `test_lifecycle_snapshot_tdd.py` covers targets, starting states, the
+  order of questions and fetch, and the commit.
+  `test_lifecycle_snapshot_failures_tdd.py` fails each write, each record and each
+  Git write in turn, and adds a tag just before the mutex.
+- **`version_transition.py`**: `test_version_replacement_tdd.py` covers the replaced text.
+- **`trusted_context.py`**: `test_lifecycle_trusted_context/` covers both comparisons, what
+  is loaded after them, and when the private tags go.
+- **`pre.py`, `cli.py` and `inputs.py`**: their existing test folders have the new cases.
+- **AC9**: each row of the design has a named test.
+- **Native record**: `test_lifecycle_native_evidence/` repeats the catalog with the new
+  check.
+- **Scope of the evidence**: `pyproject.toml` measures `tools`. The recorder and its
+  scenarios carry no coverage percentage.
+- **One test of Step 11 split**: the retry of a real release went over the 0.1 s CPU limit
+  in three runs in a row. Its two cases are two tests now, with every check kept.
+
+- **Independent review, round 1**: the request-time index matched. The reviewer
+  ran the bound `ghog affected --no-cov` scope and `ghog check` once each; both
+  ended with exit 0 on 2026-12-26. Static inspection covered target selection,
+  input and fetch order, locked replanning, the reservation guard, owned writes,
+  restoration and the snapshot handoff. All twelve retained native observations
+  passed, with matching LF-normalized digests for their 29 listed sources and a
+  passing recorder timeout proof. The reviewer did not repeat the native
+  scenarios or the requestor-owned full coverage walk.
+
+No, there is no unit-tested class below 100% that needs completing.
 
 ### Feature integrity for Step 12
 
-_(empty — no check has taken place yet.)_.
+- **`versions set`**: the same results and the same messages.
+- **Release**: the preflight makes the same checks in the same order. Two refusals
+  are worded for both commands now: an untracked source, and a minimum that
+  changed under the lock.
+- **Ordinary builds**: they are unchanged, also right after a snapshot.
+- **`uver`**: the old alias stays until the step that replaces it.
+
+No feature lost.
 
 ---
 
