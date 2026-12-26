@@ -104,15 +104,6 @@ def _completed(record: TransactionRecord, view: RestorationView) -> bool:
             and State.VALIDATED in CHANGES[record.state])
 
 
-def _close(transaction: Transaction) -> tuple[str, ...]:
-    """End the command's part of the transaction; a lock that cannot be handed over stays with a process about to end."""
-    try:
-        transaction.close()
-    except (ValueError, OSError) as exc:
-        return (f"warning: the operation lock could not be passed on and stays until this process ends: {exc}",)
-    return ()
-
-
 @dataclass(frozen=True)
 class RecoverCommand:
     """The `recover` handler."""
@@ -160,7 +151,7 @@ class RecoverCommand:
         except (ValueError, OSError) as exc:
             status, lines = _FAILED, (f"the recovery of {known.identifier} failed before any change of the project: {exc}",)
         others = (*(other.describe() for other in state.pending if other is not known), *(line for orphan in state.orphans for line in orphan.describe()))
-        return OperationResult(status, diagnostics=(*lines, *_close(transaction), *others))
+        return OperationResult(status, diagnostics=(*lines, *transaction.leave(), *others))
 
     def _settle(self, transaction: Transaction, access: ProjectAccess) -> tuple[int, tuple[str, ...]]:
         """Act on the record as it is under the lock: refuse, report, complete or restore."""

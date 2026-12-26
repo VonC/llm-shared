@@ -12,6 +12,10 @@ refusal that proves nothing was written makes it proved failed. After any other
 error, or a stop, it stays possibly applied, and the restoration decides from
 what it finds.
 
+A result this process received may fail to reach the disk. `confirm` records it
+again before a restoration in the same process, which Step 9 adds: only this
+process can tell that the write was its own.
+
 The operation lock belongs to the transaction from `begin` to a finished state.
 `retain` saves a fresh capability in the record first, then hands the lock to
 the transaction's id, so a stop between the two leaves a dead process as owner,
@@ -138,6 +142,9 @@ class Transaction:
         self._lock: OperationLock | None = lock
         self._record = record
         self._ports = ports
+        # Authorized once: the writer revalidates it at every write.
+        self._target = authorize_write(prepared.project, record_path(prepared.home, record.transaction))
+        self._unrecorded: tuple[Intent, IntentState] | None = None
 
     @classmethod
     def begin(cls, lock: OperationLock, declaration: ArtifactDeclaration, record: TransactionRecord, *,
@@ -216,7 +223,7 @@ class Transaction:
 
     def _write(self, record: TransactionRecord) -> None:
         """Replace the record on disk, then take it as the current one."""
-        self._ports.replace(authorize_write(self._prepared.project, record_path(self._prepared.home, record.transaction)), record.encode())
+        self._ports.replace(self._target, record.encode())
         self._record = record
 
     def save(self, record: TransactionRecord) -> None:
@@ -308,10 +315,24 @@ class Transaction:
         try:
             result = action()
         except refusals:
-            self._mark(intent, IntentState.PROVED_FAILED)
+            self._settle(intent, IntentState.PROVED_FAILED)
             raise
-        self._mark(intent, IntentState.APPLIED)
+        self._settle(intent, IntentState.APPLIED)
         return result
+
+    def _settle(self, intent: Intent, state: IntentState) -> None:
+        """Record the result of a write, and remember it until the disk holds it."""
+        self._unrecorded = intent, state
+        self._mark(intent, state)
+        self._unrecorded = None
+
+    def confirm(self) -> None:
+        """Record again the last result this process received and could not record; without one, nothing happens.
+
+        Another process never knows that result, so for it the write stays possibly applied.
+        """
+        if self._unrecorded is not None:
+            self._settle(*self._unrecorded)
 
     def retain(self) -> None:
         """Save a fresh capability in the record, then leave the lock to this transaction while no process runs.
@@ -334,6 +355,23 @@ class Transaction:
         else:
             self.lock.release()
             self._lock = None
+
+    def leave(self) -> tuple[str, ...]:
+        """Close the part of a process about to end, and return a warning when the lock could not be passed on."""
+        try:
+            self.close()
+        except (ValueError, OSError) as exc:
+            return (f"warning: the operation lock could not be passed on and stays until this process ends: {exc}",)
+        return ()
+
+    def taken_back(self) -> Transaction:
+        """Resume this transaction after its lock was retained, as any other process would.
+
+        Raises:
+            RecordError: The record cannot be read.
+            OperationLockError: The lock is not the one this transaction left.
+        """
+        return Transaction.resume(self._prepared, self.identifier, ports=self._ports)
 
 
 # eof

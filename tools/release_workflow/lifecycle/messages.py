@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from tools.release_workflow.lifecycle.record import Outcome, TransactionRecord
 
 AGAIN = "then type crel again"
+RECOVER = "recover it with crel"
 ABSENT = "absent"
 ARCHIVE = "a.release-archive"
 NOTHING_PENDING = "there is nothing to recover: no release or snapshot of this project is pending"

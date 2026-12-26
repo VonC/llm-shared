@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING
 
 from tools.release_workflow.artifacts import PreparedArtifacts
 from tools.release_workflow.lifecycle.handoff import Handoff, HandoffError
+from tools.release_workflow.lifecycle.messages import RECOVER
 from tools.release_workflow.lifecycle.record import RecordError, State
 from tools.release_workflow.lifecycle.transaction import (
     DIRECTORY_PREFIX,
@@ -50,7 +51,6 @@ if TYPE_CHECKING:
 _HANDOFF_PREFIX = "a.release-handoff."
 _HANDOFF_SUFFIX = ".bat"
 _NO_RECORD = "no readable record of that transaction exists"
-_RECOVER = "recover it with crel"
 
 
 @dataclass(frozen=True)
@@ -73,11 +73,11 @@ class KnownTransaction:
         target = self.record.target.tag or self.record.target.version
         line = f"the {self.record.kind} {self.identifier} of {target} is pending ({self.record.state}), recorded in {self.directory / RECORD_NAME}"
         if self.record.state in (State.FINALIZING, State.UNVALIDATED, State.UNRESOLVED):
-            return f"{line}; finish it with post --transaction {self.identifier} 0, or {_RECOVER}"
+            return f"{line}; finish it with post --transaction {self.identifier} 0, or {RECOVER}"
         if self.build is None or self.build is ProcessState.DEAD:
-            return f"{line}; {_RECOVER}"
+            return f"{line}; {RECOVER}"
         why = "still runs" if self.build is ProcessState.ALIVE else "may still run"
-        return f"{line}; its build {why}: once it has ended, {_RECOVER}"
+        return f"{line}; its build {why}: once it has ended, {RECOVER}"
 
 
 @dataclass(frozen=True)

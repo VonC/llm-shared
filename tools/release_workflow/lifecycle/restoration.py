@@ -308,7 +308,7 @@ class _Assessor:
         """Classify the files: against the evidence where their domain started, against the record alone elsewhere."""
         started: list[ExpectedFile] = []
         for owned in self._record.paths:
-            file = _expected(owned)
+            file = expected_file(owned)
             if self._state(IntentKind.DOMAIN, owned.domain) in WRITTEN_STATES:
                 started.append(file)
             else:
@@ -366,7 +366,7 @@ def _ref_difference(ref: str, written: str | None, baseline: str | None, found: 
     return Difference(ref, written or baseline or messages.ABSENT, found or messages.ABSENT, manual)
 
 
-def _expected(owned: OwnedPath) -> ExpectedFile:
+def expected_file(owned: OwnedPath) -> ExpectedFile:
     """Describe one owned file to the managed restoration."""
     return ExpectedFile(owned.path, owned.physical or owned.path, EVIDENCE_DOMAINS[owned.domain], owned.baseline.sha256, owned.planned.sha256)
 
