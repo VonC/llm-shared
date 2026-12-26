@@ -21,8 +21,9 @@ it), and the cross-site status contract of `test_codepage_tdd.py` keeps the two
 release launchers only.
 
 Step 10 of v0.14.0 build-release-lifecycle gives `pre` its own channel in the
-release launcher, which git-cliff has no use for: `_without_pre` removes those
-blocks first, and everything left must still be the same text.
+release launcher, which git-cliff has no use for: `_without_builds` removes those
+blocks first, and everything left must still be the same text. Step 11 adds the
+gate status of an ordinary `post` there, inside the same two places.
 """
 
 from __future__ import annotations
@@ -59,8 +60,8 @@ def _cut(text: str, start: str, end: str) -> str:
     return text[:first] + text[text.index(end, first):]
 
 
-def _without_pre(text: str) -> str:
-    """Remove what the release launcher does for `pre` alone."""
+def _without_builds(text: str) -> str:
+    """Remove what the release launcher does for `pre` and `post` alone."""
     text = _cut(text, 'set "_release_pre="\n', "REM Self-locate")
     text = _cut(text, "if defined _release_pre goto handoff_engine\n", '"%_release_root%\\%_release_environment%')
     text = _cut(text, ":engine_status\n", _CAPTURE)
@@ -75,8 +76,8 @@ def _macros(text: str) -> dict[str, str]:
 
 
 def test_gcliff_is_the_release_launcher_with_four_changes() -> None:
-    """Status 69 first, the gcliff-batch entry, the dynamic status, no normalization; all but the `pre` channel is the release launcher's."""
-    release = _without_pre(_source("bin/release_workflow.bat"))
+    """Status 69 first, the gcliff-batch entry, the dynamic status, no normalization; all but the `pre` channel and the `post` status is the release launcher's."""
+    release = _without_builds(_source("bin/release_workflow.bat"))
     expected = (release.replace('set "_release_status=2"\n', f'set "_release_status=69"\n{_STATUS_NOTE}')
                 .replace("--entry-kind explicit-batch -- %*", "--entry-kind gcliff-batch -- %*")
                 .replace(_CAPTURE + _NORMALIZATION, _DYNAMIC + "goto cleanup\n"))

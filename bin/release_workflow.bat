@@ -1,6 +1,8 @@
 @echo off
 setlocal DisableDelayedExpansion
 set "_release_pre="
+set "_release_gate="
+if "%~1"=="post" goto gate_status
 if not "%~1"=="pre" goto launch
 REM Only pre calls a file in the caller's scope, so only it looks at the caller's expansion mode.
 endlocal
@@ -8,6 +10,22 @@ set "release_handoff_mode=0"
 if "!!"=="" set "release_handoff_mode=1"
 setlocal DisableDelayedExpansion
 set "_release_pre=1"
+goto launch
+:gate_status
+REM The post of an ordinary build ends with the status of its gate, the last argument, even when no engine can run.
+REM The post of a release, named by the option or by its handoff, always ends with the engine's status.
+if defined release_transaction goto launch
+set "_release_gate=1"
+:gate_word
+if "%~1"=="" goto launch
+set "_release_word=%~1"
+if "%_release_word:~0,13%"=="--transaction" goto gate_of_release
+set "_release_gate=1"
+for %%S in (0 2 3) do if "%_release_word%"=="%%S" set "_release_gate=%%S"
+shift /1
+goto gate_word
+:gate_of_release
+set "_release_gate="
 :launch
 REM An inherited variable of this name would hide every status below.
 set "ERRORLEVEL="
@@ -155,4 +173,9 @@ endlocal
 :cleanup
 if defined _release_cp "%SystemRoot%\System32\chcp.com" %_release_cp% >nul 2>&1
 if defined _release_pre goto handoff_exit
+if not defined _release_gate goto finish
+if "%_release_gate%"=="0" if not "%_release_status%"=="0" set "_release_gate=1"
+if not "%_release_gate%"=="%_release_status%" >&2 echo The post of this build ended with status %_release_status%; with its gate, the build ends with status %_release_gate%.
+set "_release_status=%_release_gate%"
+:finish
 endlocal & exit /b %_release_status%

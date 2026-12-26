@@ -66,7 +66,7 @@ def test_only_pre_has_its_output_redirected() -> None:
 def test_the_expansion_mode_of_the_caller_is_read_outside_the_own_scope() -> None:
     """The first scope ends before the question and a new one starts after it."""
     assert ('endlocal\nset "release_handoff_mode=0"\nif "!!"=="" set "release_handoff_mode=1"\n'
-            'setlocal DisableDelayedExpansion\nset "_release_pre=1"\n:launch\n') in _LAUNCHER
+            'setlocal DisableDelayedExpansion\nset "_release_pre=1"\ngoto launch\n:gate_status\n') in _LAUNCHER
 
 
 def test_an_inherited_errorlevel_variable_hides_no_status() -> None:
@@ -120,7 +120,8 @@ def test_a_path_is_escaped_only_for_a_caller_with_delayed_expansion() -> None:
 
 def test_every_way_out_restores_the_code_page_then_cleans_up() -> None:
     """The restoration comes after the call, then the directory goes and the four variables of the boundary."""
-    assert ("%_release_cp% >nul 2>&1\nif defined _release_pre goto handoff_exit\nendlocal & exit /b %_release_status%") in _LAUNCHER
+    assert ("%_release_cp% >nul 2>&1\nif defined _release_pre goto handoff_exit\n") in _LAUNCHER
+    assert _LAUNCHER.endswith("\n:finish\nendlocal & exit /b %_release_status%\n")
     way_out = _block(_LAUNCHER, ":handoff_exit", ":invalid_version")
     assert _in_order(way_out, 'if defined _release_out_dir rd /s /q "%_release_out_dir%"', "endlocal & ", "exit /b %_release_status%")
     assert [name for name in _OWN if f'set "{name}="' not in way_out] == []
