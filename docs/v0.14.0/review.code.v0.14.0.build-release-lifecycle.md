@@ -4385,3 +4385,581 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-2 -->
+
+## Round 1 by requestor - Step 9
+
+- Recorded: 2026-12-26T11:50:52+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 9
+- Outcome: request
+
+### Review identity for step 9 build-release-lifecycle (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+Implementation step: 9
+Review round: 1
+
+### Code review evidence for step 9 build-release-lifecycle (round 1)
+
+request_index_tree: e4194843b5d34f34bb9fb5f53476d558116e2593
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): let a transaction confirm a result
+group 1 path: tools/release_workflow/lifecycle/messages.py
+group 1 path: tools/release_workflow/lifecycle/pending.py
+group 1 path: tools/release_workflow/lifecycle/recover.py
+group 1 path: tools/release_workflow/lifecycle/restoration.py
+group 1 path: tools/release_workflow/lifecycle/transaction.py
+group 2: feat(release): commit exactly the planned files
+group 2 path: tools/release_workflow/lifecycle/committer.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_committer/__init__.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_committer/test_lifecycle_committer_tdd.py
+group 3: feat(release): prepare a release up to its gate
+group 3 path: tools/release_workflow/lifecycle/dirty.py
+group 3 path: tools/release_workflow/lifecycle/preflight.py
+group 3 path: tools/release_workflow/lifecycle/preparation.py
+group 3 path: tools/release_workflow/lifecycle/tooling.py
+group 3 path: tests/unit/tools/release_workflow/preparation_support.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_preparation/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_failures_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_tdd.py
+group 4: docs(build-release-lifecycle): record step 9 validation
+group 4 path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: tests/unit/tools/release_workflow/preparation_support.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_committer/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_committer/test_lifecycle_committer_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_preparation/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_failures_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_tdd.py
+staged path: tools/release_workflow/lifecycle/committer.py
+staged path: tools/release_workflow/lifecycle/dirty.py
+staged path: tools/release_workflow/lifecycle/messages.py
+staged path: tools/release_workflow/lifecycle/pending.py
+staged path: tools/release_workflow/lifecycle/preflight.py
+staged path: tools/release_workflow/lifecycle/preparation.py
+staged path: tools/release_workflow/lifecycle/recover.py
+staged path: tools/release_workflow/lifecycle/restoration.py
+staged path: tools/release_workflow/lifecycle/tooling.py
+staged path: tools/release_workflow/lifecycle/transaction.py
+```
+
+### Validation scope for step 9 build-release-lifecycle (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 9 build-release-lifecycle (round 1)
+
+Step 9 is fully implemented.
+
+- **Tests and coverage**: `ghog day --full=speed --whole-suite` ended with exit 0:
+  every test passes, coverage is 100, with 0 duration outliers and 0 exclusions.
+- **Static checks**: `check.bat` passes: ty, pyright, ruff, radon, vulture, file
+  size, Markdown and end of file.
+- **Architecture**: both domains keep writing their own files; the restoration is
+  the one `recover` runs. Git, files, mutex, clock and token are ports.
+- **Performance**: every pass is linear, and the record path is authorized once per
+  transaction instead of at each of its writes.
+- **Features**: every shipped command behaves as before; no command calls the
+  preparation yet.
+
+### Implementation report for step 9 build-release-lifecycle (round 1)
+
+- **`committer.py`**: commits the planned bytes of the owned paths, moves the branch
+  and updates their index entries, each a durable intent. Step 12 reuses it.
+- **`preparation.py`**: `begin_release` writes the first record; `prepare_release` runs
+  the writes up to the kept lock; `undo` restores after a failure, and `regain`
+  takes the lock back first when it was already left.
+
+Differences from the plan's text:
+
+- `commit` is a method of `Committer`, which holds the adapters it needs.
+- `begin_release` is separate from `prepare_release`, so Step 10 can check the
+  invocation identifier just before the first record.
+- `PreparedRelease` also carries the notices of the writes, for stderr.
+- The prepared release of the tests is in the new `preparation_support.py`, not in
+  `lifecycle_support.py`.
+- `preflight.py`, `transaction.py`, `dirty.py`, `tooling.py`, `restoration.py`,
+  `recover.py`, `pending.py` and `messages.py` changed too: helpers they had are
+  now shared, and `ReleasePlan` carries the invocation it was planned with.
+
+Points worth a close look:
+
+- `Transaction.confirm` records again a result this process received and could not
+  record. Only then may a tag it created be removed; without it the design's rule
+  for an unconfirmed tag would stop the restoration.
+- A domain whose transition took back all its writes is recorded as proved failed.
+  A user's edit found there is then left alone instead of being a conflict.
+- A busy repository mutex at the tag also stops the restoration of the branch, so
+  that release ends `incomplete`, status 3, and `crel` settles it.
+- A failed `regain` is status 3, since nothing was restored.
+- The refusal of a reused invocation identifier stays with Step 10, as the plan says.
+
+No exclusion was added or raised.
+
+Writer notes: `.reviews/a.build-release-lifecycle.step9.journal.md` and
+`.reviews/a.build-release-lifecycle.step9.handoff.md`.
+
+### Change summary for step 9 build-release-lifecycle (round 1)
+
+Groups of `a.commit`, in order:
+
+1. `feat(release): let a transaction confirm a result`
+2. `feat(release): commit exactly the planned files`
+3. `feat(release): prepare a release up to its gate`
+4. `docs(build-release-lifecycle): record step 9 validation`
+
+Staged paths (17):
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/preparation_support.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_committer/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_committer/test_lifecycle_committer_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preparation/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_failures_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_tdd.py`
+- `tools/release_workflow/lifecycle/committer.py`
+- `tools/release_workflow/lifecycle/dirty.py`
+- `tools/release_workflow/lifecycle/messages.py`
+- `tools/release_workflow/lifecycle/pending.py`
+- `tools/release_workflow/lifecycle/preflight.py`
+- `tools/release_workflow/lifecycle/preparation.py`
+- `tools/release_workflow/lifecycle/recover.py`
+- `tools/release_workflow/lifecycle/restoration.py`
+- `tools/release_workflow/lifecycle/tooling.py`
+- `tools/release_workflow/lifecycle/transaction.py`
+
+### Writer response for step 9 build-release-lifecycle (round 1)
+
+Writer response:
+
+This is the first round: there is no earlier feedback and no disagreement.
+
+### Reviewer focus for step 9 build-release-lifecycle (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-9-round-1 -->
+
+## Round 1 by reviewer - Step 9
+
+- Recorded: 2026-12-26T11:59:52+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 9
+- Outcome: answer
+
+### Assessed index identity for step 9 build-release-lifecycle (exchange 1) (round 1)
+
+Baseline index tree: e4194843b5d34f34bb9fb5f53476d558116e2593
+
+Assessed index tree: b0b4eeb99b30b18984f2ca7751c84a9e85ee6a96
+
+### Implementation check for step 9 build-release-lifecycle (exchange 1) (round 1)
+
+Result:
+
+No. Step 9 has NOT been fully implemented.
+
+The commit, tag and retained-lock preparation paths are present, but the version apply is not bound to the locked plan. `preparation.py:233` calls `set_versions` with inputs and a target; `version_transition.py:210` detects and plans again from a fresh file view. The transaction's owned paths and the commit bytes still come from the earlier `ReleasePlan`. A source appearing between the initial `require_files(..., BASELINE)` check and that fresh scan can therefore be written outside the recorded scope.
+
+The plumbing commit uses planned bytes and the captured parent, the branch and owned index entries have conditional updates, and tag creation checks both spellings under the repository mutex. The failure tests cover file, record and Git boundaries, tag uncertainty, signing, retention and regain. The new finding concerns the additional version-domain scan between those boundaries. It is a static finding; the late-source counterexample was not executed in this review.
+
+Validation plan effects:
+
+Updated only the exact Step 9 validation rows: the first sentence is the required No verdict, followed by a concrete Missing work for Step 9 list. The notes explain the unbound inventory and the absent late-source and late-edit regressions. The attributable validation patch is staged. The documentation group's body in `a.commit` now describes the incomplete verdict; group membership, order and subjects are unchanged. The umbrella and other step rows are unchanged.
+
+### Pre-repair mandatory checks and coverage for step 9 build-release-lifecycle (exchange 1) (round 1)
+
+The requestor reports a green `ghog day --full=speed --whole-suite`, measured coverage 100%, zero duration outliers and zero exclusions. These are requestor results; the reviewer did not repeat the full walk or measure coverage.
+
+One reviewer `ghog check` ran. `ghog status` confirms `state=done`, `exit=0`, ended 2026-12-26T11:57:43+01:00, and the fresh completed log says all checks passed. The PowerShell verification wrapper omitted required modules, but the same run was observed running, its freshness marker was restored before completion, and the final log timestamp is newer than that marker. No duplicate check was launched. Focused tests were not run because the blocking issue follows from the static call path and requires a new writer regression.
+
+The gate measures `tools`, with its configured omissions; it makes no coverage claim for the test support or initializers. Static review found the existing failure matrix and commit tests, but no case adds a new version source after the initial file check and before the version domain's scan. No measured line-coverage deficit or unreferenced support symbol was established; the missing behavioral cases remain required.
+
+### Resolved validation set and sources for step 9 build-release-lifecycle (exchange 1) (round 1)
+
+The request records `ghog day --full=speed --whole-suite`, source project, with whole-suite speed fingerprint `686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6`. The command agrees with the project's built-in default completed with the bound whole-suite selector. The reviewer did not execute this requestor-owned command.
+
+### Resolver drift and direction for step 9 build-release-lifecycle (exchange 1) (round 1)
+
+No resolver drift was found. The request's project command and whole-suite speed selector agree with the current contract.
+
+### Repository state around validation for step 9 build-release-lifecycle (exchange 1) (round 1)
+
+The request and baseline index are `e4194843b5d34f34bb9fb5f53476d558116e2593`. The assessed index is `b0b4eeb99b30b18984f2ca7751c84a9e85ee6a96`. The recorded pre-edit validation blob and attribution command identify only the reviewer's Step 9 metadata patch. The boundary comparison reports the exact validation plan and `<index>`, plus ignored `a.ghog.log`; no other tracked or untracked validation side effect is reported. The umbrella digest is unchanged: `f83d5a00a1ee52a7e11775d47aeecfba5c731bb045933f5aefc78dac61855e7a`.
+
+### Repair inventory for step 9 build-release-lifecycle (exchange 1) (round 1)
+
+Repairs made:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`: staged review metadata only, recording the No verdict and missing work; polishing-only.
+- `a.commit`: ignored review metadata only, making the documentation body match the verdict; no membership, order or subject change.
+- No implementation or test repair was made.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/preparation_support.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_committer/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_committer/test_lifecycle_committer_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preparation/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_failures_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_tdd.py`
+- `tools/release_workflow/lifecycle/committer.py`
+- `tools/release_workflow/lifecycle/dirty.py`
+- `tools/release_workflow/lifecycle/messages.py`
+- `tools/release_workflow/lifecycle/pending.py`
+- `tools/release_workflow/lifecycle/preflight.py`
+- `tools/release_workflow/lifecycle/preparation.py`
+- `tools/release_workflow/lifecycle/recover.py`
+- `tools/release_workflow/lifecycle/restoration.py`
+- `tools/release_workflow/lifecycle/tooling.py`
+- `tools/release_workflow/lifecycle/transaction.py`
+
+### Commit plan assessment for step 9 build-release-lifecycle (exchange 1) (round 1)
+
+The independent explicit-root checker returns `state=valid`, `ready=true`, seventeen staged paths, four ordered groups and no diagnostics. I read `a.commit`. The order is shared transaction helpers, owned-path committer, preparation, then Step 9 validation. File membership, conventional subjects and the updated documentation body remain accurate. This mechanical pass does not establish implementation completeness.
+
+### Findings and boundaries for step 9 build-release-lifecycle (exchange 1) (round 1)
+
+Unresolved findings:
+
+- P1: Bind the version domain to the locked write set before applying it. `preparation.py:233` invokes a fresh `set_versions` plan instead of the captured `ReleasePlan.versions`. For example, after `require_files` passes, use the record-writer callback at the version-domain possibly-applied mark to create a detectable `package.json` with an older release version. The domain's fresh scan will update it, while the record, commit and restoration still enumerate only the original paths. The later committer check visits only those recorded paths and cannot catch this expansion. Apply the locked version plan with its captured baselines, or reject every inventory and capture difference before the first domain write; add regressions for both a new source and an existing source edited at that boundary.
+
+Boundary-crossing work:
+
+- No boundary-crossing repair was made. The writer may need an explicit locked-plan application path in the version-domain API; the reviewer left implementation and tests unchanged.
+
+### Writer instructions for step 9 build-release-lifecycle (exchange 1) (round 1)
+
+Make the version application use the locked inventory, captures and writes, with the existing checked transition preserving those captured comparisons. Reject new, disappeared or changed sources before issuing a domain write; checking a fresh result after it has already been applied is insufficient. Add unit tests using the version-domain intent/record callback to add a new `package.json` and to edit an existing source after the initial file check. Assert that no unowned path is changed, late user bytes are preserved, no release commit is created, and restoration remains confined to recorded paths. Refresh Step 9 validation and the required requestor evidence, then publish the revised staged tree for another review.
+
+### Decision rationale for step 9 build-release-lifecycle (exchange 1) (round 1)
+
+Identity, attributable staged metadata and independent commit-plan checks pass. The reviewer check is green. Completeness, behavioral test coverage and resolution of findings fail because a fresh version-domain plan can expand the transaction's write set beyond its locked record. The readiness floor is incomplete. Recommend changes-requested; this advisory answer authorizes no commit.
+
+### Final reviewer decision for step 9 build-release-lifecycle (exchange 1) (round 1)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-9-round-1 -->
+
+## Round 2 by requestor - Step 9
+
+- Recorded: 2026-12-26T12:10:49+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 9
+- Outcome: request
+
+### Review identity for step 9 build-release-lifecycle (round 2)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+Implementation step: 9
+Review round: 2
+
+### Code review evidence for step 9 build-release-lifecycle (round 2)
+
+request_index_tree: 77103adb4f080ec80f0f69adc4599abedda24f1e
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): let a transaction confirm a result
+group 1 path: tools/release_workflow/lifecycle/messages.py
+group 1 path: tools/release_workflow/lifecycle/pending.py
+group 1 path: tools/release_workflow/lifecycle/recover.py
+group 1 path: tools/release_workflow/lifecycle/restoration.py
+group 1 path: tools/release_workflow/lifecycle/transaction.py
+group 2: feat(release): commit exactly the planned files
+group 2 path: tools/release_workflow/lifecycle/committer.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_committer/__init__.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_committer/test_lifecycle_committer_tdd.py
+group 3: feat(release): apply a recorded version plan
+group 3 path: tools/release_workflow/version_transition.py
+group 3 path: tests/unit/tools/release_workflow/test_version_transition/test_version_lifecycle_tdd.py
+group 4: feat(release): prepare a release up to its gate
+group 4 path: tools/release_workflow/lifecycle/dirty.py
+group 4 path: tools/release_workflow/lifecycle/preflight.py
+group 4 path: tools/release_workflow/lifecycle/preparation.py
+group 4 path: tools/release_workflow/lifecycle/tooling.py
+group 4 path: tests/unit/tools/release_workflow/preparation_support.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_preparation/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_failures_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_tdd.py
+group 5: docs(build-release-lifecycle): record step 9 validation
+group 5 path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: tests/unit/tools/release_workflow/preparation_support.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_committer/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_committer/test_lifecycle_committer_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_preparation/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_failures_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_tdd.py
+staged path: tests/unit/tools/release_workflow/test_version_transition/test_version_lifecycle_tdd.py
+staged path: tools/release_workflow/lifecycle/committer.py
+staged path: tools/release_workflow/lifecycle/dirty.py
+staged path: tools/release_workflow/lifecycle/messages.py
+staged path: tools/release_workflow/lifecycle/pending.py
+staged path: tools/release_workflow/lifecycle/preflight.py
+staged path: tools/release_workflow/lifecycle/preparation.py
+staged path: tools/release_workflow/lifecycle/recover.py
+staged path: tools/release_workflow/lifecycle/restoration.py
+staged path: tools/release_workflow/lifecycle/tooling.py
+staged path: tools/release_workflow/lifecycle/transaction.py
+staged path: tools/release_workflow/version_transition.py
+```
+
+### Validation scope for step 9 build-release-lifecycle (round 2)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 9 build-release-lifecycle (round 2)
+
+Step 9 is fully implemented.
+
+- **Tests and coverage**: `ghog day --full=speed --whole-suite` ended with exit 0:
+  every test passes, coverage is 100, with 0 duration outliers and 0 exclusions.
+- **Static checks**: `check.bat` passes: ty, pyright, ruff, radon, vulture, file
+  size, Markdown and end of file.
+- **Architecture**: both domains keep writing their own files; the restoration is
+  the one `recover` runs. Git, files, mutex, clock and token are ports.
+- **Performance**: every pass is linear, and the record path is authorized once per
+  transaction instead of at each of its writes.
+- **Features**: every shipped command behaves as before; no command calls the
+  preparation yet.
+
+### Implementation report for step 9 build-release-lifecycle (round 2)
+
+Changed since round 1:
+
+- `tools/release_workflow/version_transition.py`: new `apply_version_plan`, for a caller
+  that recorded its plan. `set_versions` behaves as before; both share `_owned_call`.
+- `tools/release_workflow/lifecycle/preparation.py`: the version domain is applied from
+  the locked plan.
+- `test_version_lifecycle_tdd.py` and `test_lifecycle_preparation_failures_tdd.py`: the
+  requested regressions, and two more cases.
+- The validation plan describes the fix. `a.commit` has a new third group for
+  `version_transition.py` and its test.
+
+Everything else is as it was in round 1.
+
+The transcript of round 1 stays unstaged, as the exchange asks.
+
+No exclusion was added or raised.
+
+Writer notes: `.reviews/a.build-release-lifecycle.step9.journal.md` and
+`.reviews/a.build-release-lifecycle.step9.handoff.md`.
+
+### Change summary for step 9 build-release-lifecycle (round 2)
+
+Groups of `a.commit`, in order:
+
+1. `feat(release): let a transaction confirm a result`
+2. `feat(release): commit exactly the planned files`
+3. `feat(release): apply a recorded version plan`
+4. `feat(release): prepare a release up to its gate`
+5. `docs(build-release-lifecycle): record step 9 validation`
+
+Staged paths (19):
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/preparation_support.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_committer/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_committer/test_lifecycle_committer_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preparation/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_failures_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_tdd.py`
+- `tests/unit/tools/release_workflow/test_version_transition/test_version_lifecycle_tdd.py`
+- `tools/release_workflow/lifecycle/committer.py`
+- `tools/release_workflow/lifecycle/dirty.py`
+- `tools/release_workflow/lifecycle/messages.py`
+- `tools/release_workflow/lifecycle/pending.py`
+- `tools/release_workflow/lifecycle/preflight.py`
+- `tools/release_workflow/lifecycle/preparation.py`
+- `tools/release_workflow/lifecycle/recover.py`
+- `tools/release_workflow/lifecycle/restoration.py`
+- `tools/release_workflow/lifecycle/tooling.py`
+- `tools/release_workflow/lifecycle/transaction.py`
+- `tools/release_workflow/version_transition.py`
+
+### Writer response for step 9 build-release-lifecycle (round 2)
+
+Writer response:
+
+The round 1 finding is accepted and fixed; there is no disagreement.
+
+- **P1, versions planned again after the lock**: confirmed. A source that appeared
+  after the first file check was written outside the recorded paths. The
+  preparation now calls `apply_version_plan` with `ReleasePlan.versions`. It reads the
+  sources again and compares the whole plan, before any evidence or write.
+  Any difference stops the release and names the files.
+- **Regressions of the release**: at the record that marks the versions as started, a
+  `package.json` with an older version appears, or `version.txt` is edited. No file is
+  written, the late bytes stay, no commit is made, the recorded paths are those of
+  the plan, and the release ends `restored`.
+- **A later moment**: a third test adds the `package.json` once the evidence exists. The
+  read-back finds it, `version.txt` goes back and the new file is never touched.
+- **Regressions of the version domain**: a source that appears, appears without a
+  version, disappears or changes stops `apply_version_plan` with no evidence.
+- **The changelog**: `apply_release_changelog` already received the locked plan, so it
+  needed no change.
+- **Validation plan**: the verdict is back to Yes, the missing work is removed, and the
+  fix is described. The body of the documentation commit matches it.
+
+### Reviewer focus for step 9 build-release-lifecycle (round 2)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-9-round-2 -->
+
+## Round 2 by reviewer - Step 9
+
+- Recorded: 2026-12-26T12:16:32+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 9
+- Outcome: answer
+
+### Assessed index identity for step 9 build-release-lifecycle (exchange 1) (round 2)
+
+Baseline index tree: 77103adb4f080ec80f0f69adc4599abedda24f1e
+
+Assessed index tree: 800b2ac45335799e75736e7adebd133acf738808
+
+### Implementation check for step 9 build-release-lifecycle (exchange 1) (round 2)
+
+Result:
+
+Yes. Step 9 has been fully implemented.
+
+The carried finding is resolved. Preparation now passes `ReleasePlan.versions` to `apply_version_plan`. The version domain compares a fresh complete plan, including source inventory, visible records, claims, captures and edits, with that locked plan before any evidence or write. The checked transition then applies those captured writes. A later source cannot expand the recorded write set.
+
+The new release regressions add a source or edit an existing source at the version-domain intent boundary and assert no file write, no commit, preserved user bytes and unchanged recorded scope. A further case adds a source after evidence creation and confirms rollback without touching that source. The domain tests cover appearance, appearance without a version, disappearance and edits. The existing committer, tag, failure-matrix, retention and regain checks remain applicable. No blocking architecture, line-budget, coverage or feature-integrity defect was found. Normal plan comparison is linear; only refusal diagnostics sort changed paths.
+
+Validation plan effects:
+
+The exact Step 9 validation section has the required Yes verdict and no missing-work section. I added reviewer round 2 evidence to its unit-test subsection and described the refusal-only diagnostic sort in its performance subsection. The attributable metadata patch is staged. No other step or umbrella row changed. No implementation or test repair was made, and `a.commit` needed no amendment.
+
+### Pre-repair mandatory checks and coverage for step 9 build-release-lifecycle (exchange 1) (round 2)
+
+The requestor reports `ghog day --full=speed --whole-suite` exit 0, measured coverage 100%, zero outliers and zero exclusions. These remain requestor results; the reviewer did not repeat the walk or measure coverage.
+
+The reviewer ran each permitted command once for round 2: the bound `ghog affected --no-cov --scope-file=<round scope>` completed at 2026-12-26T12:13:12+01:00 with `exit=0`, and `ghog check` completed at 12:15:15+01:00 with `exit=0`. Both freshness checks passed, and `ghog status` confirmed each completed run. No further command from their printed next-step lines was run.
+
+Static review confirms the new API and call-site regressions exercise the fix. The coverage gate measures `tools` with its configured omissions; no percentage is claimed for test support or initializers. No unreferenced top-level helper or missing behavioral case was identified in the changed scope.
+
+### Resolved validation set and sources for step 9 build-release-lifecycle (exchange 1) (round 2)
+
+The request and current project default resolve to `ghog day --full=speed --whole-suite`, source project, with whole-suite speed fingerprint `686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6`. The reviewer used the exact core-owned round scope for the focused command, without measuring coverage.
+
+### Resolver drift and direction for step 9 build-release-lifecycle (exchange 1) (round 2)
+
+No resolver drift was found. The project default and bound whole-suite selector agree with the request.
+
+### Repository state around validation for step 9 build-release-lifecycle (exchange 1) (round 2)
+
+The request and baseline index are `77103adb4f080ec80f0f69adc4599abedda24f1e`. The assessed index is `800b2ac45335799e75736e7adebd133acf738808`. The attribution command proves the reviewer's patch to the exact validation plan. The final comparison reports only that tracked path and `<index>`, with ignored check logs; it reports no untracked side effect or other tracked validation change. The umbrella digest is unchanged: `f83d5a00a1ee52a7e11775d47aeecfba5c731bb045933f5aefc78dac61855e7a`.
+
+### Repair inventory for step 9 build-release-lifecycle (exchange 1) (round 2)
+
+Repairs made:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`: staged reviewer evidence and the diagnostic-cost qualification only; polishing review metadata.
+- No implementation or test repair was made.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/preparation_support.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_committer/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_committer/test_lifecycle_committer_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preparation/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_failures_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_tdd.py`
+- `tests/unit/tools/release_workflow/test_version_transition/test_version_lifecycle_tdd.py`
+- `tools/release_workflow/lifecycle/committer.py`
+- `tools/release_workflow/lifecycle/dirty.py`
+- `tools/release_workflow/lifecycle/messages.py`
+- `tools/release_workflow/lifecycle/pending.py`
+- `tools/release_workflow/lifecycle/preflight.py`
+- `tools/release_workflow/lifecycle/preparation.py`
+- `tools/release_workflow/lifecycle/recover.py`
+- `tools/release_workflow/lifecycle/restoration.py`
+- `tools/release_workflow/lifecycle/tooling.py`
+- `tools/release_workflow/lifecycle/transaction.py`
+- `tools/release_workflow/version_transition.py`
+
+### Commit plan assessment for step 9 build-release-lifecycle (exchange 1) (round 2)
+
+The independent explicit-root checker returns `state=valid`, `ready=true`, nineteen staged paths, five ordered groups and no diagnostics. I read `a.commit`; the new recorded-version-plan group precedes preparation, and the documentation body matches the Yes verdict. Membership, dependency order, conventional subjects and bodies are accurate. No amendment is needed.
+
+### Findings and boundaries for step 9 build-release-lifecycle (exchange 1) (round 2)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 9 build-release-lifecycle (exchange 1) (round 2)
+
+No further Step 9 rework is requested. Present this advisory commit-ready result at the existing human convergence gate. A human choice remains required before committing or advancing the owning workflow.
+
+### Decision rationale for step 9 build-release-lifecycle (exchange 1) (round 2)
+
+All six readiness-floor results pass: exact identity, complete scoped implementation, green reviewer checks with static coverage assessment, attributable staged scope, resolution of the carried finding with no new blocker, and accurate independently checked commit grouping. This round made no substantive repair. Recommend commit-ready as an advisory result; it authorizes no commit.
+
+### Final reviewer decision for step 9 build-release-lifecycle (exchange 1) (round 2)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-9-round-2 -->
+
+## Round 2 by human - Step 9 - human-confirmation
+
+- Recorded: 2026-12-26T12:21:25+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 9
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-2 -->
