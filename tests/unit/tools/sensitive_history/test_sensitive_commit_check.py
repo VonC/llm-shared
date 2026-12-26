@@ -6,6 +6,8 @@ strict pyright gate no longer flags unknown parameter or argument types.
 The repository cases supply exact Git protocol records through typed doubles,
 preserving staged additions, renames, empty-tree handling, blob batching, and
 hook outcomes without repeated Windows process startup.
+Empty rule files only warn, unless the user asked for rules in Git's
+configuration, which the tests declare and never read from this computer.
 """
 
 from __future__ import annotations
@@ -30,6 +32,7 @@ from tools.sensitive_history.sensitive_commit_check import (
     check_staged_blobs,
     main,
     repository_root,
+    rules_required,
     staged_blob_paths,
 )
 
@@ -251,6 +254,15 @@ def test_message_check_is_redacted_and_main_returns_hook_statuses(
     assert main(["--root", str(pending_repo), "staged"]) == 0
 
 
+def _declare_requirement(monkeypatch: pytest.MonkeyPatch, *, required: bool) -> None:
+    """Declare whether the user asked for rules, instead of reading this computer's Git configuration."""
+
+    def declared(_root: Path) -> bool:
+        return required
+
+    monkeypatch.setattr(check, "rules_required", declared)
+
+
 def test_empty_rule_files_warn_and_do_not_block_commits(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -280,6 +292,7 @@ def test_empty_rule_files_warn_and_do_not_block_commits(
         "configured_shared_replacement_file",
         configured_file,
     )
+    _declare_requirement(monkeypatch, required=False)
 
     assert main(["--root", str(repo), "staged"]) == 0
     warning = capsys.readouterr().err
@@ -290,6 +303,56 @@ def test_empty_rule_files_warn_and_do_not_block_commits(
     configured[0] = missing
     assert main(["--root", str(repo), "staged"]) == ERROR
     assert "cannot read replacement file" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("command", ["staged", "message"])
+def test_empty_rule_files_block_only_whoever_asked_for_rules(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+) -> None:
+    """With the setting on, both hooks return 2 and name it, instead of the warning."""
+    def resolve_root(root: Path) -> Path:
+        return root.resolve()
+
+    def no_shared_file(_root: Path) -> None:
+        return None
+
+    monkeypatch.setattr(check, "repository_root", resolve_root)
+    monkeypatch.setattr(history_scan, "configured_shared_replacement_file", no_shared_file)
+    _declare_requirement(monkeypatch, required=True)
+    message = tmp_path / "message"
+    message.write_text("safe subject\n", encoding="utf-8")
+
+    arguments = [command] if command == "staged" else [command, str(message)]
+    assert main(["--root", str(tmp_path), *arguments]) == ERROR
+    error = capsys.readouterr().err
+    assert "no sensitive replacement rules configured, and sensitive.requireRules is set" in error
+    assert "skipped" not in error
+
+
+@pytest.mark.parametrize(("output", "required"), [(b"true\n", True), (b"false\n", False), (None, False)])
+def test_rules_are_required_only_by_an_explicit_setting(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    output: bytes | None,
+    *,
+    required: bool,
+) -> None:
+    """Git fails for a setting nobody made or that is no boolean, and that keeps the warning."""
+    calls: list[tuple[str, ...]] = []
+
+    def configured(_root: Path, *args: str) -> bytes:
+        calls.append(args)
+        if output is None:
+            message = "git config failed"
+            raise HistoryScanError(message)
+        return output
+
+    monkeypatch.setattr(check, "_git", configured)
+    assert rules_required(tmp_path) is required
+    assert calls == [("config", "--type=bool", "--get", "sensitive.requireRules")]
 
 
 def test_configuration_and_git_errors_fail_closed(

@@ -125,12 +125,23 @@ Commit blocked; sensitive content was not printed.
 | --- | --- |
 | `0` | The pending content is clean, or the existing rule files are empty and the hook printed a warning that protection is inactive |
 | `1` | Sensitive content was found; commit blocked |
-| `2` | Rules, repository state, Git, or message input could not be checked reliably |
+| `2` | No rule is configured while `sensitive.requireRules` is set, or rules, repository state, Git, or message input could not be checked reliably |
 
 An existing but empty shared-and-local rule set is a visible no-op so the
 default bootstrap file does not prevent commits. Missing configured files,
 unreadable or invalid rules, and other configuration failures still fail
-closed. Git's `--no-verify` bypasses client-side hooks; enforce an equivalent
+closed.
+
+To block commits on your own computer while no rule is configured, set this in
+your Git configuration. It is off by default, so nobody else is affected:
+
+```sh
+git config --global sensitive.requireRules true
+```
+
+The hooks then return `2` instead of the warning.
+
+Git's `--no-verify` bypasses client-side hooks; enforce an equivalent
 server-side check when bypass must be prohibited.
 
 ## Source layout
