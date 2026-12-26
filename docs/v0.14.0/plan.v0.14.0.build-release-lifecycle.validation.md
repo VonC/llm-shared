@@ -1274,8 +1274,11 @@ No feature lost.
 
 ### Analysis of Step 9 implementation state
 
-Not started. Step 9 is not implemented because no code writes a release commit
-or tag; `set_versions` and `apply_release_changelog` have no lifecycle caller.
+Yes. Step 9 has been fully implemented.
+
+`prepare_release` takes the locked plan of Step 8 to a commit, an unvalidated tag
+and a lock kept for the build, and undoes everything when a write fails. No
+command calls it yet: Step 10 adds `pre`.
 
 ### Goal for Step 9
 
@@ -1292,27 +1295,146 @@ at once when any write fails.
 
 ### What was implemented for Step 9
 
-_(empty — no check has taken place yet.)_.
+- **Commit**: `committer.py` stores the planned bytes through the filters of their
+  paths, builds the tree from the captured HEAD, and records the index entries
+  before the first intent. The commit object, the branch move and the index
+  update follow, each an intent. A file no longer holding what was written stops
+  it before anything is stored.
+- **First record**: `begin_release` writes it from the plan. It holds the owned paths,
+  the work kept under the option, the fingerprint and both free tag names.
+- **Order**: `prepare_release` writes the admission file, the version sources, the
+  generated changelog, the commit, `tag-message.txt` and the tag. It then records
+  what the gate starts from, enters `awaiting-gate` and leaves the lock.
+- **Tag**: the object holds the prepared message byte for byte, with the user as
+  tagger at the instant the release started. The ref is created under the
+  repository mutex, after both spellings are checked again there.
+- **Versions bound to the plan** (code review, round 1): the version domain used to
+  plan again from the files it found, so a source that appeared late could be
+  written outside the recorded paths. `apply_version_plan` now reads the sources
+  again and refuses, before any evidence or write, whatever differs from the
+  locked plan. `versions set` keeps planning for itself.
+- **Edits made meanwhile**: a file changed since the plan is found before the first
+  write, and one changed between the two domains is refused by the changelog
+  transition. Both keep the edit and end `restored`. A file changed after the
+  engine wrote it is a conflict, as the design says: status 3, its original named.
+- **Failed domain**: a domain that took back all its writes is recorded as proved
+  failed, so a user's edit in it does not block the restoration of the rest.
+- **Results the record missed**: when a write succeeds and its result cannot be
+  recorded, `Transaction.confirm` records it again before the restoration. Without
+  it, a tag this process had just created would have read as possibly someone
+  else's. When the second attempt fails too, the tag stays as a conflict.
+- **After the lock was left**: `regain` resumes the transaction as any other process
+  would, then `undo` restores. A lock or a record that cannot be taken back leaves
+  the release awaiting its gate, status 3, and names `crel`.
+- **Admission file**: it must be a new `a.*` file directly in the artifact home and
+  not one of the engine's own `a.release-*` names. Anything else is refused with
+  status 2 before the record.
+- **Plan of Step 8 completed**: `ReleasePlan` now carries the invocation whose
+  declarations it was made with, so the writes use the same ones, and gives the
+  planned bytes of each owned path.
+- **Left to Step 10**: the refusal of an invocation identifier some record already
+  holds, and the lookup of the build owner, which the ports receive here.
+- **Test support**: the prepared release is in the new `preparation_support.py`. The
+  plan named `lifecycle_support.py`, which stays as it was.
+- **Validation evidence**: `ghog day --full=speed --whole-suite` ended with exit 0 and
+  coverage 100.
+- **Line counts**: `committer.py` has 113 lines, `preparation.py` 319 and the largest
+  test file 424. No split was needed.
 
 ### New types or classes introduced for Step 9
 
-_(empty — no check has taken place yet.)_.
+- `CommitRequest`: the captured HEAD, the planned bytes, the subject and whether to
+  sign.
+- `Committer`: the adapters of one project and the commit they make.
+- `PreparationError`: a release that stopped before its gate, with its status and
+  its report.
+- `PreparationPorts`: the committer, the build owner, the file writes, the token and
+  the ports of the transaction.
+- `PreparedRelease`: the commit, the tag object, the token and the notices.
 
 ### Architecture check for Step 9
 
-_(empty — no check has taken place yet.)_.
+- **Existing writers kept**: the versions and the changelog are written by their own
+  transitions, under the lifecycle's lock and identity. The preparation orders
+  them and never writes one of their files.
+- **One restoration**: `undo` calls the restoration of Step 7, the one `recover` uses.
+- **Shared commit**: `committer.py` knows neither tags nor changelogs, so Step 12 can
+  use it for a snapshot.
+- **Injected boundaries**: Git, files, mutex, clock, token and process probe are
+  ports with production defaults.
+- **Dependency direction**: the preparation depends on both domains, and neither
+  imports it.
+- **Helpers opened**: `expected_file`, `working_digest`, `Transaction.leave` and the
+  recovery wording are now shared, instead of being repeated.
+
+No, there is nothing that needs to be addressed.
 
 ### Performance check for Step 9
 
-_(empty — no check has taken place yet.)_.
+- **Files**: each owned file is read twice more by the preparation, once before the
+  first write and once before the commit. The version sources are detected again
+  under the domain, as `versions set` does.
+- **Git**: one blob per written file, and one adapter call each for the tree, the
+  commit, the branch, the index entries and the tag. The signing setting and the
+  identities are asked once more before the first write. One listing of the
+  worktree gives the gate entry.
+- **Record**: a release writes about 25 versions of it, whatever the project's size.
+  Its path is now authorized once per transaction. The writer still checks it at
+  each write.
+- **Order of growth**: every pass is linear in the owned paths or in the differences
+  of the worktree.
+
+The recorded-plan comparison is linear in its inventory and captures. Only a
+refusal sorts the changed paths for its diagnostic, O(k log k) for k changed
+paths. No new quadratic scan was found.
+
+No, there is no performance issue that needs to be addressed.
 
 ### Unit test coverage check for Step 9
 
-_(empty — no check has taken place yet.)_.
+- **`committer.py`**: `test_lifecycle_committer/` compares the commit with the declared
+  one, and covers the filters, the file mode, unrelated staged work, a changed
+  file, a staged owned entry, a moved branch and the signing flags.
+- **`preparation.py`**: `test_lifecycle_preparation/` covers the order, the tag and its
+  class, the critical section, the first record, the gate entry, the admission
+  file, the order of retention, and `regain` with a lost record or a lost lock.
+- **Failures**: the second file fails each file write, each evidence write, each
+  version of the record and each Git write, the latter before and after its
+  effect. A full run counts the file and record writes, so a new one shows.
+- **Late sources**: a `package.json` that appears, or a `version.txt` edited, when the
+  versions are marked as started stops the release with no file written and no
+  commit. One that appears during the writes takes them back, untouched itself.
+- **`version_transition.py`**: a recorded plan is applied as it is, and a source that
+  appeared, disappeared or changed since is named before any evidence.
+- **Archives**: a created and a deleted archive are part of the file failures and of
+  one failure after every file is written.
+- **Interruptions**: the process also ends after each version of the record of a
+  curated release, and `recover` restores in another process.
+- **Changed modules**: `transaction.py`, `dirty.py`, `preflight.py`, `restoration.py`,
+  `recover.py`, `pending.py`, `tooling.py`, `messages.py` and `version_transition.py`
+  stay at 100.
+- **Scope of the evidence**: `pyproject.toml` measures `tools`, which holds both new
+  modules. Test support carries no coverage percentage.
+
+- **Reviewer replacement check (round 2)**: the bound whole-suite
+  `ghog affected --no-cov --scope-file=<round scope>` completed with exit 0 and
+  a fresh log. Static review confirms that `apply_version_plan` compares the full
+  inventory and captures before evidence or writes, and the new regressions
+  preserve late user bytes without expanding the recorded paths. The carried
+  finding is resolved. Coverage was not measured again by the reviewer.
+
+No, there is no unit-tested class below 100% that needs completing.
 
 ### Feature integrity for Step 9
 
-_(empty — no check has taken place yet.)_.
+- **`versions set`**: it behaves as before. The part a lifecycle caller uses is now
+  shared with `apply_version_plan`.
+- **`recover`**: it behaves as before. Its private helper that passes the lock on is
+  now `Transaction.leave`, with the same warning.
+- **Preflight**: its checks and messages are unchanged. Its plan has one more field.
+- **`brel`**: the old alias stays until the step that replaces it.
+
+No feature lost.
 
 ---
 
