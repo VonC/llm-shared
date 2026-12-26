@@ -1593,8 +1593,11 @@ No feature lost.
 
 ### Analysis of Step 11 implementation state
 
-Not started. Step 11 is not implemented because `post` is not a command and
-nothing can append `[valid]` to a release tag.
+Yes. Step 11 has been fully implemented.
+
+`post` receives the status of a gate. An ordinary build gets it back, and a
+release is validated or restored. `pre rel` is available, so `build.bat rel` makes
+a complete local release; `snap` stays refused until Step 12.
 
 ### Goal for Step 11
 
@@ -1614,27 +1617,140 @@ ordinary build status.
 
 ### What was implemented for Step 11
 
-_(empty — no check has taken place yet.)_.
+- **Three forms**: `--transaction` is a retry, a nonempty `release_transaction` a
+  release, and anything else an ordinary build. They are tested in that order.
+- **Ordinary build**: a status from 0 to 3 is returned unchanged and any other gives 1,
+  with the raw value on stderr. Nothing is read or written.
+- **First result**: it is accepted only for a record that awaits its gate, from the
+  recorded build owner, with the token whose digest the record holds. The check
+  runs before the lock and again under it. A refusal is status 2 and records
+  nothing.
+- **Recorded result**: it is written before anything moves, and never changes. The same
+  result continues or acknowledges the release; another one is status 2.
+- **Retry**: it continues a recorded result only. Without one, only `crel` settles the
+  release.
+- **Identity**: `check_identity` compares HEAD, the branch, the tag, each owned file, its
+  index entry and the tooling with the record. Each difference is named, and one
+  is enough to leave the release unvalidated.
+- **Release of the tooling by itself**: its HEAD may move to the release commit only. That
+  commit has one parent, the captured HEAD, and changes only owned paths, none
+  of them an executable input.
+- **Consumer gate**: another tracked file that the gate changed is named in a warning and
+  kept. Untracked output is ignored.
+- **Finalization**: a new tag object repeats the target, name and tagger, with one
+  `[valid]` line more. It is read back, then takes the place of the unvalidated
+  one by compare and swap, under the repository mutex.
+- **Outcome**: the tag is read again after the attempt and alone decides: `validated` 0,
+  `unvalidated` 1 or `unresolved` 1. Nothing is rolled back after a green gate.
+- **Stop during finalization**: a retry that finds the valid object finishes without a
+  second replacement. With the unvalidated object, every check runs again.
+- **Red gate**: the checked restoration of Step 9 runs. Restored is 1, incomplete 3.
+- **Restoration already begun**: a green release that someone started to undo is never
+  validated, status 3.
+- **Launcher**: for an ordinary `post`, a red gate status is the exit status whatever the
+  engine returned, and an engine that fails after a green gate gives 1. This
+  holds when no engine can start. A call with `--transaction` or a handoff always
+  ends with the engine's status.
+- **Tooling minimum**: an ordinary `post` warns below it. The two release forms read no
+  declaration, so `Handler.record_only` tells them apart by the request and the
+  environment.
+- **One more Git read**: `GitQueries.commit_change` gives the parents and the changed paths
+  of a commit, from one `diff-tree` call. The plan did not list `git_queries.py`;
+  the rule for the tooling's own release needs it.
+- **Shared parts**: `completed` moved from `recover.py` to `restoration.py`, and
+  `messages.finish` words the ways on for `post` and for a pending release.
+- **Native record**: milestone `step-11` has five more checks. They cover 55 calls of the
+  launcher, green and red releases, a build killed during its gate, a launcher
+  that cannot run `post`, and retries from a fresh shell.
+- **Last-failed rule**: the native gate runs the real `pytest` on a small suite. A release
+  runs the last failed test alone, or none when that set is empty.
+- **Scenario file**: the new scenarios are in `lifecycle_native_releases.py`, since
+  `lifecycle_native_scenarios.py` would have passed 550 lines.
+- **Validation evidence**: `ghog day --full=speed --whole-suite` ended with exit 0 and
+  coverage 100.
+- **Line counts**: `post.py` has 292 lines, `validation.py` 179, `cli.py` 331 and the largest
+  new test file 469. `post.py` needed no split.
 
 ### New types or classes introduced for Step 11
 
-_(empty — no check has taken place yet.)_.
+- `PostCommand`: the handler, with its three forms.
+- `PostPorts`: the project, its tag objects, the tooling's queries, the ancestry and
+  the record's boundaries.
+- `_Finalization`: the validation of one release after its green gate.
+- `GateFailedError`: the cause a restoration reports after a red gate.
+- `ReleaseView`: one reading of a release and of its tooling.
+- `Finding`: one part of the release that differs, with both values.
+- `CommitChange`: the parents and the changed paths of a commit.
 
 ### Architecture check for Step 11
 
-_(empty — no check has taken place yet.)_.
+- **Observation and decision**: `observe` reads, and `check_identity` and `gate_changes`
+  compare without any read. Tests can change one value of a view.
+- **One restoration**: a red gate goes through `preparation.undo`, as a failed `pre` does.
+- **One proof of a valid tag**: `recover` and `post` share `completed`.
+- **Injected boundaries**: Git, processes, files, clock and mutex are ports with
+  production defaults.
+- **Dependency direction**: `cli.py` imports `post.py` only when `post` runs, and nothing
+  of the lifecycle imports it.
+- **Launcher**: it knows the last argument, one option and one variable. It knows
+  nothing of a record.
+
+No, there is nothing that needs to be addressed.
 
 ### Performance check for Step 11
 
-_(empty — no check has taken place yet.)_.
+- **Ordinary build**: no file and no Git call of its own.
+- **Release**: one read of the record before the lock and one under it, the owned files,
+  and one status listing for each repository. The tooling's own release lists
+  its repository once.
+- **Network**: `post` contacts no remote.
+- **Launcher**: it starts no more program for `post` than before.
+- **Order of growth**: owned-file checks are linear in the owned paths, and ref
+  checks make a fixed number of intent scans. The tooling fingerprint and
+  warning lists sort differing path names, so their comparison is
+  `O(d log d)` for `d` differing paths.
+
+No, there is no performance issue that needs to be addressed.
 
 ### Unit test coverage check for Step 11
 
-_(empty — no check has taken place yet.)_.
+- **`post.py`**: `test_lifecycle_post_tdd.py` covers the ordinary statuses, each binding
+  refusal, every finalization failure and the red gate.
+  `test_lifecycle_post_retry_tdd.py` covers each recorded state, the malformed
+  ids, and an id that a simulated `pre rel` has just issued.
+- **`validation.py`**: `test_lifecycle_validation/` changes one thing at a time, for a
+  consumer and for the tooling's own release.
+- **`git_queries.py`**: vector tests hold the form of Git's answer for an ordinary, a
+  merge, an empty and a first commit.
+- **`cli.py`**: `test_cli/` holds the class of each form of `post`.
+- **Batch file**: `test_release_post_status_tdd.py` applies the launcher's rule to nine
+  statuses and checks its lines as text. `test_gcliff_source_tdd.py` still
+  compares both launchers.
+- **Native record**: `test_lifecycle_native_evidence/` repeats the catalog with the five
+  new checks.
+- **Scope of the evidence**: `pyproject.toml` measures `tools`. The batch files, the
+  recorder and its scenarios carry no coverage percentage.
+
+- **Independent review, round 1**: the request-time index matched. The reviewer
+  ran the bound `ghog affected --no-cov` scope and `ghog check` once each; both
+  ended with exit 0 on 2026-12-26. Static inspection covered first-result
+  binding, identity checks, interrupted finalization, red-gate restoration and
+  launcher status mapping. All eleven retained native observations passed,
+  with matching LF-normalized digests for their 22 listed sources and a passing
+  recorder timeout proof. The reviewer did not repeat the native scenarios or
+  the requestor-owned full coverage walk.
+
+No, there is no unit-tested class below 100% that needs completing.
 
 ### Feature integrity for Step 11
 
-_(empty — no check has taken place yet.)_.
+- **Ordinary builds**: they now end with the status of their gate, no longer with the
+  refusal of a missing `post`.
+- **Other commands**: the launcher treats them as before, and `gcliff.bat` is unchanged.
+- **`recover`**: its behavior and its messages are the same.
+- **`brel`**: the old alias stays until the step that replaces it.
+
+No feature lost.
 
 ---
 
