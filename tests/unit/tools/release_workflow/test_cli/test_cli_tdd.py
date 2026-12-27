@@ -271,8 +271,8 @@ def test_changelog_inputs_fail_before_any_read(argv: list[str], message: str, tm
 
 
 def test_only_the_finished_commands_ship() -> None:
-    """`version`, `versions`, `changelog` and `fixes`, then `recover` with Step 7 of build-release-lifecycle, `pre`, `post` and `snapshot` with Steps 10 to 12."""
-    assert set(cli.SHIPPED_HANDLERS) == {"version", "versions", "changelog", "fixes", "recover", "pre", "post", "snapshot"}
+    """`version`, `versions`, `changelog` and `fixes`, then `recover` with Step 7 of build-release-lifecycle, `pre`, `post`, `snapshot`, `status` and `cleanup` with Steps 10 to 13."""
+    assert set(cli.SHIPPED_HANDLERS) == {"version", "versions", "changelog", "fixes", "recover", "pre", "post", "snapshot", "status", "cleanup"}
 
 
 _TRANSACTION = "20261216T101502-8f3c2a91d04e7b65"
@@ -346,6 +346,7 @@ def test_every_shipped_operation_has_one_class() -> None:
         ("pre", ()): MinimumClass.WARNS, ("pre", ("prj_error", "rel")): MinimumClass.WARNS,
         ("pre", ("rel",)): MinimumClass.STOPS, ("pre", ("snap", "minor")): MinimumClass.STOPS,
         ("snapshot", ("minor",)): MinimumClass.STOPS, ("post", ("0",)): MinimumClass.WARNS, ("recover", ()): MinimumClass.RECORD_ONLY,
+        ("status", ()): MinimumClass.WARNS, ("cleanup", ()): MinimumClass.WARNS,
     }
     assert {key: cli.SHIPPED_HANDLERS[key[0]].minimum_class(key[1]) for key in operations} == operations
     assert {name for name, _ in operations} == set(cli.SHIPPED_HANDLERS)

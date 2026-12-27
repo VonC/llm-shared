@@ -22,10 +22,10 @@ rejects them with status 2 before any read, as it rejects a stray token.
 any read: `--commit-list-lines` needs the version a revision names.
 
 Step 4 of v0.14.0 build-release-lifecycle parses the lifecycle options, which
-only the commands of Steps 10 to 13 take. Until those ship, every handler
-refuses them, naming the commands. Each handler also declares its class below
-the project's tooling minimum; `reads` names the operations of a writer that
-only read, so they warn instead of stopping.
+only the commands of Steps 10 to 13 take. Every other handler refuses them,
+naming the commands. Each handler also declares its class below the project's
+tooling minimum; `reads` names the operations of a writer that only read, so
+they warn instead of stopping.
 
 Step 5 sends the tokens of `pre` through its own scanner before `argparse`,
 which then sees the engine options alone: a build argument such as `-k` is
@@ -43,6 +43,9 @@ a release it reads no declaration, and only the request and the environment tell
 the two apart, so a handler may name that case in `record_only`.
 
 Step 12 ships `snapshot`, which stops below the minimum as the other writers do.
+
+Step 13 ships `status` and `cleanup`. Both work from the artifact home alone, so
+they only warn below the minimum. Every lifecycle option now has its command.
 """
 
 from __future__ import annotations
@@ -171,6 +174,31 @@ def _level(tokens: tuple[str, ...]) -> None:
     validate_tokens(tokens)
 
 
+def _status(context: InvocationContext) -> OperationResult:
+    """Report how an invocation ended."""
+    from tools.release_workflow.lifecycle.status import StatusCommand  # noqa: PLC0415
+
+    return StatusCommand()(context)
+
+
+def _cleanup(context: InvocationContext) -> OperationResult:
+    """List the engine files, and delete those that were shown and agreed to."""
+    from tools.release_workflow.lifecycle.cleanup import (  # noqa: PLC0415
+        CleanupCommand,
+    )
+
+    return CleanupCommand()(context)
+
+
+def _one_answer(request: InvocationRequest) -> None:
+    """Refuse a cleanup that is accepted and discarded at once."""
+    from tools.release_workflow.lifecycle.cleanup import (  # noqa: PLC0415
+        validate_cleanup,
+    )
+
+    validate_cleanup(request)
+
+
 SHIPPED_HANDLERS: Mapping[str, Handler] = MappingProxyType({
     "version": Handler(versions.show_version, minimum=MinimumClass.WARNS),
     "versions": Handler(versions.VersionsCommand(), validate_arguments=versions.validate_versions,
@@ -183,6 +211,8 @@ SHIPPED_HANDLERS: Mapping[str, Handler] = MappingProxyType({
     "post": Handler(_post, validate_arguments=_gate_status, minimum=MinimumClass.WARNS, options=frozenset({"transaction"}), record_only=_of_a_release),
     "snapshot": Handler(_snapshot, validate_arguments=_level, options=frozenset({"invocation", "admission-file"})),
     "recover": Handler(RecoverCommand(), minimum=MinimumClass.RECORD_ONLY),
+    "status": Handler(_status, minimum=MinimumClass.WARNS, options=frozenset({"invocation"})),
+    "cleanup": Handler(_cleanup, minimum=MinimumClass.WARNS, options=frozenset({"accept", "listing", "discard"}), validate_options=_one_answer),
 })
 
 
