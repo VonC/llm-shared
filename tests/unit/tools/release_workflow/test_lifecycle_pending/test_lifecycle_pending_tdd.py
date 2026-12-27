@@ -26,7 +26,7 @@ from tests.unit.tools.release_workflow.lifecycle_support import (
     record_at,
 )
 from tools.release_workflow.lifecycle.handoff import handoff_name
-from tools.release_workflow.lifecycle.pending import RootState, scan
+from tools.release_workflow.lifecycle.pending import BuildHandoff, RootState, scan
 from tools.release_workflow.lifecycle.record import GateResult, State
 from tools.release_workflow.lifecycle.transaction import RECORD_NAME, directory_name
 from tools.release_workflow.managed_evidence import CHANGELOG_DOMAIN, STANDALONE
@@ -80,12 +80,18 @@ def test_a_home_that_does_not_exist_holds_nothing(home: Home) -> None:
 
 
 def test_other_files_of_the_home_say_nothing(home: Home) -> None:
-    """Standalone evidence, an ordinary build's handoff, even renamed, and another tool's files."""
+    """Standalone evidence, an ordinary build's handoff that was renamed, and another tool's files."""
     home.evidence(STANDALONE)
-    home.handoff(BUILD, ordinary=True)
     home.handoff(BUILD, name="copy", ordinary=True)
     (home.path / "a.md").write_bytes(b"notes")
     assert _scan(home) == RootState()
+
+
+def test_the_handoff_of_an_ordinary_build_is_returned_apart(home: Home) -> None:
+    """With the build its first line names; it blocks nothing."""
+    path = home.handoff(BUILD, ordinary=True)
+    found = _scan(home)
+    assert (found, found.blocked) == (RootState(builds=(BuildHandoff(path, OWNER),)), False)
 
 
 def test_an_archived_set_is_out_of_sight(home: Home) -> None:

@@ -17,6 +17,9 @@ An empty transaction directory is what a stop leaves around the first or the
 last write of a record. It is residue and blocks nothing, unless evidence, a
 handoff or a retained lock says otherwise. Nothing below another directory is
 read, so a set a person moved into `a.release-archive/` is out of sight.
+
+Step 13 adds the handoffs of ordinary builds to what a scan returns. They say
+nothing about a transaction, but the inventory lists them once their build ended.
 """
 
 from __future__ import annotations
@@ -68,16 +71,29 @@ class KnownTransaction:
         """Return the transaction id."""
         return self.record.transaction
 
-    def describe(self) -> str:
-        """Name a pending transaction, its state, its record and the ways on; `build` is the build that may still run its gate."""
-        target = self.record.target.tag or self.record.target.version
-        line = f"the {self.record.kind} {self.identifier} of {target} is pending ({self.record.state}), recorded in {self.directory / RECORD_NAME}"
+    @property
+    def way(self) -> str:
+        """Name the command that ends a pending transaction; `build` is the build that may still run its gate."""
         if self.record.state in (State.FINALIZING, State.UNVALIDATED, State.UNRESOLVED):
-            return f"{line}; {finish(self.identifier)}"
+            return finish(self.identifier)
         if self.build is None or self.build is ProcessState.DEAD:
-            return f"{line}; {RECOVER}"
+            return RECOVER
         why = "still runs" if self.build is ProcessState.ALIVE else "may still run"
-        return f"{line}; its build {why}: once it has ended, {RECOVER}"
+        return f"its build {why}: once it has ended, {RECOVER}"
+
+    def describe(self) -> str:
+        """Name a pending transaction, its state, its record and the ways on."""
+        target = self.record.target.tag or self.record.target.version
+        return (f"the {self.record.kind} {self.identifier} of {target} is pending ({self.record.state}), "
+                f"recorded in {self.directory / RECORD_NAME}; {self.way}")
+
+
+@dataclass(frozen=True)
+class BuildHandoff:
+    """The handoff of an ordinary build, and that build when its first line names one."""
+
+    path: Path
+    owner: ProcessIdentity | None
 
 
 @dataclass(frozen=True)
@@ -109,6 +125,7 @@ class RootState:
     finished: tuple[KnownTransaction, ...] = ()
     residue: tuple[Path, ...] = ()
     orphans: tuple[Orphan, ...] = ()
+    builds: tuple[BuildHandoff, ...] = ()
 
     @property
     def finished_owners(self) -> frozenset[str]:
@@ -137,6 +154,7 @@ class _Scan:
         self._handoffs: dict[str, Path] = {}
         self._records: dict[str, tuple[Path, TransactionRecord]] = {}
         self._empty: dict[str, Path] = {}
+        self._builds: list[BuildHandoff] = []
         for path in entries:
             if path.name.startswith(DIRECTORY_PREFIX):
                 self._directory(path, path.name.removeprefix(DIRECTORY_PREFIX))
@@ -173,6 +191,8 @@ class _Scan:
             self._findings[identifier].append(Finding(path, f"it assigns another transaction, {handoff.identifier}"))
         elif handoff.belongs_to_transaction:
             self._handoffs[identifier] = path
+        elif handoff.identifier == identifier:
+            self._builds.append(BuildHandoff(path, handoff.owner))
 
     def _evidence_directory(self, entry: EvidenceEntry) -> None:
         """Keep a transaction's evidence under its owner, and name a directory whose owner cannot be read."""
@@ -212,7 +232,7 @@ class _Scan:
         known = [self._known(identifier, path, record, probe) for identifier, (path, record) in self._records.items()]
         return RootState(tuple(item for item in known if item.record.state.pending),
                          tuple(item for item in known if not item.record.state.pending),
-                         residue, _orphans(self._findings))
+                         residue, _orphans(self._findings), tuple(self._builds))
 
     def _known(self, identifier: str, path: Path, record: TransactionRecord, probe: Callable[[ProcessIdentity], ProcessState]) -> KnownTransaction:
         """Gather the files of a transaction, and ask about its build only while that build may run the gate."""
