@@ -1908,8 +1908,11 @@ No feature lost.
 
 ### Analysis of Step 13 implementation state
 
-Not started. Step 13 is not implemented because `status` and `cleanup` are not
-commands, and nothing lists the files a release leaves.
+Yes. Step 13 has been fully implemented.
+
+`status` gives one JSON answer about one invocation, and says so when something
+unreadable may hold it. `cleanup` deletes only files that were shown, that belong to
+finished work and that have not changed since.
 
 ### Goal for Step 13
 
@@ -1925,27 +1928,133 @@ and have not changed.
 
 ### What was implemented for Step 13
 
-_(empty — no check has taken place yet.)_.
+- **`status`**: one JSON object with the fields of the design. `found` needs exactly
+  one matching readable record, even beside other unreadable work. Two matching
+  records, or no match beside unreadable work, give `uncertain`; `none` is
+  missing proof. `pending_in_root` stands beside each answer.
+- **Without `--invocation`**: the report is about the transaction started last.
+- **On stderr**: what is pending, and the private tags of other runs with the state of
+  each run. The report itself has no capability, token or digest.
+- **Inventory**: the files of a finished transaction whose build is proved ended, the
+  handoff of an ordinary build that ended, and empty transaction directories. All else
+  that belongs to the engine is named with its reason, and never listed.
+- **Protected transaction**: a finished transaction beside an unexplained file of its own
+  id keeps all its files.
+- **`cleanup` in a console**: it lists, asks once, then deletes. While an unfinished
+  release keeps the lock it only lists, since the deletion would be refused.
+- **Handles**: `--listing` binds what is listed to a handle, once per checkout. An
+  acceptance or a discard writes the handle into the registry under the operation lock
+  before any deletion.
+- **Deletion**: handoff, tag message, evidence with each manifest last, record, directory.
+  Size and SHA-256 are read again before each file. A manifest or a record goes only when
+  a new listing shows it alone.
+- **Last ownership check**: just before a record goes, every evidence manifest at the top of
+  the home is read again. One that names the transaction, or that became unreadable since
+  the scan, keeps the record.
+- **A discrepancy**: it ends the deletion of that transaction, whose record stays. The
+  others go on, and the command ends with status 1.
+- **`pre`**: an ordinary build prints one line with the number and the size of the files
+  that can be deleted, or none when there is nothing. A file that disappears meanwhile
+  does not fail the build.
+- **`post`**: a validated release offers the deletion of its own files in a console, and
+  lists them by path otherwise. `release_non_interactive` counts as no console. A failure
+  there is a warning: the release stays validated, status 0.
+- **`pending.py`**: the scan now returns the handoffs of ordinary builds, which it only
+  ignored before, and the way to end a pending transaction is a property that `status`
+  shares. The plan did not list this file.
+- **One module for the cleanup**: `cleanup.py` has 492 lines, so the listing records and
+  the handles stay in it, and `listings.py` was not needed.
+- **Native record**: recorded again at `step-12`. Its sources now include `pending.py`,
+  `inventory.py` and `cleanup.py`.
+- **Validation evidence**: `ghog day --full=speed --whole-suite` ended with exit 0 and
+  coverage 100. No `rmtree` is in `tools/release_workflow/lifecycle`.
 
 ### New types or classes introduced for Step 13
 
-_(empty — no check has taken place yet.)_.
+- `StatusCommand` and `StatusPorts`: the `status` handler and its boundaries.
+- `ListedFile`, `ListedTransaction`, `EmptyDirectory` and `Listing`: what was shown.
+- `Settled`: what a scan shows to be finished and needed by no build.
+- `BuildHandoff`: the handoff of an ordinary build and that build.
+- `CleanupCommand` and `CleanupPorts`: the `cleanup` handler and its boundaries.
+- `Cleaner` and `Deletion`: the deletion of a listing, and what it did or left.
+- `Handles`: the live listings and the consumed handles.
+- `HandleError` and `StoppedError`: a handle that cannot be used, and a file that stays.
 
 ### Architecture check for Step 13
 
-_(empty — no check has taken place yet.)_.
+- **One scan**: `status`, the inventory and the deletion all start from `pending.scan`.
+- **One rule for what may go**: `settled` decides for the listing, for the counting line and
+  again for the deletion.
+- **One deletion**: `cleanup` and the offer of `post` call the same `Cleaner.delete`.
+- **Injected boundaries**: process states, the question, the removal, the clock and the refs
+  are ports with production defaults.
+- **Dependency direction**: `inventory.py` knows nothing of handles or commands. `cli.py`
+  imports both commands only when they run.
+- **No Git write**: `status` lists refs, and the cleanup only asks Git whether the artifact
+  home is tracked.
+
+No, there is nothing that needs to be addressed.
 
 ### Performance check for Step 13
 
-_(empty — no check has taken place yet.)_.
+- **Ordinary build**: it reads sizes, not contents, after the one scan it already made.
+- **Listing**: linear in the entries of the artifact home, plus one reading of each listed
+  file for its digest.
+- **Deletion**: one more scan and one more reading of each file. Before each record, one
+  listing of the home's names and one reading of the evidence manifests still there, as
+  the design asks. The cost is therefore the transactions deleted times those manifests.
+  Only a cleanup that a person or a caller accepted pays it, and the manifests are small.
+- **No sort was added.**
+
+No, there is no performance issue that needs to be addressed.
 
 ### Unit test coverage check for Step 13
 
-_(empty — no check has taken place yet.)_.
+- **`status.py`**: `test_lifecycle_status/` covers each state, each cause of `uncertain`, two
+  attempts side by side, an admitted attempt, private tags and secrets.
+- **`inventory.py`**: `test_lifecycle_inventory/` covers owners that live, ended or cannot be
+  judged, each kind of handoff, and the names that are never listed.
+- **`cleanup.py`**: `test_lifecycle_cleanup_tdd.py` covers the question and the handles, with
+  a collision, a replay, a race and a stop. `test_lifecycle_cleanup_deletion_tdd.py` covers
+  the order, and a file changed, added or made again before each ownership file.
+- **`post.py`**: `test_lifecycle_post_offer_tdd.py` covers yes, no, the list by path and an
+  answer that cannot be read, with the build still alive.
+- **`pre.py`, `pending.py` and `cli.py`**: their existing test folders have the new cases.
+- **AC11 and AC13**: each row of the design has a named test. The rows about a refused
+  identifier, a race for one and the admission file have theirs in
+  `test_lifecycle_pre_tdd.py` since Step 10.
+- **Scope of the evidence**: `pyproject.toml` measures `tools`. The recorder and its
+  scenarios carry no coverage percentage.
+- **One test of Step 9 made lighter**: it went over the CPU limit once, 0.125 s for 0.1 s. It
+  resolves the declarations once now, with every check kept, and takes 0.047 s.
+- **Review, round 1**: the reviewer found that the last ownership check trusted what the
+  scan had read of other transactions. The check reads the manifests again now. Tests
+  replace a known directory, rewrite a manifest in place and make one unreadable. All
+  three fail on the earlier code.
+
+- **Independent review, round 2**: the request-time index matched. The bound
+  `ghog affected --no-cov` scope and `ghog check` each ran once and ended with
+  exit 0 on 2026-12-27. Static review confirmed the cached-owner map was removed
+  and the final record check reads current evidence manifests. The new tests
+  cover directory replacement, an in-place owner change and newly unreadable
+  ownership. All twelve retained native observations passed, with matching
+  LF-normalized digests for their 32 listed sources and a passing timeout
+  proof. The reviewer did not repeat the native scenarios or the full coverage
+  walk. The round 1 finding is resolved.
+
+No, there is no unit-tested class below 100% that needs completing.
 
 ### Feature integrity for Step 13
 
-_(empty — no check has taken place yet.)_.
+- **Release**: `post` has the same outcome line and the same statuses. A validated release
+  adds its files after that line, on stderr.
+- **Ordinary builds**: stdout still holds the handoff path alone. The new line is on stderr,
+  and only when something can be deleted.
+- **Standalone writers**: they treat evidence as before, and an interrupted cleanup never
+  stops them.
+- **`recover`**: unchanged, with the same messages.
+
+No feature lost.
 
 ---
 
