@@ -10,7 +10,8 @@ It holds the catalog, the runner and the record; the scenarios are in
 `lifecycle_native_scenarios.py`. `--milestone` selects the cumulative due set,
 and later steps add theirs. Step 11 adds complete releases, whose scenarios are in
 `lifecycle_native_releases.py`, with the snapshot Step 12 adds: record them with
-`--milestone step-12`.
+`--milestone step-12`. Step 13 adds no check, but binds the modules that count and
+list the engine files, which every build and every validated release now runs.
 
 Each check runs in its own process, this module started with `--run-check`,
 through `run_contained` with the check's bound as deadline: a check that stalls
@@ -66,9 +67,9 @@ _LAUNCHER = (*_RECORDER, "bin/release_workflow.bat", f"{_RELEASE}/lifecycle/hand
 _BUILD = (*_LAUNCHER, f"{_TESTS}/lifecycle_consuming_project/build.bat")
 _ENGINE = (*_BUILD, f"{_RELEASE}/bootstrap.py", f"{_RELEASE}/executable_inputs.py", f"{_RELEASE}/cli.py", f"{_RELEASE}/results.py",
            f"{_RELEASE}/process_ancestry.py", f"{_RELEASE}/lifecycle/pre.py", f"{_RELEASE}/lifecycle/owner.py", f"{_RELEASE}/lifecycle/words.py",
-           f"{_RELEASE}/lifecycle/post.py")
+           f"{_RELEASE}/lifecycle/post.py", f"{_RELEASE}/lifecycle/pending.py", f"{_RELEASE}/lifecycle/inventory.py")
 _SETTLED = (*_ENGINE, *(f"{_RELEASE}/lifecycle/{name}.py" for name in (
-    "validation", "annotation", "preparation", "restoration", "recover", "record", "transaction")))
+    "validation", "annotation", "preparation", "restoration", "recover", "record", "transaction", "cleanup")))
 _SNAPSHOT = (*_SETTLED, f"{_RELEASE}/inputs.py", f"{_RELEASE}/version_transition.py", *(f"{_RELEASE}/lifecycle/{name}.py" for name in (
     "snapshot", "snapshot_inputs", "trusted_context", "preflight", "committer")))
 _FORMS: dict[str, object] = {"called": ["transaction", "build"], "refused": 26, "unexpected": [], "codepages_after": ["437"], "variables_left": [],
