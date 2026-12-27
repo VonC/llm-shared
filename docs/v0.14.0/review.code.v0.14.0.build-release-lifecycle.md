@@ -6044,3 +6044,738 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-1 -->
+
+## Round 1 by requestor - Step 13
+
+- Recorded: 2026-12-27T18:14:22+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 13
+- Outcome: request
+
+### Review identity for step 13 build-release-lifecycle (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+Implementation step: 13
+Review round: 1
+
+### Code review evidence for step 13 build-release-lifecycle (round 1)
+
+request_index_tree: e3f2d619ac4c81f9f3ae0fb6d5a410129c6bf138
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): list the deletable engine files
+group 1 path: tools/release_workflow/lifecycle/pending.py
+group 1 path: tools/release_workflow/lifecycle/inventory.py
+group 1 path: tests/unit/tools/release_workflow/test_lifecycle_pending/test_lifecycle_pending_tdd.py
+group 2: feat(release): delete only the engine files shown
+group 2 path: tools/release_workflow/lifecycle/cleanup.py
+group 2 path: tests/unit/tools/release_workflow/cleanup_support.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_inventory/__init__.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_inventory/test_lifecycle_inventory_tdd.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_cleanup/__init__.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_cleanup/test_lifecycle_cleanup_deletion_tdd.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_cleanup/test_lifecycle_cleanup_tdd.py
+group 3: feat(release): offer the files a release left
+group 3 path: tools/release_workflow/lifecycle/pre.py
+group 3 path: tools/release_workflow/lifecycle/post.py
+group 3 path: tests/unit/tools/release_workflow/post_support.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_offer_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_retry_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_tdd.py
+group 4: feat(release): report the outcome of one attempt
+group 4 path: tools/release_workflow/lifecycle/status.py
+group 4 path: tools/release_workflow/cli.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_status/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_status/test_lifecycle_status_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+group 5: test(release): record the native checks again
+group 5 path: tests/unit/tools/release_workflow/lifecycle_native_checks.py
+group 5 path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json
+group 5 path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py
+group 6: test(release): read the lock with less work
+group 6 path: tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_tdd.py
+group 7: docs(build-release-lifecycle): record step 13 validation
+group 7 path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: tests/unit/tools/release_workflow/cleanup_support.py
+staged path: tests/unit/tools/release_workflow/lifecycle_native_checks.py
+staged path: tests/unit/tools/release_workflow/post_support.py
+staged path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_cleanup/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_cleanup/test_lifecycle_cleanup_deletion_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_cleanup/test_lifecycle_cleanup_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_inventory/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_inventory/test_lifecycle_inventory_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json
+staged path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_pending/test_lifecycle_pending_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_offer_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_retry_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_status/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_status/test_lifecycle_status_tdd.py
+staged path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+staged path: tools/release_workflow/cli.py
+staged path: tools/release_workflow/lifecycle/cleanup.py
+staged path: tools/release_workflow/lifecycle/inventory.py
+staged path: tools/release_workflow/lifecycle/pending.py
+staged path: tools/release_workflow/lifecycle/post.py
+staged path: tools/release_workflow/lifecycle/pre.py
+staged path: tools/release_workflow/lifecycle/status.py
+```
+
+### Validation scope for step 13 build-release-lifecycle (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 13 build-release-lifecycle (round 1)
+
+Step 13 is fully implemented.
+
+- **Tests and coverage**: `ghog day --full=speed --whole-suite` ended with exit 0:
+  every test passes, coverage is 100, with 0 duration outliers and 0 exclusions.
+- **Static checks**: `check.bat` passes: ty, pyright, ruff, radon, vulture, file
+  size, Markdown and end of file.
+- **Native record**: the twelve checks of milestone `step-12` passed on this host,
+  and the committed record matches the staged sources.
+- **Architecture**: one scan, one rule for what may be deleted, and one deletion that
+  `cleanup` and `post` share.
+- **Performance**: an ordinary build reads sizes only. A deletion lists the names of the
+  artifact home once before each record, as the design asks.
+- **Features**: outcomes and statuses of releases are unchanged. The new lines are on
+  stderr.
+
+### Implementation report for step 13 build-release-lifecycle (round 1)
+
+- **`status.py`**: the JSON report for one invocation, or for the latest transaction,
+  and the private tags of other runs on stderr.
+- **`inventory.py`**: what can be deleted, in the order of its deletion, with size and
+  SHA-256, and the counting line of an ordinary build.
+- **`cleanup.py`**: the question of a console, the listings bound to handles, the ordered
+  deletion, and the offer `post` makes.
+- **`pre.py` and `post.py`**: the counting line, and the offer or the list by path after a
+  validated release. `cli.py` ships both commands.
+- **Native record**: recorded again at `step-12`, with three more modules bound.
+
+Differences from the plan's text:
+
+- `pending.py` changed and the plan did not list it: `listable` receives only the
+  scan's result, so the scan now returns the handoffs of ordinary builds.
+- `delete` is a method of `Cleaner`, which holds the artifact home and the boundaries.
+- `test_lifecycle_post_offer_tdd.py` is a new file, so that the two files of `post` stay
+  below the size limit.
+- One preparation test of Step 9 went over the CPU limit once in a full run. It resolves
+  the declarations once now, and every check stays.
+- `listings.py` was not needed: `cleanup.py` stays below 550 lines.
+
+Choices the design leaves open:
+
+- A deletion that had to leave something ends with status 1.
+- `--discard` without a live listing ends with status 1, like `--accept`. Both options
+  together are refused with status 2.
+- While a pending release keeps the lock, `cleanup` in a console lists without asking.
+- An ordinary build prints no counting line when nothing can be deleted.
+- A handoff whose first line names no build is never listed, only named.
+- A finished transaction beside an unexplained file of its own id is not listed.
+
+Points worth a close look:
+
+- The checks just before each manifest and each record, and what stays after each stop.
+- The handle goes into the registry before the listing record is removed, so a stop
+  between the two leaves a listing nobody can accept.
+- The build owner is ignored only for the transaction `post` just validated.
+- `uncertain` against `found` when something unreadable is in the same root.
+
+No exclusion was added or raised.
+
+Writer notes: `.reviews/a.build-release-lifecycle.step13.journal.md` and
+`.reviews/a.build-release-lifecycle.step13.handoff.md`.
+
+### Change summary for step 13 build-release-lifecycle (round 1)
+
+Groups of `a.commit`, in order:
+
+1. `feat(release): list the deletable engine files`
+2. `feat(release): delete only the engine files shown`
+3. `feat(release): offer the files a release left`
+4. `feat(release): report the outcome of one attempt`
+5. `test(release): record the native checks again`
+6. `test(release): read the lock with less work`
+7. `docs(build-release-lifecycle): record step 13 validation`
+
+Staged paths (28):
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/cleanup_support.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_checks.py`
+- `tests/unit/tools/release_workflow/post_support.py`
+- `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_cleanup/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_cleanup/test_lifecycle_cleanup_deletion_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_cleanup/test_lifecycle_cleanup_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_inventory/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_inventory/test_lifecycle_inventory_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pending/test_lifecycle_pending_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_offer_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_retry_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_status/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_status/test_lifecycle_status_tdd.py`
+- `tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py`
+- `tools/release_workflow/cli.py`
+- `tools/release_workflow/lifecycle/cleanup.py`
+- `tools/release_workflow/lifecycle/inventory.py`
+- `tools/release_workflow/lifecycle/pending.py`
+- `tools/release_workflow/lifecycle/post.py`
+- `tools/release_workflow/lifecycle/pre.py`
+- `tools/release_workflow/lifecycle/status.py`
+
+### Writer response for step 13 build-release-lifecycle (round 1)
+
+Writer response:
+
+This is the first round: there is no earlier feedback and no disagreement.
+
+### Reviewer focus for step 13 build-release-lifecycle (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-13-round-1 -->
+
+## Round 1 by reviewer - Step 13
+
+- Recorded: 2026-12-27T18:20:00+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 13
+- Outcome: answer
+
+### Assessed index identity for step 13 build-release-lifecycle (exchange 1) (round 1)
+
+Baseline index tree: e3f2d619ac4c81f9f3ae0fb6d5a410129c6bf138
+
+Assessed index tree: 615e0b9ca715448900741df4c77459e8d00ec10b
+
+### Implementation check for step 13 build-release-lifecycle (exchange 1) (round 1)
+
+Result:
+
+No. Step 13 has NOT been fully implemented.
+
+The status report, invocation matching, protected inventory, single-use listing handles, normal deletion order, console consent, and ordinary-build count are implemented. The final ownership proof is incomplete: a cached other-owner evidence path can be replaced during deletion and omitted from the fresh check before the affected transaction's record is removed. That violates the requirement to keep the record while evidence still needs it.
+
+The architecture otherwise separates scanning, selection and deletion and shares one cleaner between the command and `post`. Static review found a missing behavioral regression for this cache invalidation case. Existing line coverage and green tests do not establish that guarantee. Performance optimizations must retain the required current ownership proof.
+
+Readiness floor: exact identity passes; completeness fails on the ownership finding; executed reviewer checks pass but the behavioral coverage gap remains; staged attribution passes; one unresolved finding remains; `a.commit` is mechanically valid but its completion claim must await the fix.
+
+Validation plan effects:
+
+Updated only the exact Step 13 rows of `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`: changed the implementation conclusion to No, recorded missing ownership work and its regression, qualified architecture and feature integrity, and added reviewer evidence. No other step or umbrella row was changed.
+
+### Pre-repair mandatory checks and coverage for step 13 build-release-lifecycle (exchange 1) (round 1)
+
+The initial index `e3f2d619ac4c81f9f3ae0fb6d5a410129c6bf138` exactly matched the request-time tree. Baseline validation-state and the validation document's pre-edit blob were retained before metadata edits.
+
+The bound `ghog affected --no-cov --scope-file=.reviews/a.review-scope.code.v0.14.0.build-release-lifecycle.json` completed fresh with exit 0 at 2026-12-27 18:16:06+01:00; `ghog check` completed fresh with exit 0 at 18:17:52+01:00. Each ran once, with groundhog status confirming completion. Markdown validation after the metadata edits passed.
+
+The retained native record has twelve passing observations at milestone `step-12`, matching expected and observed values, bounded durations, and 32 listed LF-normalized source digests matching current files. The recorder timeout proof passed. The ownership-cache finding is a static trace through the new deletion code; no additional reproduction or native scenario was run by the reviewer.
+
+### Resolved validation set and sources for step 13 build-release-lifecycle (exchange 1) (round 1)
+
+The request and current resolver require `ghog day --full=speed --whole-suite`, source `project`, with the bound whole-suite speed scope. The requestor reports exit 0, coverage 100, zero duration outliers and zero exclusions. The reviewer did not repeat that requestor-owned walk or measure coverage.
+
+### Resolver drift and direction for step 13 build-release-lifecycle (exchange 1) (round 1)
+
+No drift. `.review-validation` is absent, so the built-in project default applies and is completed with the bound whole-suite selector. No additional mandatory command was declared by this step or request.
+
+### Repository state around validation for step 13 build-release-lifecycle (exchange 1) (round 1)
+
+The final assessed index is `615e0b9ca715448900741df4c77459e8d00ec10b`. Automated before/after comparison reports changes only to the exact Step 13 validation document and `<index>`, plus ignored reviewer logs. Manual review permits these attributable review metadata changes; no implementation, test, other tracked validation side effect or untracked side effect was introduced. The pre-existing unstaged protocol transcript remains outside the staged review subject.
+
+The applicable umbrella digest remains `f83d5a00a1ee52a7e11775d47aeecfba5c731bb045933f5aefc78dac61855e7a`.
+
+### Repair inventory for step 13 build-release-lifecycle (exchange 1) (round 1)
+
+Repairs made:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`: polishing-only review metadata. Recorded the No assessment, missing ownership work and regression, and independent reviewer evidence. Attribution was proved by the evidence launcher, and only that metadata patch was staged.
+  No substantive code or test repair was made. There was no literal `Human guidance:` block.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/cleanup_support.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_checks.py`
+- `tests/unit/tools/release_workflow/post_support.py`
+- `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_cleanup/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_cleanup/test_lifecycle_cleanup_deletion_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_cleanup/test_lifecycle_cleanup_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_inventory/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_inventory/test_lifecycle_inventory_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pending/test_lifecycle_pending_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_offer_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_retry_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_status/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_status/test_lifecycle_status_tdd.py`
+- `tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py`
+- `tools/release_workflow/cli.py`
+- `tools/release_workflow/lifecycle/cleanup.py`
+- `tools/release_workflow/lifecycle/inventory.py`
+- `tools/release_workflow/lifecycle/pending.py`
+- `tools/release_workflow/lifecycle/post.py`
+- `tools/release_workflow/lifecycle/pre.py`
+- `tools/release_workflow/lifecycle/status.py`
+
+### Commit plan assessment for step 13 build-release-lifecycle (exchange 1) (round 1)
+
+The independent checker returned state `valid`, ready `true`, with all 28 staged paths, seven ordered groups and no diagnostics. Membership, ordering and conventional subjects describe the staged topics. `a.commit` was left unchanged. Its Group 7 body says Step 13 is complete; that claim must be reconciled after the blocking ownership finding is fixed and reviewed.
+
+1. `feat(release): list the deletable engine files` (3 paths).
+2. `feat(release): delete only the engine files shown` (7 paths).
+3. `feat(release): offer the files a release left` (7 paths).
+4. `feat(release): report the outcome of one attempt` (6 paths).
+5. `test(release): record the native checks again` (3 paths).
+6. `test(release): read the lock with less work` (1 paths).
+7. `docs(build-release-lifecycle): record step 13 validation` (1 paths).
+
+### Findings and boundaries for step 13 build-release-lifecycle (exchange 1) (round 1)
+
+Unresolved findings:
+
+- [P2] Revalidate cached evidence ownership before deleting the record (`tools/release_workflow/lifecycle/cleanup.py:360`). `delete` captures a path-to-owner map once, then `_unclaimed` excludes every path cached under another transaction without checking its current directory or manifest. For example, the accepted listing contains A only (as in `post`'s own offer), while the initial scan also knows an evidence directory owned by B. After that scan but before A's final record check, an outside writer replaces that directory at the same path with valid evidence owned by A. The final top-level listing still excludes it using cached B ownership, so A's unchanged record is deleted even though evidence now names A. The evidence is then orphaned and `pending.scan` blocks later writers. This occurs before the specified final check, not in the acknowledged race after that check. Reuse an owner only after proving the current directory and manifest unchanged, or reread/fail closed. Add a regression replacing a known other-owner path during A's deletion and assert that A's record and the replacement evidence remain.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 13 build-release-lifecycle (exchange 1) (round 1)
+
+Fix the final ownership check within Step 13 and add the regression described in the finding. Preserve ownership proof when a previously known evidence path is replaced or its manifest changes before record deletion. Keep the affected record and replacement evidence, with the stop reported; retain the normal ordered deletion and other-transaction continuation behavior. Reassess the Step 13 validation rows and completion language, run the requestor-owned required validation green, refresh native evidence if its bound sources change, then publish the next review round. No commit is authorized.
+
+### Decision rationale for step 13 build-release-lifecycle (exchange 1) (round 1)
+
+Return `changes-requested`. The existing reviewer checks pass, but the final cleanup ownership guarantee is not complete and its regression is absent. One unresolved P2 finding blocks readiness.
+
+### Final reviewer decision for step 13 build-release-lifecycle (exchange 1) (round 1)
+
+Decision: changes-requested. The writer must address the concrete instructions and publish another review round. This advisory answer does not authorize a commit.
+
+<!-- review-entry-id: answer-step-13-round-1 -->
+
+## Round 2 by requestor - Step 13
+
+- Recorded: 2026-12-27T18:28:13+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 13
+- Outcome: request
+
+### Review identity for step 13 build-release-lifecycle (round 2)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+Implementation step: 13
+Review round: 2
+
+### Code review evidence for step 13 build-release-lifecycle (round 2)
+
+request_index_tree: dfab7e7b75714c897186d4ccdb61358e10a7b3f5
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): list the deletable engine files
+group 1 path: tools/release_workflow/lifecycle/pending.py
+group 1 path: tools/release_workflow/lifecycle/inventory.py
+group 1 path: tests/unit/tools/release_workflow/test_lifecycle_pending/test_lifecycle_pending_tdd.py
+group 2: feat(release): delete only the engine files shown
+group 2 path: tools/release_workflow/lifecycle/cleanup.py
+group 2 path: tests/unit/tools/release_workflow/cleanup_support.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_inventory/__init__.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_inventory/test_lifecycle_inventory_tdd.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_cleanup/__init__.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_cleanup/test_lifecycle_cleanup_deletion_tdd.py
+group 2 path: tests/unit/tools/release_workflow/test_lifecycle_cleanup/test_lifecycle_cleanup_tdd.py
+group 3: feat(release): offer the files a release left
+group 3 path: tools/release_workflow/lifecycle/pre.py
+group 3 path: tools/release_workflow/lifecycle/post.py
+group 3 path: tests/unit/tools/release_workflow/post_support.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_offer_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_retry_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_tdd.py
+group 4: feat(release): report the outcome of one attempt
+group 4 path: tools/release_workflow/lifecycle/status.py
+group 4 path: tools/release_workflow/cli.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_status/__init__.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_status/test_lifecycle_status_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+group 4 path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+group 5: test(release): record the native checks again
+group 5 path: tests/unit/tools/release_workflow/lifecycle_native_checks.py
+group 5 path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json
+group 5 path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py
+group 6: test(release): read the lock with less work
+group 6 path: tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_tdd.py
+group 7: docs(build-release-lifecycle): record step 13 validation
+group 7 path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: tests/unit/tools/release_workflow/cleanup_support.py
+staged path: tests/unit/tools/release_workflow/lifecycle_native_checks.py
+staged path: tests/unit/tools/release_workflow/post_support.py
+staged path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_cleanup/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_cleanup/test_lifecycle_cleanup_deletion_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_cleanup/test_lifecycle_cleanup_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_inventory/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_inventory/test_lifecycle_inventory_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json
+staged path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_pending/test_lifecycle_pending_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_offer_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_retry_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_status/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_status/test_lifecycle_status_tdd.py
+staged path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+staged path: tools/release_workflow/cli.py
+staged path: tools/release_workflow/lifecycle/cleanup.py
+staged path: tools/release_workflow/lifecycle/inventory.py
+staged path: tools/release_workflow/lifecycle/pending.py
+staged path: tools/release_workflow/lifecycle/post.py
+staged path: tools/release_workflow/lifecycle/pre.py
+staged path: tools/release_workflow/lifecycle/status.py
+```
+
+### Validation scope for step 13 build-release-lifecycle (round 2)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 13 build-release-lifecycle (round 2)
+
+Step 13 is fully implemented.
+
+- **Tests and coverage**: `ghog day --full=speed --whole-suite` ended with exit 0:
+  every test passes, coverage is 100, with 0 duration outliers and 0 exclusions.
+- **Static checks**: `check.bat` passes: ty, pyright, ruff, radon, vulture, file
+  size, Markdown and end of file.
+- **Native record**: the twelve checks of milestone `step-12` passed on this host,
+  and the committed record matches the staged sources.
+- **Architecture**: one scan, one rule for what may be deleted, and one deletion that
+  `cleanup` and `post` share.
+- **Performance**: an ordinary build reads sizes only. An accepted deletion reads the
+  evidence manifests still present once before each record, as the design asks.
+- **Features**: outcomes and statuses of releases are unchanged. The new lines are on
+  stderr.
+
+### Implementation report for step 13 build-release-lifecycle (round 2)
+
+- **`status.py`**: the JSON report for one invocation, or for the latest transaction,
+  and the private tags of other runs on stderr.
+- **`inventory.py`**: what can be deleted, in the order of its deletion, with size and
+  SHA-256, and the counting line of an ordinary build.
+- **`cleanup.py`**: the question of a console, the listings bound to handles, the ordered
+  deletion, and the offer `post` makes.
+- **`pre.py` and `post.py`**: the counting line, and the offer or the list by path after a
+  validated release. `cli.py` ships both commands.
+- **Native record**: recorded again at `step-12`, with three more modules bound.
+
+Differences from the plan's text:
+
+- `pending.py` changed and the plan did not list it: `listable` receives only the
+  scan's result, so the scan now returns the handoffs of ordinary builds.
+- `delete` is a method of `Cleaner`, which holds the artifact home and the boundaries.
+- `test_lifecycle_post_offer_tdd.py` is a new file, so that the two files of `post` stay
+  below the size limit.
+- One preparation test of Step 9 went over the CPU limit once in a full run. It resolves
+  the declarations once now, and every check stays.
+- `listings.py` was not needed: `cleanup.py` stays below 550 lines.
+
+Choices the design leaves open:
+
+- A deletion that had to leave something ends with status 1.
+- `--discard` without a live listing ends with status 1, like `--accept`. Both options
+  together are refused with status 2.
+- While a pending release keeps the lock, `cleanup` in a console lists without asking.
+- An ordinary build prints no counting line when nothing can be deleted.
+- A handoff whose first line names no build is never listed, only named.
+- A finished transaction beside an unexplained file of its own id is not listed.
+
+Changed since round 1:
+
+- `Cleaner._unclaimed` reads every evidence manifest as it is now. The map of owners is gone.
+- A manifest that became unreadable since the scan keeps the record.
+- Four tests are new, and the native record was made again.
+
+Points worth a close look:
+
+- The checks just before each manifest and each record, and what stays after each stop.
+- What the last check costs: the transactions deleted times the manifests still present.
+- The handle goes into the registry before the listing record is removed, so a stop
+  between the two leaves a listing nobody can accept.
+- The build owner is ignored only for the transaction `post` just validated.
+- `uncertain` against `found` when something unreadable is in the same root.
+
+No exclusion was added or raised.
+
+Writer notes: `.reviews/a.build-release-lifecycle.step13.journal.md` and
+`.reviews/a.build-release-lifecycle.step13.handoff.md`.
+
+### Change summary for step 13 build-release-lifecycle (round 2)
+
+Groups of `a.commit`, in order:
+
+1. `feat(release): list the deletable engine files`
+2. `feat(release): delete only the engine files shown`
+3. `feat(release): offer the files a release left`
+4. `feat(release): report the outcome of one attempt`
+5. `test(release): record the native checks again`
+6. `test(release): read the lock with less work`
+7. `docs(build-release-lifecycle): record step 13 validation`
+
+Staged paths (28):
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/cleanup_support.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_checks.py`
+- `tests/unit/tools/release_workflow/post_support.py`
+- `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_cleanup/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_cleanup/test_lifecycle_cleanup_deletion_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_cleanup/test_lifecycle_cleanup_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_inventory/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_inventory/test_lifecycle_inventory_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pending/test_lifecycle_pending_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_offer_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_retry_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_status/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_status/test_lifecycle_status_tdd.py`
+- `tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py`
+- `tools/release_workflow/cli.py`
+- `tools/release_workflow/lifecycle/cleanup.py`
+- `tools/release_workflow/lifecycle/inventory.py`
+- `tools/release_workflow/lifecycle/pending.py`
+- `tools/release_workflow/lifecycle/post.py`
+- `tools/release_workflow/lifecycle/pre.py`
+- `tools/release_workflow/lifecycle/status.py`
+
+### Writer response for step 13 build-release-lifecycle (round 2)
+
+Writer response:
+
+The finding is right, and it is fixed.
+
+- **Cause**: the scan's owners were kept to avoid reading the manifests of other
+  transactions again. A replaced directory made that memory wrong.
+- **Fix**: `_unclaimed` reads every evidence manifest at the top of the home just before a
+  record goes. The map of owners is removed, not refined: file times and sizes would
+  prove less than the content.
+- **Unreadable manifests**: one that became unreadable since the scan may name the
+  transaction, so the record stays. One the scan could not read either is pending
+  already, and does not stop a finished transaction. A directory without a manifest
+  names nobody.
+- **Tests**: a known directory of another owner replaced under the same name, with only the
+  first transaction accepted; a manifest rewritten in place; a manifest that became
+  unreadable. All three fail on the code of round 1. A fourth shows that a directory left
+  without a manifest does not stop the next transaction.
+- **Validation plan**: the Step 13 rows say so, and the missing work section is removed since
+  the work is done.
+- **Cost**: the check is the transactions deleted times the manifests still present. The
+  design asks for this check before each record, so the plan states the cost.
+
+### Reviewer focus for step 13 build-release-lifecycle (round 2)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-13-round-2 -->
+
+## Round 2 by reviewer - Step 13
+
+- Recorded: 2026-12-27T18:32:40+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 13
+- Outcome: answer
+
+### Assessed index identity for step 13 build-release-lifecycle (exchange 1) (round 2)
+
+Baseline index tree: dfab7e7b75714c897186d4ccdb61358e10a7b3f5
+
+Assessed index tree: f2dd64cca77db72c6810e8b7addbd02e71fc405a
+
+### Implementation check for step 13 build-release-lifecycle (exchange 1) (round 2)
+
+Result:
+
+Yes. Step 13 has been fully implemented.
+
+The round 1 P2 finding is resolved. `Cleaner._unclaimed` now reads the current evidence manifests before each record deletion; the cached path-to-owner map is gone. A directory replaced at the same name or an in-place manifest owner change is therefore seen, and the affected record stays. Newly unreadable ownership also stops deletion. The new regressions exercise those cases with an A-only accepted listing as well as a normal listing, and preserve the behavior of already unexplained residue.
+
+The original assessment of status matching, inventory protection, single-use listing handles, consent and ordered deletion remains applicable. Status preserves a unique readable invocation match beside unrelated unreadable work, while reporting root pending state separately. The inventory excludes pending work and live or unknown build owners, except the transaction `post` has just completed. Ownership files are checked last, directories are removed nonrecursively, and discrepancies stop one transaction while others continue.
+
+Architecture and feature-integrity review found no remaining blocker. Before each record, the required current ownership proof now costs a top-level listing and rereading remaining manifests; the validation rows disclose the product of transactions and remaining manifests. Ordinary builds continue to use size-only counting after their scan. Static coverage review found no remaining gap in the new production symbols or the carried ownership case. The requestor-owned coverage walk was not repeated.
+
+Readiness floor: exact identity passes; completeness passes; reviewer validation and static coverage assessment pass; staged attribution passes; no unresolved finding remains; `a.commit` passes mechanical and semantic assessment.
+
+Validation plan effects:
+
+Updated only the exact Step 13 validation rows with independent round 2 evidence and a wording clarification: one readable invocation match remains `found` beside unrelated unreadable work. The exact Yes conclusion remains. No other step or umbrella row was changed.
+
+### Pre-repair mandatory checks and coverage for step 13 build-release-lifecycle (exchange 1) (round 2)
+
+The initial index `dfab7e7b75714c897186d4ccdb61358e10a7b3f5` exactly matched the replacement request-time tree. Baseline validation-state and the validation document's pre-edit blob were retained before metadata edits.
+
+The bound `ghog affected --no-cov --scope-file=.reviews/a.review-scope.code.v0.14.0.build-release-lifecycle.json` completed fresh with exit 0 at 2026-12-27 18:29:30+01:00; `ghog check` completed fresh with exit 0 at 18:31:11+01:00. Each ran once this round, and groundhog status confirmed both results. Markdown validation after the metadata edits passed.
+
+The refreshed native record has twelve passing observations at milestone `step-12`, matching expected and observed values, bounded durations, and 32 listed LF-normalized source digests matching current files. Its recorder timeout proof passed. The native scenarios and full coverage walk were not rerun by the reviewer.
+
+### Resolved validation set and sources for step 13 build-release-lifecycle (exchange 1) (round 2)
+
+The request and current resolver require `ghog day --full=speed --whole-suite`, source `project`, with the bound whole-suite speed scope. The requestor reports exit 0, coverage 100, zero duration outliers and zero exclusions. The reviewer did not repeat that requestor-owned walk or measure coverage.
+
+### Resolver drift and direction for step 13 build-release-lifecycle (exchange 1) (round 2)
+
+No drift. `.review-validation` is absent, so the built-in project default applies and is completed with the bound whole-suite selector. No additional mandatory command was declared by this step or request.
+
+### Repository state around validation for step 13 build-release-lifecycle (exchange 1) (round 2)
+
+The final assessed index is `f2dd64cca77db72c6810e8b7addbd02e71fc405a`. Automated before/after comparison reports changes only to the exact Step 13 validation document and `<index>`, plus ignored reviewer logs. Manual review permits these attributable review metadata changes; no implementation, test, other tracked validation side effect or untracked side effect was introduced. The pre-existing unstaged protocol transcript remains outside the staged review subject.
+
+The applicable umbrella digest remains `f83d5a00a1ee52a7e11775d47aeecfba5c731bb045933f5aefc78dac61855e7a`.
+
+### Repair inventory for step 13 build-release-lifecycle (exchange 1) (round 2)
+
+Repairs made:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`: polishing-only review metadata. Recorded independent round 2 evidence and clarified the status-match wording. The evidence launcher proved attribution, and only the reviewer metadata patch was staged.
+  No substantive code or test repair was made by the reviewer. The ownership fix and regressions arrived in the requestor's staged tree. There was no literal `Human guidance:` block.
+
+Paths staged:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/cleanup_support.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_checks.py`
+- `tests/unit/tools/release_workflow/post_support.py`
+- `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_cleanup/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_cleanup/test_lifecycle_cleanup_deletion_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_cleanup/test_lifecycle_cleanup_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_inventory/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_inventory/test_lifecycle_inventory_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pending/test_lifecycle_pending_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_offer_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_retry_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_post/test_lifecycle_post_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_pre/test_lifecycle_pre_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_preparation/test_lifecycle_preparation_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_status/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_status/test_lifecycle_status_tdd.py`
+- `tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py`
+- `tools/release_workflow/cli.py`
+- `tools/release_workflow/lifecycle/cleanup.py`
+- `tools/release_workflow/lifecycle/inventory.py`
+- `tools/release_workflow/lifecycle/pending.py`
+- `tools/release_workflow/lifecycle/post.py`
+- `tools/release_workflow/lifecycle/pre.py`
+- `tools/release_workflow/lifecycle/status.py`
+
+### Commit plan assessment for step 13 build-release-lifecycle (exchange 1) (round 2)
+
+The independent checker returned state `valid`, ready `true`, with all 28 staged paths, seven ordered groups and no diagnostics. Membership, ordering, scope and conventional subjects describe the staged topics. With the ownership finding resolved, the Group 7 completion claim is supported. `a.commit` was left unchanged.
+
+1. `feat(release): list the deletable engine files` (3 paths).
+2. `feat(release): delete only the engine files shown` (7 paths).
+3. `feat(release): offer the files a release left` (7 paths).
+4. `feat(release): report the outcome of one attempt` (6 paths).
+5. `test(release): record the native checks again` (3 paths).
+6. `test(release): read the lock with less work` (1 paths).
+7. `docs(build-release-lifecycle): record step 13 validation` (1 paths).
+
+### Findings and boundaries for step 13 build-release-lifecycle (exchange 1) (round 2)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 13 build-release-lifecycle (exchange 1) (round 2)
+
+Consume this advisory `commit-ready` answer through the requestor workflow. Retain the Step 13 validation metadata. Any commit choice and the continuation of the owning workflow remain with the requestor and human; this answer does not authorize a commit.
+
+### Decision rationale for step 13 build-release-lifecycle (exchange 1) (round 2)
+
+Recommend advisory `commit-ready`. The carried P2 finding is resolved by the staged fix and regressions, both reviewer checks are green, all six readiness-floor results pass, and the round made only attributable review metadata edits.
+
+### Final reviewer decision for step 13 build-release-lifecycle (exchange 1) (round 2)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-13-round-2 -->
+
+## Round 2 by human - Step 13 - human-confirmation
+
+- Recorded: 2026-12-27T19:07:20+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 13
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-2 -->
