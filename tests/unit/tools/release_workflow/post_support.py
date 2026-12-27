@@ -5,6 +5,9 @@ whose record names its build, the digest of its token, the differences its gate
 starts from and a real fingerprint of its tooling: a repository beside it, or the
 project itself. `environment` is what the build gives to `post`; a test takes a
 value away, changes it, or leaves everything out as a fresh shell does.
+
+Step 13 adds the console: `answer` replies to the offer to delete the files of
+the release, which `questions` keeps.
 """
 
 from __future__ import annotations
@@ -30,6 +33,7 @@ from tests.unit.tools.release_workflow.repository_simulation import RepositoryFa
 from tests.unit.tools.release_workflow.version_support import CommandRun
 from tools.release_workflow import cli
 from tools.release_workflow.invocation import InvocationRequest
+from tools.release_workflow.lifecycle.cleanup import CleanupPorts
 from tools.release_workflow.lifecycle.dirty import captured
 from tools.release_workflow.lifecycle.post import PostCommand, PostPorts
 from tools.release_workflow.lifecycle.tooling import ToolingFingerprint
@@ -60,15 +64,15 @@ def _unchanged(ports: PostPorts) -> PostPorts:
     return ports
 
 
-def run_post(sandbox: GitSandbox, command: PostCommand, place: tuple[Path, Path], arguments: Sequence[str],
-             environment: Mapping[str, str]) -> CommandRun:
+def run_post(sandbox: GitSandbox, command: PostCommand, place: tuple[Path, Path], arguments: Sequence[str],  # noqa: PLR0913 - one call of the entry
+             environment: Mapping[str, str], *, console: bool = False) -> CommandRun:
     """Run the shipped `post` entry on these boundaries; `place` holds the project and the tooling."""
     root, tooling = place
     out, err = io.StringIO(), io.StringIO()
     handler = replace(cli.SHIPPED_HANDLERS["post"], execute=command)
     with pytest.MonkeyPatch.context() as patch, redirect_stdout(out), redirect_stderr(err):
         patch_git(patch, sandbox)
-        patch.setattr(cli, "stdin_is_console", lambda: False)
+        patch.setattr(cli, "stdin_is_console", lambda: console)
         status = cli.main(["post", "--project-root", str(root), *arguments], entry_kind="explicit-native", original_cwd=sandbox.home,
                           runtime=RuntimeIdentity(tooling, "venvs/prepared"), environment={**sandbox.environment, **environment},
                           handlers={"post": handler})
@@ -88,6 +92,14 @@ class Posts:
     ancestors: tuple[Ancestor, ...] = (BUILD_PROCESS,)
     environment: dict[str, str] = field(default_factory=dict[str, str])
     adjust: Callable[[PostPorts], PostPorts] = _unchanged
+    answer: Callable[[], bool] | None = None
+    questions: list[str] = field(default_factory=list[str])
+
+    def _confirm(self, question: str) -> bool:
+        """Keep the question and answer it; one nobody expected fails the test."""
+        self.questions.append(question)
+        assert self.answer is not None
+        return self.answer()
 
     def queries(self, _git: GitExecutionContext, cwd: Path) -> GitQueries:
         """Return the queries of the tooling."""
@@ -97,11 +109,12 @@ class Posts:
         """Return the production command on these boundaries, as the test adjusts them."""
         project = self.project
         return PostCommand(self.adjust(PostPorts(lambda _declaration, _git: project.access(), lambda _git, cwd: project.simulation.objects(cwd),
-                                                 self.queries, lambda: self.ancestors, project.ports())))
+                                                 self.queries, lambda: self.ancestors, project.ports(),
+                                                 CleanupPorts(self.facts.probe, self._confirm))))
 
     def run(self, *arguments: str) -> CommandRun:
         """Run `post` with the environment of the build."""
-        return run_post(self.sandbox, self.command(), (self.project.root, self.tooling), arguments, self.environment)
+        return run_post(self.sandbox, self.command(), (self.project.root, self.tooling), arguments, self.environment, console=self.answer is not None)
 
     def retry(self, status: int, identifier: str = ID) -> CommandRun:
         """Run the retry form from a fresh shell, where no variable of the handoff and no build owner exists."""

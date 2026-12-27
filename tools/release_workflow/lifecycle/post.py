@@ -20,6 +20,11 @@ compare and swap. This is the only tag the engine ever replaces.
 Whatever stops that, the tag is read again and alone decides the outcome: the
 valid object is validated, the unvalidated one can be tried again or undone, and
 anything else is named and left. Every check is local: no remote is contacted.
+
+Step 13 ends a validated release with its engine files: a console is offered
+their deletion, and any other caller gets their paths and total size. The gate
+has run, so the build has read its handoff, which can go although that build
+still runs. Nothing about these files changes the outcome or its status.
 """
 
 from __future__ import annotations
@@ -37,6 +42,7 @@ from tools.release_workflow.git_queries import GitQueries
 from tools.release_workflow.invocation import TRANSACTION_ID
 from tools.release_workflow.lifecycle import messages
 from tools.release_workflow.lifecycle.annotation import finalized
+from tools.release_workflow.lifecycle.cleanup import Cleaner, CleanupPorts, offer
 from tools.release_workflow.lifecycle.owner import build_owner
 from tools.release_workflow.lifecycle.preparation import undo
 from tools.release_workflow.lifecycle.record import (
@@ -78,6 +84,7 @@ if TYPE_CHECKING:
     from tools.release_workflow.process_ancestry import Ancestor
 
 TRANSACTION_VARIABLE, TOKEN_VARIABLE = "release_transaction", "release_gate_token"
+_MODE_VARIABLE = "release_non_interactive"
 _STATUS = re.compile(r"-?[0-9]{1,10}")
 _PUBLIC = frozenset({0, 1, 2, 3})
 _FAILED, _REFUSED = 1, 2
@@ -124,6 +131,7 @@ class PostPorts:
     queries: Callable[[GitExecutionContext, Path], GitQueries] = GitQueries
     ancestors: Callable[[], Iterable[Ancestor]] = process_ancestry.ancestors
     transaction: TransactionPorts = PRODUCTION
+    cleanup: CleanupPorts = field(default_factory=CleanupPorts)
 
 
 def _refused(reason: str) -> OperationResult:
@@ -267,26 +275,30 @@ class PostCommand:
             if transaction.record.gate is None:
                 transaction.record_gate(raw)
         except _FAILURES as exc:
-            return self._ended(transaction, Outcome.INCOMPLETE if raw else Outcome.UNRESOLVED, [f"the result of the gate, {raw}, was not recorded: {exc}"])
+            return self._ended(context, transaction, Outcome.INCOMPLETE if raw else Outcome.UNRESOLVED, [f"the result of the gate, {raw}, was not recorded: {exc}"])
         access = self.ports.access(context.artifacts, context.git)
         if raw:
             undone = undo(transaction, GateFailedError(f"its gate ended with status {raw}"), access)
             return OperationResult(undone.exit_code, diagnostics=undone.diagnostics)
         if transaction.record.state in _ROLLED_BACK:
-            return self._ended(transaction, Outcome.INCOMPLETE, ["nothing was changed: the restoration of this release has begun, so it can no longer be validated"])
+            return self._ended(context, transaction, Outcome.INCOMPLETE, ["nothing was changed: the restoration of this release has begun, so it can no longer be validated"])
 
         def tooling() -> GitQueries:
             return self.ports.queries(context.git, validate_project(context.runtime.root, context.git).root)
 
         finalization = _Finalization(transaction, access, self.ports.objects(context.git, context.project.root), tooling, tag_ref(transaction.record) or "")
-        return self._ended(transaction, finalization.run(), finalization.lines)
+        return self._ended(context, transaction, finalization.run(), finalization.lines)
 
-    def _ended(self, transaction: Transaction, outcome: Outcome, lines: Iterable[str]) -> OperationResult:
-        """Pass the lock on or release it, and report the outcome, with the ways on while it is pending."""
+    def _ended(self, context: InvocationContext, transaction: Transaction, outcome: Outcome, lines: Iterable[str]) -> OperationResult:
+        """Pass the lock on or release it, and report the outcome, with the ways on while it is pending and the files it left once validated."""
         record = transaction.record
         green = record.gate is not None and record.gate.raw == 0 and record.state not in _ROLLED_BACK
-        ways = () if outcome is Outcome.VALIDATED else (messages.finish(record.transaction) if green else messages.RECOVER,)
-        return OperationResult(outcome.status, diagnostics=(*lines, *transaction.leave(), messages.outcome_line(record, outcome), *ways))
+        reported = (*lines, *transaction.leave(), messages.outcome_line(record, outcome))
+        if outcome is Outcome.VALIDATED:
+            interactive = not (context.non_interactive or _value(context.git.environment.values, _MODE_VARIABLE))
+            left = offer(Cleaner(context.artifacts, self.ports.cleanup), record.transaction, interactive=interactive)
+            return OperationResult(outcome.status, diagnostics=(*reported, *left))
+        return OperationResult(outcome.status, diagnostics=(*reported, messages.finish(record.transaction) if green else messages.RECOVER))
 
 
 # eof

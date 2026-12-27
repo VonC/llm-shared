@@ -179,7 +179,8 @@ def test_a_green_release_is_validated_by_a_retry(release: Posts, state: State) -
     release.save(_at(release, state))
     release.project.simulation.facts.calls.clear()
     run = release.retry(0)
-    assert (run.status, run.err) == (0, "release outcome: validated v0.15.0 (status 0, gate status 0)\n")
+    assert run.status == 0
+    assert run.err.startswith("release outcome: validated v0.15.0 (status 0, gate status 0)\nthe release left these engine files; ")
     assert (_moves(release), release.message(), release.project.home.view().state) == (1, f"{MESSAGE}[valid]\n", LockState.ABSENT)
 
 

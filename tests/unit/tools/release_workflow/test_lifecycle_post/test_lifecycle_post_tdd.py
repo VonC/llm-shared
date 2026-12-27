@@ -214,7 +214,8 @@ def test_a_green_gate_marks_the_release_valid(release: Posts) -> None:
     known = project.simulation.objects(project.root).read_tag(project.tag)
     project.simulation.facts.calls.clear()
     run = release.run("0")
-    assert (run.status, run.err) == (0, "release outcome: validated v0.15.0 (status 0, gate status 0)\n")
+    assert run.status == 0
+    assert run.err.startswith("release outcome: validated v0.15.0 (status 0, gate status 0)\nthe release left these engine files; ")
     names = [call[0] for call in project.simulation.facts.calls]
     assert names[names.index("mutex"):names.index("released") + 1] == ["mutex", "move", "released"]
     assert (names.count("move"), names.count("status")) == (1, 1)

@@ -21,6 +21,9 @@ the snapshot of the `snapshot` command, run in this process. Its handoff says
 that the work is done, so the build ends without a gate. When only that handoff
 fails, the snapshot stays committed and the report says so. The snapshot's record
 names the build owner when there is one.
+
+Step 13 adds one line on stderr to an ordinary build: how many engine files of
+finished work can be deleted, and their size. The build never asks about them.
 """
 
 from __future__ import annotations
@@ -39,6 +42,7 @@ from tools.release_workflow.artifacts import (
 )
 from tools.release_workflow.lifecycle.admission import take_lock
 from tools.release_workflow.lifecycle.handoff import Handoff, handoff_name
+from tools.release_workflow.lifecycle.inventory import counting_line
 from tools.release_workflow.lifecycle.messages import RECOVER
 from tools.release_workflow.lifecycle.owner import build_owner
 from tools.release_workflow.lifecycle.pending import scan
@@ -168,6 +172,9 @@ class PreCommand:
         state = scan(context.artifacts, probe=self.ports.preflight.probe)
         if state.blocked:
             notices.append(f"warning: this build uses the files as they are: {'; '.join(state.describe())}")
+        counted = counting_line(state, probe=self.ports.preflight.probe)
+        if counted is not None:
+            notices.append(counted)
         return _published(context, self.ports, handoff, prepare_artifacts(context.artifacts, context.git))
 
     def _release(self, context: InvocationContext, words: BuildWords, notices: list[str]) -> str:

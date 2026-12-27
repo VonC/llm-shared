@@ -118,6 +118,16 @@ def test_an_ordinary_build_goes_on_beside_a_pending_release(build: Builds) -> No
     assert (build.release.lock().state, len(_names(build))) == (LockState.RETAINED, 3)
 
 
+def test_an_ordinary_build_counts_what_can_be_deleted(build: Builds) -> None:
+    """One line on stderr with the number, the size and the command; stdout holds the handoff alone, and nothing is deleted."""
+    directory = _lifecycle(build).record(State.VALIDATED)
+    run = build.run()
+    build.handoff(run)
+    size = (directory / RECORD_NAME).stat().st_size
+    assert run.err == f"1 engine file, {size} bytes in all, can be deleted: cleanup lists them, then asks\n"
+    assert _names(build) == [handoff_name(BUILD), directory.name]
+
+
 def test_an_ordinary_build_works_below_the_minimum(build: Builds) -> None:
     """One warning; the unknown newer section is never read, while a release stops there."""
     build.release.project.commit({".release.ini": b"[tooling]\nminimum-version = 9.0.0\n[future]\nx = 1\n"})
