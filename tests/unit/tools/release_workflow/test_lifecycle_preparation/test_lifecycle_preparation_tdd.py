@@ -28,6 +28,7 @@ from tests.unit.tools.release_workflow.preparation_support import (
     RELEASE_TAG,
     Preparations,
 )
+from tools.release_workflow.artifacts import PreparedArtifacts
 from tools.release_workflow.changelog.inputs import RECORD
 from tools.release_workflow.changelog.placement import ROOT
 from tools.release_workflow.git_index import IndexEntry
@@ -50,7 +51,7 @@ from tools.release_workflow.lifecycle.record import (
 )
 from tools.release_workflow.lifecycle.transaction import directory_name
 from tools.release_workflow.managed_evidence import EvidenceManifest, EvidenceState
-from tools.release_workflow.operation_lock import LockState
+from tools.release_workflow.operation_lock import LockState, inspect_lock
 from tools.release_workflow.tags import Eligibility, eligibility
 
 if TYPE_CHECKING:
@@ -218,9 +219,11 @@ def test_the_gate_entry_lists_the_differences_the_release_left(curated: Preparat
 def test_the_record_is_complete_before_the_lock_is_left(curated: Preparations) -> None:
     """The gate entry, the build and the digest of the token come first, then the state, then the capability."""
     seen: list[tuple[State, bool, bool, bool, LockState]] = []
+    declared = curated.plan.context.artifacts  # resolved once: this reads the lock after each of some twenty writes
+    artifacts = PreparedArtifacts(declared.project, declared.destination)
     curated.writes.after = lambda record: seen.append((
         record.state, record.gate_entry is not None and record.owner == OWNER, record.token_digest is not None, record.capability is not None,
-        curated.lock().state))
+        inspect_lock(artifacts).state))
     transaction, prepared = curated.prepare()
     held = LockState.HELD
     assert seen[-3:] == [(State.PREPARING, True, True, False, held), (State.AWAITING_GATE, True, True, False, held),
