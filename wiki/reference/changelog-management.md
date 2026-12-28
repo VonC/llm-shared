@@ -95,7 +95,7 @@ change, with the expected text when the engine knows it.
 | --- | --- |
 | `0` | written, `unchanged`, curated validation passed, a lookup, a dry run, or a no-op with a notice |
 | `1` | git-cliff failed, a preview declined or not yet accepted, the files changed between the preview and the write, another operation holds the project, or a failed write whose files were all restored |
-| `2` | invalid tokens, options, configuration or rules; a failed check before any write (headings, preambles, history, placement, links, order); git-cliff could not be provisioned; or a stopped transition left evidence to inspect |
+| `2` | invalid tokens, options, configuration or rules; a failed check before any write (headings, preambles, history, placement, links, order); git-cliff could not be provisioned; a [release or snapshot is pending](build-release-lifecycle.md#pending-release); the tooling is below the [project's minimum](automation-and-direct-invocation.md#minimum-tooling-version-of-a-project); or a stopped transition left evidence to inspect |
 | `3` | a failed write left at least one file unrestored: the message names each one and its retained original |
 
 A status 1 run whose standard output is a complete preview waits for
@@ -202,8 +202,11 @@ status 3 names it and its retained original. Evidence left by an interrupted
 run stops the next run with status 2, naming each file of its write set:
 inspect it, restore what is needed and remove it, as
 [Version sources](version-sources.md#recovery-evidence) describes for the
-version transition.
+version transition. Evidence that belongs to a release or a snapshot is not
+yours to remove: `crel` recovers a pending one, and a finished one stops
+nothing.
 
-Related: [Version sources](version-sources.md),
+Related: [Build release lifecycle](build-release-lifecycle.md),
+[Version sources](version-sources.md),
 [git-cliff provisioning](git-cliff-provisioning.md),
 [Aliases and launchers](aliases-and-launchers.md).

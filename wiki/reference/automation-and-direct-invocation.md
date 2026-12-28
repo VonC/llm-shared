@@ -150,6 +150,34 @@ record, another checkout's interpreter or a missing dependency ends with
 repair is to run that checkout's setup again; nothing is written to the
 consumer project or the tooling checkout on the way.
 
+### Minimum tooling version of a project
+
+A project can declare the oldest release tooling it accepts, a release version
+without `v` or `-SNAPSHOT`, in its `.release.ini`:
+
+```ini
+[tooling]
+minimum-version = 0.14.0
+```
+
+The version of a tooling checkout is the highest validated release tag its
+`HEAD` reaches. When that is lower than the minimum, or unknown because no such
+tag is there, the tooling may not understand the other declarations of the
+project, so it does not use them:
+
+| Command | Below the minimum |
+| --- | --- |
+| `pre rel`, `pre snap`, `snapshot`, `versions set`, `changelog`, `fixes init`, `fixes convert` | fetches the tooling's tags once, compares again, then stops with status 2 before any write when the version is still too low |
+| `version`, `status`, `cleanup`, an ordinary `pre` or `post`, the alias `build` | runs, with a warning |
+| `versions list`, `versions check`, `versions range`, `fixes dry-run` | warns, and ends with status 2 when it needs a declaration |
+| `post` for a release, `recover` | runs from the record of the release, and compares nothing |
+| `gcliff` | stops with status 2, without a fetch |
+
+The fetch uses the remote of the tooling's `main` branch. It adds tags only, and
+never replaces one. The message names the tooling checkout, both versions and
+what the fetch gave. To update the tooling, pull its `main` branch with its tags,
+then run its setup.
+
 ### Selector variables in PowerShell
 
 A selector names a variable instead of carrying a value, so a path with `%`,
@@ -215,7 +243,8 @@ not a release status:
 | `gcliff` status | Meaning |
 | --- | --- |
 | git-cliff's own | git-cliff ran; its status is returned unchanged, whatever its value |
-| `69` | git-cliff did not start: runtime readiness, configuration, the batch argument rule, the budget variable, the platform, provisioning, or a child Windows refused to create ([git-cliff provisioning](git-cliff-provisioning.md#statuses-of-gcliff-and-of-the-engine-callers)) |
+| `2`, with a line starting with `gcliff:` | git-cliff did not start: the tooling is below the [project's minimum](#minimum-tooling-version-of-a-project) |
+| `69` | git-cliff did not start for another reason: runtime readiness, configuration, the batch argument rule, the budget variable, the platform, provisioning, or a child Windows refused to create ([git-cliff provisioning](git-cliff-provisioning.md#statuses-of-gcliff-and-of-the-engine-callers)) |
 
 Standard output carries operation data, standard error carries diagnostics;
 both are UTF-8 with LF line endings. The batch launchers switch the console

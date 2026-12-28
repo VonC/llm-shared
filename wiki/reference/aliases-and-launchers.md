@@ -236,8 +236,9 @@ in [Changelog management](changelog-management.md).
 
 `gcliff` is not a release operation. It passes git-cliff's arguments, working
 directory, standard streams and environment through, and returns git-cliff's
-own status unchanged; it returns 69 for any failure before git-cliff starts,
-a missing or invalid runtime record included. Its first call in a checkout
+own status unchanged. Before git-cliff starts, it returns 2 when the tooling is
+below the [project's minimum](automation-and-direct-invocation.md#minimum-tooling-version-of-a-project),
+and 69 for any other failure, a missing or invalid runtime record included. Its first call in a checkout
 downloads the pin, so `bin\gcliff.bat --version` is the warm-up. The same
 batch rule applies: an argument still holding `%`, `^`, `!` or `"` is refused
 with 69, and such values belong in `cliff.toml`. The alias fragment

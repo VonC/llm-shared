@@ -89,8 +89,8 @@ gate's status is kept and both causes are reported. When the gate passed and
 - `version.txt` holds `X.Y.Z-SNAPSHOT -- <title>` and notes, no tag names
   `X.Y.Z` in either spelling, and `X.Y.Z` is higher than every validated release
   of `main`.
-- The release tooling is clean and at least at the project's
-  `[tooling] minimum-version`.
+- The release tooling is clean, and not below the
+  [project's minimum](automation-and-direct-invocation.md#minimum-tooling-version-of-a-project).
 - The files the release writes are committed, and so is everything else, unless
   `.exempt-files` names it or `--allow-unrelated-dirty` accepts it. What is
   accepted keeps its place in the index and on disk, outside the release commit.
@@ -98,6 +98,10 @@ gate's status is kept and both causes are reported. When the gate passed and
   has its section.
 - Git knows who commits, and a commit that must be signed can be. A setting that
   asks for signed tags is refused: the release tag is written unsigned.
+
+`.exempt-files`, at the project root, holds one regular expression per line, each
+searched so that it reaches the end of a path; an empty line and a line starting
+with `#` do not count. It never covers a file the release writes.
 
 A tooling below the minimum is given one chance: its tags are fetched once from
 the remote of its `main`, then compared again. An ordinary build never fetches.

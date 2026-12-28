@@ -99,8 +99,8 @@ bin/                         self-locating .bat launchers: prompt_workflow (pw),
                              copy_conversation, new_draft, python_check,
                              review_exchange, the
                              family review renderers, codex_skills_link (llmup),
-                             release_workflow, release_alias, plus bundled
-                             venvs/
+                             release_workflow, release_alias, gcliff, plus
+                             bundled venvs/
 tools/                       the Python behind the launchers:
 ├─ prompt_workflow*.py       pw: menu, handoff, skill modes
 ├─ review_exchange*.py       durable exchange state and transitions
@@ -116,7 +116,9 @@ tools/                       the Python behind the launchers:
 ├─ git_history_dashboard/    the ghd builder
 ├─ git_history_diagrams/     deterministic prepare-release SVG histories
 ├─ prepare_release/          topology detection and merge-tree previews
-├─ release_workflow/         release engine: bootstrap, version and versions
+├─ release_workflow/         release engine: bootstrap, version and versions,
+│                            changelog/, git_cliff/ and lifecycle/ (pre, post,
+│                            snapshot, recover, status, cleanup)
 ├─ sensitive_history/        contextual commit, path, and blob scanner
 ├─ html_to_pptx/             presentation to native PPTX and PDF
 ├─ codex_plugin_package.py   Codex skill package validator
