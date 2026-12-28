@@ -47,7 +47,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
-_RELEASE = "rel --allow-modified-tooling"
+RELEASE = "rel --allow-modified-tooling"
 _TITLE = "100% d\u00e9j\u00e0 vu & co!"
 _SETUP = "venvs/release-runtime.v1.txt"
 _TRANSACTION = "20261216T101502-8f3c2a91d04e7b65"
@@ -134,18 +134,18 @@ def check_post_status(scratch: Path) -> dict[str, object]:
 # Complete releases, with the engine of this checkout.
 
 
-def _git(held: Project, *arguments: str) -> str:
+def ask_git(held: Project, *arguments: str) -> str:
     """Ask Git about the scratch project."""
     done = subprocess.run(["git", *arguments], cwd=held.root, env=environment(held.temp, {}), capture_output=True, check=True,  # noqa: S603, S607
                           stdin=subprocess.DEVNULL, timeout=LIMIT)
     return done.stdout.decode("utf-8")
 
 
-def _releasable(scratch: Path, name: str, files: Mapping[str, str] | None = None, **extra: str) -> Project:
+def releasable(scratch: Path, name: str, files: Mapping[str, str] | None = None, **extra: str) -> Project:
     """Create a project whose 1.2.0 can be released."""
     held = project(scratch, name, extra=extra, files={**_FILES, **(files or {})})
     for key, value in (("user.name", "Release User"), ("user.email", "user@example.invalid")):
-        _git(held, "config", key, value)
+        ask_git(held, "config", key, value)
     return held
 
 
@@ -155,13 +155,13 @@ def _record(held: Project) -> TransactionRecord:
     return TransactionRecord.decode(paths[-1].read_bytes())
 
 
-def _after(held: Project) -> dict[str, object]:
+def after(held: Project) -> dict[str, object]:
     """Reduce the project to what a release changes."""
     tag = "none"
-    if _git(held, "tag", "--list"):
-        tag = "valid" if _git(held, "cat-file", "tag", "v1.2.0").endswith("\n[valid]\n") else "unvalidated"
-    return {"version": (held.root / "version.txt").read_text(encoding="utf-8").split()[0], "commits": int(_git(held, "rev-list", "--count", "HEAD")),
-            "tag": tag, "clean": not _git(held, "status", "--porcelain"), "record": str(_record(held).state)}
+    if ask_git(held, "tag", "--list"):
+        tag = "valid" if ask_git(held, "cat-file", "tag", "v1.2.0").endswith("\n[valid]\n") else "unvalidated"
+    return {"version": (held.root / "version.txt").read_text(encoding="utf-8").split()[0], "commits": int(ask_git(held, "rev-list", "--count", "HEAD")),
+            "tag": tag, "clean": not ask_git(held, "status", "--porcelain"), "record": str(_record(held).state)}
 
 
 def _shell(held: Project, arguments: str) -> int:
@@ -183,27 +183,27 @@ def _recover(held: Project) -> int:
 def check_release_gate(scratch: Path) -> dict[str, object]:
     """A green gate validates and a red one restores; the gate runs the last failed test alone, or none, never the full suite."""
     passing = {**_SUITE, "tests/test_dummy.py": "def test_dummy():\n    pass\n"}
-    cases = {"green": (_RELEASE, _SUITE), "none-failed": (_RELEASE, passing), "red": (f"{_RELEASE} prj_error", _SUITE)}
+    cases = {"green": (RELEASE, _SUITE), "none-failed": (RELEASE, passing), "red": (f"{RELEASE} prj_error", _SUITE)}
 
     def run(name: str) -> dict[str, object]:
         arguments, suite = cases[name]
-        held = _releasable(scratch, name, suite)
+        held = releasable(scratch, name, suite)
         # Without the stand-in, `-m pytest` is the real one.
         (held.temp.parent / "gate/pytest.py").unlink()
         done = held.build(arguments)
         tests = held.report.read_text(encoding="utf-8").split() if held.report.exists() else None
-        return {"status": done.status, "tests": tests, "after": _after(held)}
+        return {"status": done.status, "tests": tests, "after": after(held)}
 
     return dict(zip(cases, each(cases, run), strict=True))
 
 
 def check_killed(scratch: Path) -> dict[str, object]:
     """A build ended during its gate leaves a pending release, which a retry never validates and `recover` undoes."""
-    held = _releasable(scratch, "killed", gate_action="kill")
-    held.build(_RELEASE)
+    held = releasable(scratch, "killed", gate_action="kill")
+    held.build(RELEASE)
     gate: dict[str, Any] = held.gate() or {"values": {}}
-    return {"after": _after(held), "gate_version": gate["values"].get("project_version"), "retry": _retry(held, 0), "after_retry": _after(held),
-            "recover": _recover(held), "recovered": _after(held)}
+    return {"after": after(held), "gate_version": gate["values"].get("project_version"), "retry": _retry(held, 0), "after_retry": after(held),
+            "recover": _recover(held), "recovered": after(held)}
 
 
 def _forwarding(scratch: Path) -> Path:
@@ -216,17 +216,17 @@ def _forwarding(scratch: Path) -> Path:
 
 def check_unavailable(scratch: Path) -> dict[str, object]:
     """Once the launcher cannot run `post`, a green ordinary build fails, a red one keeps its status, and a release stays recoverable."""
-    cases = {"release": (_RELEASE, "0"), "green": ("", "0"), "red": ("", "3")}
+    cases = {"release": (RELEASE, "0"), "green": ("", "0"), "red": ("", "3")}
 
     def run(name: str) -> tuple[Project, Ran]:
         arguments, status = cases[name]
         tooling = _forwarding(scratch / f"{name}-tooling")
-        held = _releasable(scratch, name, gate_action="unplug", gate_target=str(tooling / _SETUP), gate_status=status, LLM_SHARED_DIR=str(tooling))
+        held = releasable(scratch, name, gate_action="unplug", gate_target=str(tooling / _SETUP), gate_status=status, LLM_SHARED_DIR=str(tooling))
         return held, held.build(arguments)
 
     ran = dict(zip(cases, each(cases, run), strict=True))
     held, done = ran["release"]
-    release = {"status": done.status, "after": _after(held), "recover": _recover(held), "recovered": _after(held)}
+    release = {"status": done.status, "after": after(held), "recover": _recover(held), "recovered": after(held)}
     return {"release": release, "green": ran["green"][1].status, "red": ran["red"][1].status}
 
 
@@ -234,14 +234,14 @@ def check_retry(scratch: Path) -> dict[str, object]:
     """From a fresh shell, the id of the record continues a green result once the file is back, and a red one stays incomplete."""
 
     def unvalidated() -> dict[str, object]:
-        held = _releasable(scratch, "unvalidated", gate_action="edit")
-        found: dict[str, object] = {"build": held.build(_RELEASE).status, "after": _after(held), "conflict": _retry(held, 1), "again": _retry(held, 0)}
-        _git(held, "checkout", "--", "version.txt")
-        return {**found, "repaired": _retry(held, 0), "finished": _after(held)}
+        held = releasable(scratch, "unvalidated", gate_action="edit")
+        found: dict[str, object] = {"build": held.build(RELEASE).status, "after": after(held), "conflict": _retry(held, 1), "again": _retry(held, 0)}
+        ask_git(held, "checkout", "--", "version.txt")
+        return {**found, "repaired": _retry(held, 0), "finished": after(held)}
 
     def incomplete() -> dict[str, object]:
-        held = _releasable(scratch, "incomplete", gate_action="edit", gate_status="1")
-        return {"build": held.build(_RELEASE).status, "conflict": _retry(held, 0), "again": _retry(held, 1), "after": _after(held)}
+        held = releasable(scratch, "incomplete", gate_action="edit", gate_status="1")
+        return {"build": held.build(RELEASE).status, "conflict": _retry(held, 0), "again": _retry(held, 1), "after": after(held)}
 
     first, second = each((unvalidated, incomplete), lambda scenario: scenario())
     return {"unvalidated": first, "incomplete": second}
@@ -249,7 +249,7 @@ def check_retry(scratch: Path) -> dict[str, object]:
 
 def check_snapshot(scratch: Path) -> dict[str, object]:
     """After a release, `snap` commits the next snapshot with its new title and runs no gate; the next build has one, with that title."""
-    held = _releasable(scratch, "snapshot")
+    held = releasable(scratch, "snapshot")
     payload = scratch / "text.txt"
     payload.write_bytes(f"{_TITLE}\n\n- Next.\n".encode())
 
@@ -259,9 +259,9 @@ def check_snapshot(scratch: Path) -> dict[str, object]:
         gate = held.gate()
         values = None if gate is None else gate["values"]
         return {"status": done.status, "gate_version": None if values is None else values["project_version"],
-                "gate_title": values is not None and values["project_title"] == _TITLE, "after": _after(held)}
+                "gate_title": values is not None and values["project_title"] == _TITLE, "after": after(held)}
 
-    lines = {"release": _RELEASE, "snapshot": f'snap minor --input-file "{payload}"', "again": "snap minor", "build": ""}
+    lines = {"release": RELEASE, "snapshot": f'snap minor --input-file "{payload}"', "again": "snap minor", "build": ""}
     # One after another: each build starts from what the one before it left.
     return {name: build(line) for name, line in lines.items()}
 

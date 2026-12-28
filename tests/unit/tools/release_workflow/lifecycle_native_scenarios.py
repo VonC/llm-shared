@@ -18,6 +18,9 @@ with the status and the side effect a scenario asks for.
 Step 11 ships `post`, so such a build ends with the status of its gate. The
 scenarios of complete releases are in `lifecycle_native_releases.py`, with that of
 the snapshot of Step 12. The snapshot refused here has no level.
+
+Step 14 adds the scenarios of the aliases, of a real prompt, of repositories and
+of signing, each in a module of its own beside this one, which keeps the helpers.
 """
 
 from __future__ import annotations
@@ -50,7 +53,7 @@ _CMD = _SYSTEM / "System32/cmd.exe"
 _TRANSACTION, _BUILD, _OLDER = "20261216T101502-8f3c2a91d04e7b65", "0123456789abcdef" * 2, "f" * 32
 _TOKEN = "5a" * 16
 CODEPAGE = "437"
-_AWKWARD = "h\u00e9 a%b!c&d^e"
+AWKWARD = "h\u00e9 a%b!c&d^e"
 _MODES = ("off", "on")
 _OWN = ("_release_", "release_handoff_mode", "release_handoff_path", "release_handoff_expected", "release_handoff_codepage")
 _INHERITED = re.compile(r"(?i)git_|_?release_|build_|project_|pytest|python|errorlevel|prj_|llm_shared")
@@ -58,7 +61,7 @@ _ENGINE = """import os, pathlib, sys
 sys.stdout.buffer.write(pathlib.Path(os.environ["stand_in_output"]).read_bytes())
 sys.exit(int(os.environ.get("stand_in_status", "0")))
 """
-_GATE = """import json, os, pathlib, sys
+_GATE = """import json, os, pathlib, sys, time
 from tools.release_workflow.process_ancestry import ancestors
 if not os.environ.get("PYTEST_DUMMY_FAIL"):
     processor = next(a for a in ancestors() if a.executable and a.executable.lower().endswith("cmd.exe"))
@@ -73,6 +76,8 @@ if not os.environ.get("PYTEST_DUMMY_FAIL"):
         pathlib.Path(os.environ["gate_target"]).unlink()
     elif action == "kill":
         os.kill(processor.identity.pid, 9)
+    elif action == "stall":
+        time.sleep(60)
     sys.exit(int(os.environ.get("gate_status", "0")))
 sys.exit(1)
 """
@@ -125,13 +130,13 @@ def write_batch(path: Path, text: str) -> None:
 # The launcher, in front of an engine that prints what the scenario wants.
 
 
-def stand_in(scratch: Path) -> Path:
-    """Build a tooling that holds the production launcher, a copy of this environment's interpreter and the stand-in engine."""
+def stand_in(scratch: Path, launcher: Path = LAUNCHER) -> Path:
+    """Build a tooling that holds a production launcher, a copy of this environment's interpreter and the stand-in engine."""
     tooling = scratch / "tooling"
     scripts = tooling / "venvs/stand-in/Scripts"
     for directory in (tooling / "bin", scripts, tooling / "tools/release_workflow"):
         directory.mkdir(parents=True)
-    shutil.copyfile(LAUNCHER, tooling / "bin" / LAUNCHER.name)
+    shutil.copyfile(launcher, tooling / "bin" / launcher.name)
     shutil.copyfile(Path(sys.prefix) / "Scripts/python.exe", scripts / "python.exe")
     shutil.copyfile(Path(sys.prefix) / "pyvenv.cfg", scripts.parent / "pyvenv.cfg")
     (tooling / "tools/release_workflow/bootstrap.py").write_text(_ENGINE, encoding="utf-8")
@@ -252,7 +257,7 @@ def check_output_forms(scratch: Path) -> dict[str, object]:
 
 def check_boundary(scratch: Path) -> dict[str, object]:
     """A handoff in a home with every awkward character is called whole, a truncated one stops the build, whatever an older build left."""
-    tooling, home = stand_in(scratch), scratch / _AWKWARD / ".reviews"
+    tooling, home = stand_in(scratch), scratch / AWKWARD / ".reviews"
     home.mkdir(parents=True)
     whole = Handoff(_BUILD, "called", "100% done! a & b ^ c")
     (home / handoff_name(_BUILD)).write_bytes(whole.encode())
@@ -285,9 +290,7 @@ class Project:
 
     def build(self, arguments: str = "", *, delayed: bool = False) -> Ran:
         """Run `build.bat` with arguments spelled as a person types them."""
-        values = environment(self.temp, {"LLM_SHARED_DIR": str(ROOT), "gate_python": sys.executable, "gate_report": str(self.report),
-                                         "PYTHONPATH": os.pathsep.join((str(self.temp.parent / "gate"), str(ROOT))), **self.extra})
-        return run_cmd(f".\\build.bat {arguments}", self.root, values, delayed=delayed)
+        return run_cmd(f".\\build.bat {arguments}", self.root, build_values(self), delayed=delayed)
 
     def gate(self) -> dict[str, Any] | None:
         """Read what reached the gate, or `None` when it never ran."""
@@ -296,6 +299,12 @@ class Project:
     def handoffs(self) -> list[Handoff]:
         """Read every handoff of the project."""
         return [Handoff.decode(path.read_bytes()) for path in sorted((self.root / ".reviews").glob("a.release-handoff.*.bat"))]
+
+
+def build_values(held: Project) -> dict[str, str]:
+    """Return the environment of a build of this project, with the tooling of this checkout and the stand-in gate."""
+    return environment(held.temp, {"LLM_SHARED_DIR": str(ROOT), "gate_python": sys.executable, "gate_report": str(held.report),
+                                   "PYTHONPATH": os.pathsep.join((str(held.temp.parent / "gate"), str(ROOT))), **held.extra})
 
 
 def project(scratch: Path, name: str, *, folder: str = "project", extra: Mapping[str, str] | None = None, files: Mapping[str, str] = MappingProxyType({})) -> Project:
@@ -321,7 +330,7 @@ def check_owner(scratch: Path) -> dict[str, object]:
     """The build owner the engine finds is the processor that runs the gate; statuses and an empty argument list survive."""
     names: tuple[str, ...] = ("build", "awkward", "status", "outside")
     projects: dict[str, Project] = dict(zip(names, each(names, lambda name: project(
-        scratch, name, folder=_AWKWARD if name == "awkward" else "project", extra={"ERRORLEVEL": "7"})), strict=True))
+        scratch, name, folder=AWKWARD if name == "awkward" else "project", extra={"ERRORLEVEL": "7"})), strict=True))
     lines = {"build": "", "awkward": "", "status": "snap"}
 
     def run(name: str) -> Ran:
