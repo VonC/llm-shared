@@ -16,7 +16,8 @@ identity load or Git context creation.
 Step 4 of v0.14.0 build-release-lifecycle: each lifecycle option reaches a
 handler that declares it and is refused by every other one, naming the commands
 that take it. Each shipped operation has one class below the tooling minimum:
-writers stop, readers warn and trust no declaration.
+writers stop, readers warn and trust no declaration. Step 14 adds `build`, which
+only the alias launcher reaches.
 """
 
 from __future__ import annotations
@@ -271,8 +272,9 @@ def test_changelog_inputs_fail_before_any_read(argv: list[str], message: str, tm
 
 
 def test_only_the_finished_commands_ship() -> None:
-    """`version`, `versions`, `changelog` and `fixes`, then `recover` with Step 7 of build-release-lifecycle, `pre`, `post`, `snapshot`, `status` and `cleanup` with Steps 10 to 13."""
-    assert set(cli.SHIPPED_HANDLERS) == {"version", "versions", "changelog", "fixes", "recover", "pre", "post", "snapshot", "status", "cleanup"}
+    """`version`, `versions`, `changelog` and `fixes`, then `recover` with Step 7 of build-release-lifecycle, `pre`, `post`, `snapshot`, `status` and `cleanup` with Steps 10 to 13, `build` with Step 14."""
+    assert set(cli.SHIPPED_HANDLERS) == {"version", "versions", "changelog", "fixes", "recover", "pre", "post", "snapshot", "status", "cleanup",
+                                         "build"}
 
 
 _TRANSACTION = "20261216T101502-8f3c2a91d04e7b65"
@@ -346,7 +348,7 @@ def test_every_shipped_operation_has_one_class() -> None:
         ("pre", ()): MinimumClass.WARNS, ("pre", ("prj_error", "rel")): MinimumClass.WARNS,
         ("pre", ("rel",)): MinimumClass.STOPS, ("pre", ("snap", "minor")): MinimumClass.STOPS,
         ("snapshot", ("minor",)): MinimumClass.STOPS, ("post", ("0",)): MinimumClass.WARNS, ("recover", ()): MinimumClass.RECORD_ONLY,
-        ("status", ()): MinimumClass.WARNS, ("cleanup", ()): MinimumClass.WARNS,
+        ("status", ()): MinimumClass.WARNS, ("cleanup", ()): MinimumClass.WARNS, ("build", ()): MinimumClass.WARNS,
     }
     assert {key: cli.SHIPPED_HANDLERS[key[0]].minimum_class(key[1]) for key in operations} == operations
     assert {name for name, _ in operations} == set(cli.SHIPPED_HANDLERS)

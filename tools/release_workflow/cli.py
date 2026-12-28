@@ -46,6 +46,9 @@ Step 12 ships `snapshot`, which stops below the minimum as the other writers do.
 
 Step 13 ships `status` and `cleanup`. Both work from the artifact home alone, so
 they only warn below the minimum. Every lifecycle option now has its command.
+
+Step 14 ships `build`, which only the alias launcher may call: a handler can name
+the `entries` that reach it, and the others are refused before any read.
 """
 
 from __future__ import annotations
@@ -88,7 +91,8 @@ class Handler:
     unless declared otherwise, except for the operations `reads` names, which
     only warn, and those `stops` names, which stop whatever is declared.
     `record_only` recognizes a call that works from a transaction's record
-    alone, whatever the rest says.
+    alone, whatever the rest says. `entries` names the entry kinds that reach
+    the operation, when not all of them do.
     """
 
     execute: Callable[[InvocationContext], OperationResult]
@@ -100,6 +104,7 @@ class Handler:
     reads: frozenset[str] = frozenset()
     stops: frozenset[str] = frozenset()
     record_only: Callable[[InvocationRequest, Mapping[str, str]], bool] | None = None
+    entries: frozenset[str] | None = None
 
     def minimum_class(self, operation: tuple[str, ...]) -> MinimumClass:
         """Return the class of one operation, by its first token."""
@@ -199,6 +204,15 @@ def _one_answer(request: InvocationRequest) -> None:
     validate_cleanup(request)
 
 
+def _build(context: InvocationContext) -> OperationResult:
+    """Find the project of an aliased build."""
+    from tools.release_workflow.lifecycle.build_route import (  # noqa: PLC0415
+        BuildRoute,
+    )
+
+    return BuildRoute()(context)
+
+
 SHIPPED_HANDLERS: Mapping[str, Handler] = MappingProxyType({
     "version": Handler(versions.show_version, minimum=MinimumClass.WARNS),
     "versions": Handler(versions.VersionsCommand(), validate_arguments=versions.validate_versions,
@@ -213,6 +227,7 @@ SHIPPED_HANDLERS: Mapping[str, Handler] = MappingProxyType({
     "recover": Handler(RecoverCommand(), minimum=MinimumClass.RECORD_ONLY),
     "status": Handler(_status, minimum=MinimumClass.WARNS, options=frozenset({"invocation"})),
     "cleanup": Handler(_cleanup, minimum=MinimumClass.WARNS, options=frozenset({"accept", "listing", "discard"}), validate_options=_one_answer),
+    "build": Handler(_build, minimum=MinimumClass.WARNS, entries=frozenset({"alias-batch"})),
 })
 
 
@@ -334,6 +349,9 @@ def _select(command: str, request: InvocationRequest, entry_kind: str, registry:
     handler = registry.get(command)
     if handler is None:
         msg = f"Release operation {command!r} is unavailable in this tooling checkout"
+        raise ValueError(msg)
+    if handler.entries is not None and entry_kind not in handler.entries:
+        msg = f"Release operation {command!r} belongs to the aliases; a script calls the project's own build.bat"
         raise ValueError(msg)
     if request.text is not None and entry_kind != "explicit-native":
         msg = "Batch free text requires UTF-8 file/stdin input"
