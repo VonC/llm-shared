@@ -1,9 +1,10 @@
 # v0.14.0 build-release-lifecycle implementation tracking and validation
 
-No, it is not implemented.
+Yes, it is implemented.
 
 This document tracks the fourteen steps that add the guarded release, its
-recovery and the next snapshot to the release engine.
+recovery and the next snapshot to the release engine. All fourteen are
+implemented.
 
 > Initial-skeleton note: this first version was written by the `write-plans`
 > skill, before any implementation check. It fills `Goal for Step N` and
@@ -2062,8 +2063,11 @@ No feature lost.
 
 ### Analysis of Step 14 implementation state
 
-Not started. Step 14 is not implemented because no alias, reference page or
-end-to-end lifecycle test exists.
+Yes. Step 14 has been fully implemented.
+
+The seven aliases reach the engine through the shared launcher, and the reference page
+holds the contract of a consuming `build.bat`. Each row of the design's acceptance table
+names a passing test or a native check recorded on the final sources.
 
 ### Goal for Step 14
 
@@ -2082,24 +2086,102 @@ named native checks on the final sources.
 
 ### What was implemented for Step 14
 
-_(empty — no check has taken place yet.)_.
+- **`bin/release.doskey`**: the seven lines of the design. None is named `uv` or `uvr`, and
+  `senv.bat` does not load the file yet.
+- **The `build` operation**: `build_route.py` prints the root of the caller's worktree when
+  it has a `build.bat`. A new field of `Handler`, `entries`, keeps it to the alias launcher.
+- **`bin/release_alias.bat`**: after `build`, it checks the words as text, reads the root
+  from a private file and accepts one line only. It then starts the project's `build.bat`
+  in the caller's console, and returns that build's own status.
+- **Acceptance tests**: they run `cli.main` on the declared Git, files and processes of the
+  other tests. A declared release that waits for its gate, or that lost its build, gives
+  most of them their start.
+- **Citation of the rows**: each test names the design rows it proves. One test reads the
+  table of the design and refuses a row that neither a test nor a native check names.
+- **Native record**: made again at `final`, 21 checks, on this host. The nine new ones are
+  `alias-root-channel`, `typed-aliases`, `missing-tooling`, `batch-title`, `project-hooks`,
+  `linked-race`, `tooling-fetch`, `release-interrupted` and `signed-release`.
+- **Interruption**: a pseudo console types `build.bat rel`, sends Ctrl+C while the gate
+  runs, answers the batch question, then types `crel` in the same prompt.
+- **Reference pages**: `build-release-lifecycle.md` is new. The pages about launchers,
+  automation and version sources, and the wiki index, point to it.
+- **Limit found and documented**: a processor started with `cmd /q` never echoes, so the
+  argument check of `build.bat` refuses every call made from it, with status 2.
+- **Files the plan does not list**: `lifecycle_native_aliases.py` and
+  `lifecycle_native_repositories.py` keep the native modules short.
+  `lifecycle_acceptance_support.py`, `acceptance_rows.py` and the matrix test serve the
+  acceptance files. The preflight and recovery files are split by subject.
+  `lifecycle_native_releases.py`, `preflight_support.py` and `test_cli_tdd.py` changed too.
+- **Validation evidence**: `ghog day --full=speed --whole-suite` ended with exit 0 and
+  coverage 100. markdownlint and cSpell report nothing on the changed pages.
 
 ### New types or classes introduced for Step 14
 
-_(empty — no check has taken place yet.)_.
+- `BuildRoute`: the `build` handler of the alias launcher.
+- `World`: a project with its release, its build and its owners, that the acceptance tests
+  drive through `cli.main`.
+- `Prompt`: a command prompt in a pseudo console, for the native checks.
 
 ### Architecture check for Step 14
 
-_(empty — no check has taken place yet.)_.
+- **Split kept**: the dispatcher validates the project and returns it as data. The launcher
+  runs the build, so the gate's output stays live.
+- **No build word in the engine**: `build_route.py` receives none of them.
+- **Dependency direction**: `cli.py` imports the handler only when it runs, as for the other
+  lifecycle commands. The handler depends on the invocation and the result only.
+- **Existing boundaries**: the acceptance tests replace the ports the commands already had.
+  Production code got no hook for them.
+- **llm-shared's own `build.bat`**: unchanged. Its move is item 8.
+
+No, there is nothing that needs to be addressed.
 
 ### Performance check for Step 14
 
-_(empty — no check has taken place yet.)_.
+- **An aliased build**: one engine start more than a direct call, for the root.
+- **Production Python handlers**: no loop or sort was added. The batch route
+  scans argument text, uses up to five attempts per temporary directory and
+  numbers output lines before accepting one root.
+- **Tests**: each one stays below 1 s, and below the CPU limit or its proved band. Most start
+  from a declared pending release, since a real preparation takes half of that limit.
+- **Native checks**: they run outside pytest, in about three minutes.
+
+No, there is no performance issue that needs to be addressed.
 
 ### Unit test coverage check for Step 14
 
-_(empty — no check has taken place yet.)_.
+- **`build_route.py` and `cli.py`**: `test_lifecycle_build_route/` and `test_cli/` cover a
+  subfolder with a stale `PRJ_DIR`, a place outside a worktree, a root without `build.bat`,
+  and the entries that are refused. Both modules are at 100%.
+- **`release_alias.bat`**: `test_release_alias_build_tdd.py` binds its text and the alias
+  file. The native checks run it with an empty output, two roots, an extra line, and an
+  inherited root of another project.
+- **AC1 to AC16**: `test_lifecycle_acceptance/` holds the engine rows. The matrix test counts
+  them against the design, and against the native record.
+- **Interleavings**: a release and a snapshot on one tag in both orders, a cleanup in both
+  windows of `build.bat snap`, two acceptances of one listing, and two attempts with one
+  identifier.
+- **Native record**: `test_lifecycle_native_evidence/` compares each observation, and the
+  digest of each source it exercises.
+- **Scope of the evidence**: `pyproject.toml` measures `tools`. The recorder and its
+  scenarios carry no coverage percentage.
+
+- **Independent review, round 1**: the request-time index matched. The bound
+  `ghog affected --no-cov` scope and `ghog check` each ran once and ended with
+  exit 0 on 2026-12-27. Static review covered the alias-only entry, argument and
+  root channels, the acceptance mapping, reference guidance, and the native
+  interruption and signing boundaries. All 21 retained observations at `final`
+  passed, with matching LF-normalized digests for their 46 listed sources and
+  a passing recorder timeout proof. The reviewer did not repeat the native
+  scenarios or the requestor-owned full coverage walk.
+
+No, there is no unit-tested class below 100% that needs completing.
 
 ### Feature integrity for Step 14
 
-_(empty — no check has taken place yet.)_.
+- **Other operations of the alias launcher**: `version`, `changelog` and the rest take the
+  same path as before, with the same statuses.
+- **`brel` in this repository**: still the legacy build, until `senv.bat` loads the new file.
+- **Release, recovery, snapshot and cleanup**: no line of these commands changed.
+- **Explicit launcher and native entry**: they refuse `build`, which they never had.
+
+No feature lost.
