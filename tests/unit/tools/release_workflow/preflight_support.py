@@ -9,6 +9,9 @@ ordered list.
 options of its command and the answer a console gives. `refused` proves with the
 message that a refusal left the project files, the index, the refs and the
 artifact home as they were, whichever check made it.
+
+Step 14 adds the other runs around a fetch: `busy` keeps the repository mutex, and
+`owners` tells what the processes that left private tags are now.
 """
 
 from __future__ import annotations
@@ -51,6 +54,7 @@ if TYPE_CHECKING:
     from tools.release_workflow.git_cliff.invocation import GitCliffInvocation
     from tools.release_workflow.git_queries import GitQueries
     from tools.release_workflow.lifecycle.preflight import ReleasePlan
+    from tools.release_workflow.windows_process import ProcessIdentity, ProcessState
 
 INVALID = 2
 # One hour before midnight in UTC, already the next day where the release is made.
@@ -132,11 +136,13 @@ class Preflights:
     answer: bool | None = None
     questions: list[str] = field(default_factory=list[str])
     clock: datetime = NOW
+    busy: bool = False
+    owners: dict[ProcessIdentity, ProcessState] = field(default_factory=dict["ProcessIdentity", "ProcessState"])
 
     @property
     def world(self) -> MinimumWorld:
-        """Return the boundaries of the minimum check, on the same Git facts."""
-        return MinimumWorld(self.project.simulation, self.project.root, self.project.tooling)
+        """Return the boundaries of the minimum check, on the same Git facts; `owners` are the processes of other fetches."""
+        return MinimumWorld(self.project.simulation, self.project.root, self.project.tooling, states=self.owners, busy=self.busy)
 
     def _queries(self, _git: GitExecutionContext, cwd: Path) -> GitQueries:
         """Return the queries of the project or of its tooling."""
