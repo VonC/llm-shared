@@ -64,7 +64,8 @@ provides.
 
 | Command or tool | Why it stays direct |
 | --- | --- |
-| `brel` | it finalizes the version and creates the release tag after preparation review |
+| `brel` | it finalizes the version and creates the release tag after preparation review; the [build release lifecycle](build-release-lifecycle.md) describes the guarded form |
+| `crel` | it undoes a release that stopped half way, once the person knows that its build ended |
 | plugin/workflow registration commands | they change the user's AI-host configuration |
 | local wiki server | it owns a foreground browser/server session stopped with Ctrl-C |
 | `git_history_diagrams.bat` / `ghdiag` | it is a documentation-maintenance generator, not part of release execution |
@@ -85,18 +86,40 @@ This section is the contract an automation relies on.
 
 This version ships the foundation (runtime readiness, project and Git
 identity, strict configuration, read-only artifact resolution, managed writes,
-the project operation lock, input transport and result rendering) and four
+the project operation lock, input transport and result rendering) and these
 operations: `version` and `versions`, described in
-[Version sources](version-sources.md), and `changelog` and `fixes`, described
-in [Changelog management](changelog-management.md). Any other operation name
-ends with status 2,
+[Version sources](version-sources.md); `changelog` and `fixes`, described in
+[Changelog management](changelog-management.md); `pre`, `post`, `snapshot`,
+`recover`, `status` and `cleanup`, described in
+[Build release lifecycle](build-release-lifecycle.md). The alias launcher also
+has `build`. Any other operation name ends with status 2,
 `Release operation '<name>' is unavailable in this tooling checkout`.
 It also ships the provisioning of a pinned git-cliff and its `gcliff`
 launcher, `bin\gcliff.bat`, described in
 [git-cliff provisioning](git-cliff-provisioning.md).
-Release transactions, installation and upgrades, the move of existing build
-and `senv` callers, alias installation and consumer cutover belong to later
-items of the sibling release tooling effort.
+Installation and upgrades, the move of existing build and `senv` callers, alias
+installation and consumer cutover belong to later items of the sibling release
+tooling effort.
+
+### Release builds in automation
+
+An automation releases with
+`build.bat rel --non-interactive --invocation <id> --admission-file <path>`,
+then reads what happened with `status --invocation <id>`; the build's status
+alone does not say which release it speaks of. It deletes engine files in two
+calls, `cleanup --listing <handle>` then the same with `--accept`. The rules for
+the identifier, the admission file and the handle are in
+[Outcome of one attempt](build-release-lifecycle.md#outcome-of-one-attempt) and
+[Engine files and their cleanup](build-release-lifecycle.md#engine-files-and-their-cleanup).
+
+| Result of the release build | What to do |
+| --- | --- |
+| status `0` and `status` answers `found`, `validated` | done |
+| status `1`, `restored` | the project is as it was: fix the cause the messages name, then release again |
+| status `1`, `unvalidated` or `unresolved` | the release is pending: a person finishes it with `post --transaction <id> 0`, or undoes it with `crel` |
+| status `2` | nothing was written: fix what the message names |
+| status `3`, `incomplete` | stop: a person follows the steps the report gives, then types `crel` |
+| any status, `none` or `uncertain` | stop: nothing proves a release |
 
 ### Changelog runs in automation
 
@@ -182,7 +205,7 @@ only one that accepts `--text`.
 | `0` | the operation succeeded |
 | `1` | the operation failed or was interrupted; any other child status becomes 1, with the original status in a diagnostic |
 | `2` | the invocation, the preflight or the runtime readiness failed; no operation ran |
-| `3` | a version or changelog transition's restoration is incomplete: a stop that requires recovery, never a failure to retry ([Version sources](version-sources.md#statuses-of-the-version-commands), [Changelog management](changelog-management.md#statuses)) |
+| `3` | the restoration of a release, a snapshot, or a version or changelog transition is incomplete: a stop that requires recovery, never a failure to retry ([Build release lifecycle](build-release-lifecycle.md#recovery-of-a-stopped-release), [Version sources](version-sources.md#statuses-of-the-version-commands), [Changelog management](changelog-management.md#statuses)) |
 
 An engine operation that needs git-cliff and cannot provision it ends with
 status 2, the setup class, with the stage diagnostic, before its first project
@@ -207,6 +230,7 @@ authority: the project comes only from the explicit root or, for the alias
 launcher, the current directory. A disagreeing `PRJ_DIR` produces a warning,
 and none of those variables reaches Git.
 
-Related: [Where the human stays in the loop](../explanation/where-the-human-stays-in-the-loop.md),
+Related: [Build release lifecycle](build-release-lifecycle.md),
+[Where the human stays in the loop](../explanation/where-the-human-stays-in-the-loop.md),
 [Independent review mode contract](independent-review-mode-contract.md),
 [Skills catalog](skills-catalog.md), and [Aliases and launchers](aliases-and-launchers.md).
