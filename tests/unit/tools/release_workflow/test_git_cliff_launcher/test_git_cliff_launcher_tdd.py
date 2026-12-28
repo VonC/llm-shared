@@ -26,6 +26,9 @@ kernel for the console filter. No process, console handler or socket.
 - Since code review round 1, a removal that fails after git-cliff ended is
   reported and git-cliff's own status is returned, unlike a registration
   failure before the child.
+- Step 4 of v0.14.0 build-release-lifecycle: a satisfied `minimum-version` uses
+  the declared pin; an unsatisfied or unknown one is status 2 naming both sides,
+  before any provisioning and without a fetch; no minimum applies outside a project.
 """
 
 from __future__ import annotations
@@ -43,6 +46,11 @@ from tests.unit.tools.release_workflow.gcliff_simulation import (
 )
 from tests.unit.tools.release_workflow.git_cliff_children_fake import Child
 from tests.unit.tools.release_workflow.launcher_simulation import patch_git
+from tests.unit.tools.release_workflow.minimum_support import (
+    MinimumWorld,
+    replaced_after_reading,
+    separate_world,
+)
 from tools.release_workflow import windows_native as native
 from tools.release_workflow.git import GitCommandError, WorktreePresence
 from tools.release_workflow.git_cliff import launcher
@@ -54,6 +62,7 @@ if TYPE_CHECKING:
     from tests.unit.tools.release_workflow.repository_simulation import GitSandbox
 
 _UNAVAILABLE = 69
+_INVALID = 2
 _CHILD_STATUS = 3
 _BUDGET ="LLM_SHARED_GIT_CLIFF_DOWNLOAD_TIMEOUT_SECONDS"
 
@@ -285,6 +294,57 @@ def test_the_production_seams_bind_the_windows_layer_the_console_filter_and_the_
     seams = launcher.production_seams(runtime)
     assert (seams.provisioning.runtime, seams.console, seams.pins) == (runtime, ignore_console_interrupts, ADMITTED_PINS)
     assert launcher.GCLIFF_UNAVAILABLE == _UNAVAILABLE
+
+
+def _tooling_version(scenario: GcliffScenario, version: str | None) -> None:
+    """Make the simulated tooling checkout a repository, released as `version` or never released."""
+    root = scenario.simulation.root
+    (root / ".git").mkdir(exist_ok=True)
+    scenario.sandbox.stage(root)
+    world = MinimumWorld(separate_world(scenario.sandbox).simulation, scenario.sandbox.home / "B", root)
+    commit = world.commit("work")
+    if version is not None:
+        world.tag(f"v{version}", commit, local=True)
+
+
+def test_a_satisfied_minimum_runs_the_declared_pin(scenario: GcliffScenario) -> None:
+    """The project's declaration is trusted, so its pin is provisioned as before."""
+    _tooling_version(scenario, "1.2.0")
+    _release_ini(scenario.sandbox.home / "B", "[tooling]\nminimum-version = 1.2.0\n[git-cliff]\nversion = 2.14.2\n")
+    result = scenario.run("--version", cwd=scenario.sandbox.home / "B")
+    assert (result.returncode, result.stderr, len(scenario.runs)) == (0, b"", 1)
+
+
+@pytest.mark.parametrize(("version", "named"), [("1.1.0", b"version 1.1.0"), (None, b"version is unknown")])
+def test_an_unsatisfied_minimum_is_status_2_before_any_provisioning(version: str | None, named: bytes, scenario: GcliffScenario) -> None:
+    """An older tooling cannot trust the pin, not even one it does not know: nothing is provisioned."""
+    _tooling_version(scenario, version)
+    _release_ini(scenario.sandbox.home / "B", "[tooling]\nminimum-version = 1.2.0\n[git-cliff]\nversion = 9.9.9\n")
+    result = scenario.run("--version", cwd=scenario.sandbox.home / "B")
+    assert result.returncode == _INVALID
+    assert result.stderr.startswith(b"gcliff: ")
+    for part in (named, b"minimum-version = 1.2.0", b"pull its `main` branch"):
+        assert part in result.stderr
+    assert (scenario.world.children.launched, scenario.world.guard_opens) == ([], 0)
+
+
+def test_no_minimum_applies_outside_a_project(scenario: GcliffScenario) -> None:
+    """A `.release.ini` in a plain folder is not a project's, so the default pin runs."""
+    plain = scenario.sandbox.home / "plain"
+    plain.mkdir()
+    _release_ini(plain, "[tooling]\nminimum-version = 9.0.0\n")
+    assert scenario.run("--version", cwd=plain).returncode == 0
+
+
+@pytest.mark.parametrize("first", ["", "[tooling]\nminimum-version = 1.2.0\n"])
+def test_a_pin_changed_after_the_comparison_is_never_provisioned(first: str, scenario: GcliffScenario, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The pin comes from the reading whose minimum was compared, not from a file a newer tooling is needed for."""
+    _tooling_version(scenario, "1.2.0")
+    root = scenario.sandbox.home / "B"
+    _release_ini(root, f"{first}[git-cliff]\nversion = 2.14.2\n")
+    readings = replaced_after_reading(monkeypatch, root / ".release.ini", "[tooling]\nminimum-version = 2.0.0\n[git-cliff]\nversion = 9.9.9\n")
+    result = scenario.run("--version", cwd=root)
+    assert (result.returncode, result.stderr, len(scenario.runs), len(readings)) == (0, b"", 1, 1)
 
 
 # eof

@@ -42,15 +42,29 @@ now looks for both prefixes (design decision Q31): `writing`,
 `restoration-incomplete` or unreadable changelog evidence, and changelog
 evidence another lifecycle transaction owns, stop `versions set` with status
 2, and completed standalone changelog residue is removed with a notice.
+
+Step 6 of v0.14.0 build-release-lifecycle: a standalone call is admitted under
+its lock before that check, so a pending release or snapshot stops it with
+status 2 even after a crash freed the lock. The kept evidence of a finished
+transaction stops neither a standalone call nor a later release.
+
+Step 9 of that effort adds `apply_version_plan` for a caller that recorded its
+plan first: the sources read again under the lock must still give that very
+plan, or nothing is written.
+
+Step 12 adds `ReplacedText`: a snapshot may give `version.txt` a new title and
+new notes. They are part of the plan, so the token and the text change in one
+owned write, or not at all.
 """
 
 from __future__ import annotations
 
 import contextlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from tools.release_workflow.artifacts import prepare_artifacts
+from tools.release_workflow.lifecycle.admission import admit_writer, finished_owners
 from tools.release_workflow.managed_evidence import (
     STANDALONE,
     VERSION_DOMAIN,
@@ -77,27 +91,33 @@ from tools.release_workflow.sources.detection import detect, plan_edits
 from tools.release_workflow.sources.model import FileView, Plan, SourceError
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     from tools.release_workflow import managed_transition
     from tools.release_workflow.managed_evidence import EvidenceDirectory
     from tools.release_workflow.sources.model import (
+        Claim,
+        FileCapture,
         FileEdit,
+        LocatedSource,
         SourceChange,
         VersionInputs,
         VersionToken,
+        VisibleRecord,
     )
 
 __all__ = [
     "DEFAULT_PORTS",
     "LifecycleOwnership",
     "LockFactory",
+    "ReplacedText",
     "RestoreHandle",
     "TransitionError",
     "TransitionLock",
     "TransitionOutcome",
     "TransitionPorts",
     "TransitionResult",
+    "apply_version_plan",
     "plan_transition",
     "set_versions",
 ]
@@ -147,24 +167,47 @@ class TransitionResult:
         return self.outcome.status
 
 
-def plan_transition(inputs: VersionInputs, target: VersionToken, view: FileView | None = None) -> Plan:
-    """Detect every participating source and plan the edits, without any side effect."""
+@dataclass(frozen=True)
+class ReplacedText:
+    """What follows the version token in `version.txt`: a new title, new note lines, or both; `None` keeps what the file holds."""
+
+    title: str | None = None
+    notes: tuple[str, ...] | None = None
+
+    def apply(self, content: bytes) -> bytes:
+        """Return the document with this text; its token, its byte-order mark and its line ending stay."""
+        document = anchor.parse_document(content)
+        text = content[len(document.bom):].decode("utf-8")
+        first, newline, _ = text.partition("\n")
+        ending = "\r\n" if newline and first.endswith("\r") else "\n"
+        line = first.removesuffix("\r") if newline else first
+        head = line if self.title is None else f"{document.token} -- {self.title}"
+        tail = text[len(line):] if self.notes is None else "".join((ending, *(f"{note}{ending}" for note in self.notes)))
+        return document.bom + f"{head}{tail}".encode()
+
+
+def plan_transition(inputs: VersionInputs, target: VersionToken, view: FileView | None = None, text: ReplacedText | None = None) -> Plan:
+    """Detect every participating source and plan the edits, `version.txt` with its new text if any, without any side effect."""
     inventory = detect(inputs, FileView() if view is None else view)
-    return Plan(target, inventory, plan_edits(inventory, target))
+    edits = plan_edits(inventory, target)
+    if text is not None:
+        if not any(map(_of_anchor, edits)):
+            msg = f"a new title or new notes need a new version, and version.txt already holds {target}"
+            raise TransitionError(msg, exit_code=2)
+        edits = tuple(replace(edit, new=text.apply(edit.new)) if _of_anchor(edit) else edit for edit in edits)
+    return Plan(target, inventory, edits)
 
 
 def set_versions(inputs: VersionInputs, target: VersionToken, *, lifecycle: LifecycleOwnership | None = None,
-                 ports: TransitionPorts = DEFAULT_PORTS) -> TransitionResult:
-    """Run one transition, standalone under its own lock or inside a lifecycle caller's lock."""
+                 ports: TransitionPorts = DEFAULT_PORTS, text: ReplacedText | None = None) -> TransitionResult:
+    """Run one transition, standalone under its own lock or inside a lifecycle caller's lock; `text` goes into the same write."""
+
+    def plan(view: FileView) -> Plan:
+        return plan_transition(inputs, target, view, text)
+
     if lifecycle is not None:
-        owner = _transaction(lifecycle)
-        try:
-            prepared = lifecycle.lock.verify_held(inputs.artifacts)
-        except OperationLockError as exc:
-            msg = f"the lifecycle lock cannot be used for this project: {exc}"
-            raise TransitionError(msg, exit_code=1) from exc
-        return _transition(inputs, target, TransitionCall(prepared, _DOMAIN, owner, str(target), ports))
-    plan_transition(inputs, target, ports.view())
+        return _transition(inputs, _owned_call(inputs, target, lifecycle, ports), finished_owners(inputs), plan)
+    plan(ports.view())
     prepared = prepare_artifacts(inputs.artifacts, inputs.git)
     try:
         lock = ports.lock_factory(prepared, probe=ports.probe).acquire()
@@ -172,7 +215,8 @@ def set_versions(inputs: VersionInputs, target: VersionToken, *, lifecycle: Life
         msg = f"another operation holds this project: {exc}"
         raise TransitionError(msg, exit_code=1) from exc
     try:
-        result = _transition(inputs, target, TransitionCall(prepared, _DOMAIN, STANDALONE, str(target), ports))
+        finished = admit_writer(inputs, lock, probe=ports.probe)
+        result = _transition(inputs, TransitionCall(prepared, _DOMAIN, STANDALONE, str(target), ports), finished, plan)
     except BaseException:
         with contextlib.suppress(OperationLockError):
             lock.release()
@@ -189,6 +233,55 @@ def set_versions(inputs: VersionInputs, target: VersionToken, *, lifecycle: Life
     return result
 
 
+def apply_version_plan(inputs: VersionInputs, plan: Plan, *, lifecycle: LifecycleOwnership,
+                       ports: TransitionPorts = DEFAULT_PORTS, text: ReplacedText | None = None) -> TransitionResult:
+    """Apply the plan a lifecycle caller recorded with this text, and nothing else, inside its lock.
+
+    The sources are read again first. One that appeared, disappeared or changed
+    since the plan stops the call before any evidence or write, so the files
+    written are always those the caller owns.
+
+    Raises:
+        TransitionError: The transaction has no own identity (2), the lock is not held for this project (1),
+            leftover evidence stops the write (2), or the sources are no longer those of the plan (1).
+    """
+    return _transition(inputs, _owned_call(inputs, plan.target, lifecycle, ports), finished_owners(inputs),
+                       lambda view: _still_planned(inputs, plan, view, text))
+
+
+def _owned_call(inputs: VersionInputs, target: VersionToken, lifecycle: LifecycleOwnership, ports: TransitionPorts) -> TransitionCall:
+    """Describe a call inside a lifecycle caller's lock, which must be held for this project."""
+    owner = _transaction(lifecycle)
+    try:
+        prepared = lifecycle.lock.verify_held(inputs.artifacts)
+    except OperationLockError as exc:
+        msg = f"the lifecycle lock cannot be used for this project: {exc}"
+        raise TransitionError(msg, exit_code=1) from exc
+    return TransitionCall(prepared, _DOMAIN, owner, str(target), ports)
+
+
+def _facts(plan: Plan) -> set[LocatedSource | VisibleRecord | Claim | FileCapture]:
+    """Gather all a plan knows of its files, those that take no part included."""
+    inventory = plan.inventory
+    return {*inventory.sources, *inventory.visible, *inventory.claims, *inventory.captures}
+
+
+def _still_planned(inputs: VersionInputs, locked: Plan, view: FileView, text: ReplacedText | None) -> Plan:
+    """Read the sources again, and refuse any that is not what the locked plan holds, naming it."""
+    try:
+        plan = plan_transition(inputs, locked.target, view, text)
+    except (ValueError, OSError) as exc:
+        msg = f"the version sources changed since they were planned: {exc}"
+        raise TransitionError(msg, exit_code=1) from exc
+    if plan != locked:
+        changed = {fact.path for fact in _facts(locked) ^ _facts(plan)}
+        # Equal sources and another plan leave the text alone as the difference.
+        named = ", ".join(sorted(map(str, changed))) or "the plan holds another text for version.txt"
+        msg = f"the version sources changed since they were planned: {named}"
+        raise TransitionError(msg, exit_code=1)
+    return plan
+
+
 def _transaction(lifecycle: LifecycleOwnership) -> str:
     """Require a transaction identity distinct from standalone evidence."""
     if not lifecycle.transaction or lifecycle.transaction == STANDALONE:
@@ -197,17 +290,17 @@ def _transaction(lifecycle: LifecycleOwnership) -> str:
     return lifecycle.transaction
 
 
-def _transition(inputs: VersionInputs, target: VersionToken, call: TransitionCall) -> TransitionResult:
+def _transition(inputs: VersionInputs, call: TransitionCall, finished: frozenset[str], planned: Callable[[FileView], Plan]) -> TransitionResult:
     """Check the evidence of both domains, plan under the lock, then apply the ordered edits through the shared transition."""
-    warnings = check_leftover(inputs.artifacts, call.owner, call.ports)
-    plan = plan_transition(inputs, target, call.ports.view())
+    warnings = check_leftover(inputs.artifacts, call.owner, call.ports, finished=finished)
+    plan = planned(call.ports.view())
     if not plan.edits:
         return TransitionResult(TransitionOutcome.UNCHANGED, (), warnings)
     edits = _ordered(plan.edits)
     writes = tuple(PlannedWrite(edit.capture.path, FileAction.REPLACE, edit.capture.original, edit.new) for edit in edits)
 
     def verify(view: FileView) -> None:
-        _verify(inputs, target, view)
+        _verify(inputs, plan.target, view)
 
     result = apply_writes(call, writes, verify=verify, captures=plan.inventory.captures)
     changes = tuple(change for edit in edits for change in edit.changes) if result.outcome.applied else ()
@@ -215,9 +308,14 @@ def _transition(inputs: VersionInputs, target: VersionToken, call: TransitionCal
     return TransitionResult(result.outcome, changes, (*warnings, *result.diagnostics), restore)
 
 
+def _of_anchor(edit: FileEdit) -> bool:
+    """Tell the edit of the project's `version.txt` from every other one."""
+    return any(change.adapter == anchor.ADAPTER.name for change in edit.changes)
+
+
 def _ordered(edits: Sequence[FileEdit]) -> list[FileEdit]:
     """Order the files by path, the anchor last, so it changes after every other source."""
-    return sorted(edits, key=lambda edit: (any(change.adapter == anchor.ADAPTER.name for change in edit.changes), str(edit.capture.path)))
+    return sorted(edits, key=lambda edit: (_of_anchor(edit), str(edit.capture.path)))
 
 
 def _verify(inputs: VersionInputs, target: VersionToken, view: FileView) -> None:

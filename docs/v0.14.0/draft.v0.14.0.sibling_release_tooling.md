@@ -277,6 +277,17 @@ directory changes, separate shells, subprocesses and linked worktrees.
   The launcher calls then deletes it. Values and arguments must survive spaces,
   quotes, `%`, `!`, `&` and other batch metacharacters without executing notes
   or titles as commands; failure produces no partially usable handoff.
+  Item 5 replaces two points of this bullet, by its requirement and by the
+  decisions Q06 and Q10 of its plan (2026-12-22):
+  - Supported build arguments keep their order, grouping and values. A list
+    holding `&`, `|`, `<`, `>`, `^`, `%` or `!`, inside quotes too, or an
+    unpaired or literal quote, is refused with status 2 before anything is
+    forwarded. Accepted titles and the other handoff values still survive every
+    batch metacharacter. A title or an argument list is refused before any write
+    when the longer of its two encoded forms exceeds 7000 UTF-16 code units.
+  - The launcher deletes only its own temporary capture files, on every exit.
+    The published handoff stays in the project artifact home until a confirmed
+    cleanup finds it eligible, since it is evidence of the release.
 
 ### Supported platforms and runtime readiness
 
@@ -1699,7 +1710,7 @@ implementation mechanisms to the child designs.
 | 2 | Feature-request | Synchronize authoritative project versions | `version-sources` | completed | `docs/v0.14.0/feature-request.v0.14.0.version-sources.md` | `docs/v0.14.0/plan.v0.14.0.version-sources.validation.md` |
 | 3 | Feature-request | Provision pinned git-cliff automatically | `git-cliff-provisioning` | completed | `docs/v0.14.0/feature-request.v0.14.0.git-cliff-provisioning.md` | `docs/v0.14.0/plan.v0.14.0.git-cliff-provisioning.validation.md` |
 | 4 | Feature-request | Manage generated and curated changelogs | `changelog-management` | completed | `docs/v0.14.0/feature-request.v0.14.0.changelog-management.md` | `docs/v0.14.0/plan.v0.14.0.changelog-management.validation.md` |
-| 5 | Feature-request | Complete the guarded build release lifecycle | `build-release-lifecycle` | pending | - | - |
+| 5 | Feature-request | Complete the guarded build release lifecycle | `build-release-lifecycle` | completed | `docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md` | `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md` |
 | 6 | Feature-request | Set up and upgrade sibling release tooling | `release-tooling-setup` | pending | - | - |
 | 7 | Feature-request | Integrate release preparation with the engine | `prepare-release-integration` | pending | - | - |
 | 8 | Feature-request | Migrate llm-shared to sibling release tooling | `llm-shared-cutover` | pending | - | - |
@@ -1974,7 +1985,8 @@ implementation mechanisms to the child designs.
 - Ownership: setup/migration/update helper, skill and LLM adapters, config/build
   templates, direct launchers and proposed llmup alias. Follow adapter rules.
 - Acceptance criteria:
-  - Inspect the consuming build, preserve its gate/arguments/status and install
+  - Inspect the consuming build, preserve its gate, its status and the build
+    arguments that item 5 supports, and install its argument check and the
     correct pre/post calls, including all-argument missing-tooling handling.
     Generate/merge .release.ini with pin, minimum, mode/archive policy and
     participating roots; preserve existing project settings/comments.
@@ -2041,6 +2053,10 @@ implementation mechanisms to the child designs.
   - Unfinished umbrellas merge items back and hand off the next pending item,
     with no tag. Exhausted umbrella/standalone integration requires the exact
     proposed merge confirmation; allow stopping on develop for other umbrellas.
+  - A merge-back into an umbrella with unfinished items never stops on the
+    target version: Step 3's "no new release version can be derived" stop
+    applies only to a run that goes on to release files or a tag, never to an
+    item that Step 7A hands off without a tag.
   - Confirm the complete merge to main and its release consequence separately.
     After that merge, automatically continue through preparation/readiness and
     the consuming release gate/tag. A fresh on-main run keeps explicit tag intent;

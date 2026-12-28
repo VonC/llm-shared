@@ -56,7 +56,11 @@ from tests.unit.tools.release_workflow.changelog_cliff_fake import (
     Run,
     output,
 )
-from tests.unit.tools.release_workflow.changelog_command_support import Commands, tree
+from tests.unit.tools.release_workflow.changelog_command_support import (
+    HOME,
+    Commands,
+    tree,
+)
 from tests.unit.tools.release_workflow.changelog_history_support import (
     UNVALIDATED,
     Tag,
@@ -89,6 +93,10 @@ from tests.unit.tools.release_workflow.changelog_transition_support import (
     TARGET,
     files,
     linked_project,
+)
+from tests.unit.tools.release_workflow.managed_transition_support import (
+    Recorder,
+    write_plainly,
 )
 from tools.release_workflow.changelog.cliff_config import DEFAULT_CONFIG, PROJECT_NAME
 from tools.release_workflow.changelog.inputs import HEADER_FILE, STARTER
@@ -455,6 +463,7 @@ def test_frozen_inputs_root_only(git_sandbox: GitSandbox, lock_facts: LockFacts)
     """Row: llm-shared's frozen inputs over the recorded git-cliff output: legacy's root with its hash-free heading."""
     commands = _commands(git_sandbox, lock_facts, PlanningProject({}, declared=(), raw=_FROZEN_INPUTS),
                          starter=FakeStarter([Run(rendered) for rendered in _FROZEN_RENDERS]))
+    commands.recorder = Recorder(commands.root / HOME, writer=write_plainly)
     history = git_sandbox.verified_git.facts.history
     history.parents = dict(_FROZEN_GRAPH)
     history.tags = list(_FROZEN_TAGS)

@@ -34,6 +34,9 @@ arguments lack `--untracked-files=all` and the configuration declares
 Step 7: a path may declare several records in Git's order, as a file removed
 from the index and kept on disk prints `D ` then `??` or `!!`
 (`history.status(path, "D ", "!!")`).
+
+Step 4 of v0.14.0 build-release-lifecycle: tags may be declared in another
+namespace than `refs/tags` (`history.namespace`), where no other reader sees them.
 """
 
 from __future__ import annotations
@@ -85,6 +88,7 @@ class ReleaseHistory:
     head: str | None = None
     main: str | None = None
     tags: list[TagRecord] = field(default_factory=list[TagRecord])
+    private: dict[str, list[TagRecord]] = field(default_factory=dict[str, list[TagRecord]])
     names: tuple[str, ...] = ()
     statuses: dict[str, tuple[str, ...]] = field(default_factory=dict[str, tuple[str, ...]])
     calls: list[tuple[str, ...]] = field(default_factory=list[tuple[str, ...]])
@@ -102,6 +106,10 @@ class ReleaseHistory:
         record = TagRecord(name, "commit" if annotation is None else "tag", commit, annotation, date, own)
         self.tags.append(record)
         return record
+
+    def namespace(self, name: str) -> list[TagRecord]:
+        """Return the declared tags of a ref namespace, `refs/tags` being the ordinary one."""
+        return self.tags if name == "refs/tags" else self.private.setdefault(name, [])
 
     def status(self, path: str, code: str, *more: str) -> None:
         """Declare the two-letter porcelain records of a path, in Git's order; a directory path ends with `/`."""
@@ -218,15 +226,16 @@ class RepositoryObservations(GitExecutionContext):
             return WorktreePresence.NO_REPOSITORY
         return WorktreePresence.NO_WORKTREE if directory.relative_to(root).parts[:1] == (".git",) else WorktreePresence.INSIDE
 
-    def tag_records(self, *, cwd: Path, merged: str | None = None) -> tuple[TagRecord, ...]:
-        """Return the declared tags, or those reachable from the filter revision."""
+    def tag_records(self, *, cwd: Path, merged: str | None = None, namespace: str = "refs/tags") -> tuple[TagRecord, ...]:
+        """Return the declared tags of a namespace, or those reachable from the filter revision."""
         del cwd
         history = self.facts.history
+        tags = history.namespace(namespace)
         history.calls.append(("tag_records", *(() if merged is None else (merged,))))
         if merged is None:
-            return tuple(history.tags)
+            return tuple(tags)
         reachable = history.reachable(merged)
-        return tuple(tag for tag in history.tags if tag.commit in reachable)
+        return tuple(tag for tag in tags if tag.commit in reachable)
 
     def independent_commits(self, commits: Sequence[str], *, cwd: Path) -> tuple[str, ...]:
         """Keep the candidates that no other candidate reaches, after the production guard."""

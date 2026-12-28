@@ -1,0 +1,7 @@
+b="%LLM_SHARED_DIR%\bin\release_alias.bat" build $*
+br="%LLM_SHARED_DIR%\bin\release_alias.bat" build rel $*
+brel="%LLM_SHARED_DIR%\bin\release_alias.bat" build rel $*
+uverr="%LLM_SHARED_DIR%\bin\release_alias.bat" build rel $*
+gv="%LLM_SHARED_DIR%\bin\release_alias.bat" version
+uver="%LLM_SHARED_DIR%\bin\release_alias.bat" snapshot $*
+crel="%LLM_SHARED_DIR%\bin\release_alias.bat" recover

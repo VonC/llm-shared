@@ -10,7 +10,7 @@ case's lock probe.
 
 - `Commands` binds one case: its sandbox, lock facts, fake starter, prompt
   and recorder, and optionally a lock factory and a file view for the
-  transition's ports. `registry()` is the shipped registry whose `changelog` and
+  transition's ports, and the checkout that runs as the tooling. `registry()` is the shipped registry whose `changelog` and
   `fixes` handlers use those seams, with their shipped validators and
   options; `run(*arguments, console=...)` runs one command for repository
   `A`, stdin a console or not, and returns its status and both streams.
@@ -78,6 +78,7 @@ class Commands:
     recorder: Recorder | None = None
     lock_factory: LockFactory | None = None
     view: Callable[[], FileView] | None = None
+    tooling: Path | None = None
 
     @property
     def root(self) -> Path:
@@ -113,7 +114,7 @@ class Commands:
             patch_git(patch, self.sandbox)
             patch.setattr(cli, "stdin_is_console", lambda: console)
             status = cli.main([*arguments, "--project-root", str(self.root)], entry_kind="explicit-native",
-                              original_cwd=self.sandbox.home, runtime=RuntimeIdentity(self.sandbox.home, "venvs/prepared"),
+                              original_cwd=self.sandbox.home, runtime=RuntimeIdentity(self.tooling or self.sandbox.home, "venvs/prepared"),
                               environment=self.sandbox.environment, handlers=self.registry())
         return CommandRun(status, out.getvalue(), err.getvalue())
 

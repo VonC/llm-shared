@@ -302,6 +302,22 @@ rules and proof invalidation.
 | `version.txt` | first line `X.Y.Z-SNAPSHOT -- <title>`, then the release-notes summary |
 | `CHANGELOG.md` | one section per release, folded in by `update-changelog.bat` |
 
+The release engine keeps its own files in the project's artifact home:
+
+| Name | Role |
+| --- | --- |
+| `a.release-transaction.<id>/` | the record of one release or snapshot, `record.json`, and the message of its tag |
+| `a.release-handoff.<id>.bat` | the variables `pre` gives to one build |
+| `a.version-transition.*/`, `a.changelog-transition.*/` | copies of the files before a write, with a `manifest.json` naming their owner |
+| `a.release-cleanup.<handle>.json`, `a.release-cleanup.handles.json` | a listing that waits for its acceptance, and the handles already used |
+| `a.release-archive/` | files of a release a person settled by hand; the engine never reads them |
+
+Use `cleanup` to delete what a release or a snapshot left, not your own hand: it
+can still be pending. See
+[Engine files and their cleanup](build-release-lifecycle.md#engine-files-and-their-cleanup).
+A copy directory no release owns follows
+[Version sources](version-sources.md#recovery-evidence).
+
 Related: [Independent review mode contract](independent-review-mode-contract.md),
 [Document templates](templates.md),
 [ghog commands and exit codes](ghog-commands-and-exit-codes.md).

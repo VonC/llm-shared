@@ -1,4 +1,8 @@
-"""Probe native process creation time and distinguish PID reuse from live ownership."""
+"""Probe native process creation time and distinguish PID reuse from live ownership.
+
+Step 2 of v0.14.0 build-release-lifecycle: the transition mutex waits as long as
+its caller says, one second by default, and tells contention from other failures.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +15,7 @@ import pytest
 
 from tools.release_workflow import windows_process
 from tools.release_workflow.windows_process import (
+    MutexBusyError,
     ProcessIdentity,
     ProcessState,
     current_identity,
@@ -100,6 +105,29 @@ def test_mutex_failure_never_enters_transition(monkeypatch: pytest.MonkeyPatch, 
         pytest.fail("A denied transition must not run")
     api.ReleaseMutex.assert_not_called()
     assert api.CloseHandle.call_count == int(opened)
+
+
+@pytest.mark.parametrize(("options", "bound"), [({}, 1000), ({"wait_ms": 0}, 0), ({"wait_ms": 60_000}, 60_000)])
+def test_the_wait_bound_reaches_windows(monkeypatch: pytest.MonkeyPatch, options: dict[str, int], bound: int) -> None:
+    """One second unless the caller gives another bound."""
+    api = MagicMock()
+    api.CreateMutexW.return_value = 1
+    api.WaitForSingleObject.return_value = 0
+    monkeypatch.setattr(windows_process, "_kernel", lambda: api)
+    with transition_mutex("fixture", **options):
+        api.WaitForSingleObject.assert_called_once_with(1, bound)
+
+
+@pytest.mark.parametrize(("wait", "busy"), [(0x102, True), (0xFFFFFFFF, False)])
+def test_only_a_timeout_is_contention(monkeypatch: pytest.MonkeyPatch, wait: int, *, busy: bool) -> None:
+    """A failed wait says nothing about another process."""
+    api = MagicMock()
+    api.CreateMutexW.return_value = 1
+    api.WaitForSingleObject.return_value = wait
+    monkeypatch.setattr(windows_process, "_kernel", lambda: api)
+    with pytest.raises(OSError, match=rf"unavailable \(wait={wait}\)") as caught, transition_mutex("fixture"):
+        pytest.fail("A denied transition must not run")
+    assert isinstance(caught.value, MutexBusyError) is busy
 
 
 # eof

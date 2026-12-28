@@ -114,11 +114,11 @@ def test_completed_changelog_residue_is_removed_with_a_notice(git_sandbox: GitSa
 
 @_CASES
 def test_lifecycle_owned_changelog_evidence_stops_and_stays(git_sandbox: GitSandbox, lock_facts: LockFacts, *, unchanged: bool, recovered: bool) -> None:
-    """Complete evidence of a release transaction is not residue: status 2, every byte kept."""
+    """Complete evidence of a release transaction without its record is not residue: status 2, every byte kept."""
     manifest = changelog_manifest(_TRANSACTION, EvidenceState.COMPLETE)
     inputs, before = _project(git_sandbox, lock_facts, manifest, unchanged=unchanged, recovered=recovered)
-    with pytest.raises(TransitionError, match=re.escape(CHANGELOG_EVIDENCE) + r": lifecycle-owned changelog-transition evidence "
-                                              r"\(owner release-0\.14\.0, state complete\)") as caught:
+    with pytest.raises(TransitionError, match=re.escape(CHANGELOG_EVIDENCE) + r": may belong to the transaction release-0\.14\.0 "
+                                              "and counts as pending") as caught:
         _set(inputs, lock_facts)
     assert caught.value.exit_code == _PREFLIGHT
     assert (inputs.artifacts.home / CHANGELOG_EVIDENCE / "manifest.json").read_bytes() == manifest

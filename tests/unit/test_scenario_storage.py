@@ -3,14 +3,50 @@
 from __future__ import annotations
 
 import sqlite3
-from typing import TYPE_CHECKING
+from pathlib import Path
 
 import pytest
 
 from tests.scenario_storage import ScenarioStorage
 
-if TYPE_CHECKING:
-    from pathlib import Path
+
+def _probed(paths: list[Path]) -> list[tuple[bool, ...]]:
+    """Ask each path every probe the simulation answers directly, and compare each pair of existing paths."""
+    single = [(path.exists(), path.is_file(), path.is_dir(), path.is_symlink()) for path in paths]
+    existing = [path for path in paths if path.exists()]
+    return [*single, *(tuple(path.samefile(other) for other in existing) for path in existing)]
+
+
+def test_direct_probes_agree_with_the_stat_route(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Files, folders, links, a dangling link, a link cycle and a missing name: the shortcut answers as pathlib does."""
+    (tmp_path / "folder").mkdir()
+    (tmp_path / "folder/file").write_bytes(b"content")
+    for name, target in (("to_file", "folder/file"), ("to_folder", "folder"), ("dangling", "gone"), ("one", "two"), ("two", "one")):
+        (tmp_path / name).symlink_to(tmp_path / target)
+    names = ("folder", "folder/file", "to_file", "to_folder", "to_folder/file", "dangling", "one", "two", "missing", "folder/file/below")
+    paths = [tmp_path / name for name in names]
+    direct = _probed(paths)
+    native = Path.stat
+    calls: list[Path] = []
+
+    def recorded(path: Path, *, follow_symlinks: bool = True) -> object:
+        calls.append(path)
+        return native(path, follow_symlinks=follow_symlinks)
+
+    monkeypatch.setattr(Path, "stat", recorded)
+    assert _probed(paths) == direct
+    assert set(calls) == set(paths)
+    assert direct[:2] == [(True, False, True, False), (True, True, False, False)]
+
+
+def test_a_replaced_stat_still_decides_the_probes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A case that makes `stat` fail sees that failure through the probes, not the stored entry."""
+    def refused(_path: Path, **_options: object) -> object:
+        raise PermissionError(13, "refused")
+
+    monkeypatch.setattr(Path, "stat", refused)
+    with pytest.raises(PermissionError, match="refused"):
+        tmp_path.exists()
 
 
 def test_discard_keeps_shared_seed_and_link_target(tmp_path: Path) -> None:

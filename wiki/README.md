@@ -261,6 +261,7 @@ Exact descriptions of commands, formats, files, and supported behavior.
 - 🤖 [Automation and direct-invocation ownership](reference/automation-and-direct-invocation.md)
 - 📊 [Version sources and release ranges](reference/version-sources.md)
 - 📊 [Changelog management: changelog, fixes, uc and uvf](reference/changelog-management.md)
+- 📊 [Build release lifecycle: brel, uver, crel and the build.bat contract](reference/build-release-lifecycle.md)
 - 📊 [git-cliff provisioning and the gcliff launcher](reference/git-cliff-provisioning.md)
 
 ### Additional utilities reference

@@ -14,13 +14,14 @@ the statuses, streams and selector rules every release operation shares are in
 
 ## Invocation model
 
-In this version, a person or a script calls these commands directly through a
-release launcher; no workflow calls them on its own yet. The read commands are
+A person or a script calls these commands directly through a release launcher;
+`gv` is the alias of `version`. The read commands are
 safe at any time: they take no lock and write nothing. `versions set` changes
 the project's version files, so call it only when you mean to change the
-version, and review its result before committing. The build release lifecycle
-and the release preparation of later items will call the same commands and the
-same transition themselves.
+version, and review its result before committing. The
+[build release lifecycle](build-release-lifecycle.md) runs the same transition
+itself, for a release and for the next snapshot. The release preparation will do
+so in a later item.
 
 ## Commands
 
@@ -42,7 +43,10 @@ release_workflow.bat versions set 0.14.0 --project-root C:\work\app
 A missing, extra or malformed token fails with status 2 before any Git process
 or file read. The read commands list the artifact home once and report every
 leftover version-transition evidence directory as a warning on standard error.
-No version command runs a build or lock tool, or git-cliff.
+No version command runs a build or lock tool, or git-cliff. The Git calls of the
+table leave out those a declared
+[minimum tooling version](automation-and-direct-invocation.md#minimum-tooling-version-of-a-project)
+adds, which read the tags of the tooling.
 
 ## Output on standard output
 
@@ -66,7 +70,7 @@ spelling; the baseline is named by its `vX.Y.Z` alias when it has one.
 | --- | --- |
 | `0` | success; `check` found no drift |
 | `1` | execution failure: `check` drift, a lock held by another operation, recovery evidence that cannot be written, a failed write whose restoration completed, or a completed transition whose cleanup failed (the diagnostic states that the new versions are applied and names the residue) |
-| `2` | invalid input or failed preflight: tokens, malformed anchor, invalid configuration, unsupported or ambiguous arrangement, overlapping claim, release-only refusal, rejected range target, conflicting or ambiguous tags, interrupted transition evidence |
+| `2` | invalid input or failed preflight: tokens, malformed anchor, invalid configuration, unsupported or ambiguous arrangement, overlapping claim, release-only refusal, rejected range target, conflicting or ambiguous tags, interrupted transition evidence, a [pending release or snapshot](build-release-lifecycle.md#pending-release), or a tooling below the [project's minimum](automation-and-direct-invocation.md#minimum-tooling-version-of-a-project) |
 | `3` | restoration incomplete: at least one source could not be restored; each one and the path of its retained original are named |
 
 Status 3 is a stop that requires recovery, never an ordinary failure to retry.
@@ -165,9 +169,11 @@ standalone transition deletes it.
 | state `writing` (a stopped transition) | stops with status 2, naming it | compare each source with its copy, restore what is needed, then remove the directory |
 | state `restoration-incomplete` | stops with status 2, naming it | restore each source the status 3 diagnostic named from its `original.<n>` copy, then remove the directory |
 | unreadable manifest | stops with status 2, naming it | inspect the directory, restore what is needed, then remove it |
-| owned by a release lifecycle | stops with status 2, naming it | leave it to that lifecycle |
+| owned by a pending release or snapshot | stops with status 2, naming it | finish or recover it: [Pending release](build-release-lifecycle.md#pending-release) |
+| owned by a finished release or snapshot | leaves it in place, without a stop | nothing; `cleanup` offers to delete it |
 
-This version has no automated recovery command.
+No command recovers a standalone transition: `recover` (`crel`) undoes a pending
+release or snapshot only.
 
 ## Release ranges for instruction-driven readers
 
@@ -201,5 +207,6 @@ a test checks that the adapters still produce each recorded edited pair.
 Another tool version, schema or layout is supported only once its evidence is
 recorded.
 
-Related: [Automation and direct invocation](automation-and-direct-invocation.md),
+Related: [Build release lifecycle](build-release-lifecycle.md),
+[Automation and direct invocation](automation-and-direct-invocation.md),
 [Aliases and launchers](aliases-and-launchers.md).

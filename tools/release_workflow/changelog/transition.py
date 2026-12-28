@@ -65,6 +65,10 @@ does.
 Step 13 (design acceptance rows on discovered configurations): each pass's
 plan opens its notices with the chosen configuration's, naming every file or
 manifest table git-cliff would discover and the engine does not read.
+
+Step 6 of v0.14.0 build-release-lifecycle: every standalone hold of the lock
+first admits the writer, so a pending release or snapshot is status 2; the kept
+evidence of a finished transaction stops no run.
 """
 
 from __future__ import annotations
@@ -102,6 +106,7 @@ from tools.release_workflow.changelog.render import RenderedList, Renderer, Rend
 from tools.release_workflow.changelog.rules import RULES_FILE
 from tools.release_workflow.changelog.settings import settings_from
 from tools.release_workflow.changelog.text import ChangelogError
+from tools.release_workflow.lifecycle.admission import admit_writer, finished_owners
 from tools.release_workflow.managed_evidence import (
     CHANGELOG_DOMAIN,
     STANDALONE,
@@ -335,7 +340,7 @@ def _held(context: ChangelogContext, prepared: PreparedArtifacts, ports: Changel
     """Hold the lock briefly, stop on leftover evidence first and yield the residue notices; a failed release keeps an error."""
     lock = _acquire(prepared, ports.transition)
     try:
-        yield check_leftover(context.artifacts, STANDALONE, ports.transition)
+        yield _admitted(context, lock, ports.transition)
     except BaseException:
         with contextlib.suppress(OperationLockError):
             lock.release()
@@ -345,6 +350,11 @@ def _held(context: ChangelogContext, prepared: PreparedArtifacts, ports: Changel
     except OperationLockError as exc:
         msg = f"{_UNRELEASED}: {exc}"
         raise TransitionError(msg, exit_code=1) from exc
+
+
+def _admitted(context: ChangelogContext, lock: TransitionLock, ports: TransitionPorts) -> tuple[str, ...]:
+    """Stop on a pending transaction, then on leftover evidence; return the residue notices."""
+    return check_leftover(context.artifacts, STANDALONE, ports, finished=admit_writer(context, lock, probe=ports.probe))
 
 
 def _acquire(prepared: PreparedArtifacts, ports: TransitionPorts) -> TransitionLock:
@@ -361,7 +371,7 @@ def _locked(run: _Run, *, confirmed: str | None, accept: bool) -> ChangelogResul
     prepared = prepare_artifacts(run.context.artifacts, run.context.git)
     lock = _acquire(prepared, run.ports.transition)
     try:
-        notices = check_leftover(run.context.artifacts, STANDALONE, run.ports.transition)
+        notices = _admitted(run.context, lock, run.ports.transition)
         with _noting(notices):
             result = _with_notices(_under_lock(run, prepared, confirmed, accept=accept), notices, first=True)
     except BaseException:
@@ -506,7 +516,7 @@ def apply_release_changelog(context: ChangelogContext, plan: ChangelogPlan, *, l
     except OperationLockError as exc:
         msg = f"the lifecycle lock cannot be used for this project: {exc}"
         raise TransitionError(msg, exit_code=1) from exc
-    warnings = check_leftover(context.artifacts, lifecycle.transaction, ports)
+    warnings = check_leftover(context.artifacts, lifecycle.transaction, ports, finished=finished_owners(context))
     managed = apply_writes(TransitionCall(prepared, _DOMAIN, lifecycle.transaction, str(plan.target), ports),
                            _with_folders(prepared, ordered_writes(context.project.root, plan)), verify=_no_check)
     return ManagedResult(managed.outcome, (*warnings, *managed.diagnostics), managed.restore)

@@ -12,6 +12,9 @@ only the evidence calls that succeed;
 the old archive) and `changelog_call` binds it to a changelog-domain call;
 `changelog_manifest` encodes the manifest of a changelog transition that
 creates, replaces and deletes one file each. Nothing here starts a process.
+
+Step 7 of v0.14.0 build-release-lifecycle: `write_plainly` replaces the atomic
+writer of a `Recorder` in a case that proves something else and writes much.
 """
 
 from __future__ import annotations
@@ -106,6 +109,11 @@ def managed_project(root: Path, files: Mapping[str, bytes]) -> ManagedProject:
     return ManagedProject(PreparedArtifacts(project, destination), declaration)
 
 
+def write_plainly(target: ManagedTarget, content: bytes) -> None:
+    """Write an authorized file in place, without the temporary file and its checks."""
+    target.path.write_bytes(content)
+
+
 @dataclass
 class Recorder:
     """Transition ports that log each project write and removal in order and fail the chosen ones.
@@ -126,16 +134,17 @@ class Recorder:
     after: Callable[[int], None] | None = None
     fail_evidence: Callable[[str, bytes | None], bool] | None = None
     before_create: Callable[[Path], None] | None = None
+    writer: Callable[[ManagedTarget, bytes], None] = replace_bytes
     events: list[tuple[str, str]] = field(default_factory=list[tuple[str, str]])
     evidence: list[tuple[str, bytes | None]] = field(default_factory=list[tuple[str, bytes | None]])
 
     def replace(self, target: ManagedTarget, content: bytes) -> None:
         """Record and perform one managed replacement, or fail it when chosen."""
         if self._evidence_call(target, content):
-            replace_bytes(target, content)
+            self.writer(target, content)
             return
         self._project_call("write", target)
-        replace_bytes(target, content)
+        self.writer(target, content)
         self._after()
 
     def create(self, target: ManagedTarget, content: bytes) -> None:

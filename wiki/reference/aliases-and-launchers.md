@@ -26,7 +26,7 @@ the corresponding launcher.
 | `gcba` | `bin\gcba.bat --root-a-commit` | validate `a.commit`, then replay the grouped commits |
 | `grmc` | `scripts\update-merge-commit-msg\git-reword-merge.sh` | rewrite the current merge commit from `a.commit` |
 | `gp` | `git push` | push shortcut |
-| `brel` | `tools\dev_workflow\t_build.bat rel` | release build: drop `-SNAPSHOT`, commit, tag `vX.Y.Z` |
+| `brel` | `tools\dev_workflow\t_build.bat rel` | release build: drop `-SNAPSHOT`, commit, tag `vX.Y.Z`; [`bin\release.doskey`](#release-aliases) redefines it once loaded |
 
 ## Codex skills link
 
@@ -141,12 +141,14 @@ repository's `senv.bat` does not call it.
 
 The v0.14.0 release foundation has two batch launchers and one native entry.
 All three run the same Python bootstrap with this checkout's recorded
-interpreter. No `release` Doskey alias is installed yet. Four operations are
-shipped: `version` and `versions` (see [Version sources](version-sources.md)),
-`changelog` and `fixes` (see [Changelog management](changelog-management.md));
-any other operation name ends with status 2,
-`Release operation '<name>' is unavailable in this tooling checkout`, until
-its domain item registers it. The public statuses are 0, 1, 2 and 3.
+interpreter. These operations are shipped: `version` and `versions` (see
+[Version sources](version-sources.md)), `changelog` and `fixes` (see
+[Changelog management](changelog-management.md)), and `pre`, `post`, `snapshot`,
+`recover`, `status` and `cleanup` (see
+[Build release lifecycle](build-release-lifecycle.md)). The alias launcher has
+one more, `build`. Any other operation name ends with status 2,
+`Release operation '<name>' is unavailable in this tooling checkout`. The
+public statuses are 0, 1, 2 and 3.
 
 | Entry | Runs | Project selection |
 | --- | --- | --- |
@@ -184,6 +186,36 @@ input, or the native entry. The release automation contract, statuses and
 streams are in
 [Automation and direct invocation](automation-and-direct-invocation.md#release-foundation-invocation).
 
+## Release aliases
+
+| Alias | Runs | Purpose |
+| --- | --- | --- |
+| `b` | `bin\release_alias.bat build` | the project's `build.bat`, from any folder of its worktree; `b snap` prepares the next snapshot |
+| `br`, `brel`, `uverr` | `bin\release_alias.bat build rel` | release build |
+| `gv` | `bin\release_alias.bat version` | current version, title and notes |
+| `uver` | `bin\release_alias.bat snapshot` | next snapshot, without a build |
+| `crel` | `bin\release_alias.bat recover` | undo a release or a snapshot that stopped half way |
+
+The alias fragment `bin\release.doskey` holds these macros. `senv.bat` does not
+load it yet, so `brel` still is the legacy release build of the table above in
+this repository. To try the fragment in one console of a project whose
+`build.bat` follows the
+[consuming build contract](build-release-lifecycle.md#consuming-build-contract),
+set `LLM_SHARED_DIR` to this checkout, then:
+
+```bat
+doskey /macrofile="%LLM_SHARED_DIR%\bin\release.doskey"
+```
+
+`bin\release_alias.bat build` finds the worktree that holds the current
+directory, whatever `PRJ_DIR` says, and starts its `build.bat` with the words
+that follow, in the same console. It returns that build's own status. It ends
+with status 2, before any build, outside a worktree, in one without
+`build.bat`, or when a word holds one of the characters a
+[build argument](build-release-lifecycle.md#accepted-build-arguments) cannot
+hold. `bin\release_workflow.bat` and the native entry do not have this
+operation.
+
 ## Changelog aliases
 
 | Alias | Runs | Purpose |
@@ -204,8 +236,9 @@ in [Changelog management](changelog-management.md).
 
 `gcliff` is not a release operation. It passes git-cliff's arguments, working
 directory, standard streams and environment through, and returns git-cliff's
-own status unchanged; it returns 69 for any failure before git-cliff starts,
-a missing or invalid runtime record included. Its first call in a checkout
+own status unchanged. Before git-cliff starts, it returns 2 when the tooling is
+below the [project's minimum](automation-and-direct-invocation.md#minimum-tooling-version-of-a-project),
+and 69 for any other failure, a missing or invalid runtime record included. Its first call in a checkout
 downloads the pin, so `bin\gcliff.bat --version` is the warm-up. The same
 batch rule applies: an argument still holding `%`, `^`, `!` or `"` is refused
 with 69, and such values belong in `cliff.toml`. The alias fragment
@@ -229,6 +262,7 @@ This repository's `senv.bat` clears `SSL_CERT_FILE` during setup and no longer
 copies `UV_CERT` into it. An explicitly configured certificate for `uv_run.py`
 must therefore be supplied after that setup.
 
-Related: [Run pw from any shell](../how-to/run-pw-from-any-shell.md),
+Related: [Build release lifecycle](build-release-lifecycle.md),
+[Run pw from any shell](../how-to/run-pw-from-any-shell.md),
 [Independent review mode contract](independent-review-mode-contract.md),
 [ghog commands and exit codes](ghog-commands-and-exit-codes.md).

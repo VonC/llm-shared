@@ -17,6 +17,9 @@ its object ID, distinct from the peeled commit; a lightweight tag gives `None`
 for both; a tag of a tag keeps its outer tagger and outer object; a malformed
 date is untrusted output. The old four-argument `TagRecord(...)` call still
 constructs a record, and the simulation declares tagger dates and object IDs.
+
+Step 4 of v0.14.0 build-release-lifecycle: the same listing reads another
+namespace, whose names lose the whole namespace, as tag names do.
 """
 
 from __future__ import annotations
@@ -342,6 +345,14 @@ def test_release_history_missing_revision_and_guard(git_sandbox: GitSandbox, tmp
     with pytest.raises(GitCommandLineTooLongError):
         git.independent_commits([f"{index:064x}" for index in range(600)], cwd=tmp_path)
     assert len(history.calls) == recorded
+
+
+def test_tag_records_of_another_namespace(canned: CannedRun, tmp_path: Path) -> None:
+    """Only the listed prefix and the number of name parts Git removes change."""
+    namespace = "refs/release-workflow/tooling-tags/7-9"
+    canned.stdout = _record("v1.0.0", "commit", _COMMIT, "", "", "", "subject\n")
+    assert _context().tag_records(cwd=tmp_path, namespace=namespace) == (TagRecord("v1.0.0", "commit", _COMMIT, None),)
+    assert canned.calls == [(("for-each-ref", _FORMAT.replace("strip=2", "strip=4"), namespace), False)]
 
 
 # eof

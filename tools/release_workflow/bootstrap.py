@@ -2,7 +2,14 @@
 
 Helpers are loaded by exact sibling paths under private module names. Capture
 cwd and authenticate the reserved entry prefix before readiness or dispatch.
-Only a successful gate exposes the selected checkout to the release engine.
+Only a successful gate exposes the selected checkout to the release engine,
+and only its `tools` package: since Step 1 of v0.14.0 build-release-lifecycle,
+`register_tools` loads that package from its exact file, whose directory is its
+only search location, and the import path stays as Python made it. A file at
+the tooling root named like a standard module never loads. `load_engine` then
+binds the two shared review modules from their exact files, through the
+`executable_inputs` helper, before the engine module is imported; the download
+worker uses neither and skips that binding.
 Early diagnostics use UTF-8/LF; interruption remains an execution failure.
 The engine's public statuses are 0, 1, 2 and 3 (an incomplete restoration,
 since Step 1 of v0.14.0 version-sources); any other value becomes 1.
@@ -49,14 +56,15 @@ if TYPE_CHECKING:
 _X64_POINTER_BYTES = 8
 _ENTRY_PREFIX_LENGTH = 3
 _GCLIFF = "gcliff-batch"
+_WORKER = "git-cliff-worker"
 _ENGINES = {
     "explicit-batch": "tools.release_workflow.cli",
     "alias-batch": "tools.release_workflow.cli",
     "explicit-native": "tools.release_workflow.cli",
-    "git-cliff-worker": "tools.release_workflow.git_cliff.download_worker",
+    _WORKER: "tools.release_workflow.git_cliff.download_worker",
     _GCLIFF: "tools.release_workflow.git_cliff.launcher",
 }
-_UNNORMALIZED_KINDS = frozenset(("git-cliff-worker", _GCLIFF))
+_UNNORMALIZED_KINDS = frozenset((_WORKER, _GCLIFF))
 # By entry kind: the status of a readiness or invocation failure, then of an execution failure, before the module returns.
 _GCLIFF_UNAVAILABLE = 69
 _FAILURE_STATUS: dict[str | None, tuple[int, int]] = {_GCLIFF: (_GCLIFF_UNAVAILABLE, _GCLIFF_UNAVAILABLE)}
@@ -121,6 +129,14 @@ class ReadinessModule(Protocol):
         ...
 
 
+class InputsModule(Protocol):
+    """The binding of the shared review modules, loaded before `tools` is searched."""
+
+    def bind_review_modules(self, root: Path) -> None:
+        """Load both modules from their exact files."""
+        ...
+
+
 class Engine(Protocol):
     """The post-gate CLI receives original arguments and structural identity data."""
 
@@ -145,23 +161,39 @@ class Launcher(Protocol):
         ...
 
 
-def helper(name: str) -> ModuleType:
-    """Load one exact sibling without changing the import search path."""
-    sys.dont_write_bytecode = True
-    path = Path(__file__).with_name(f"{name}.py")
-    private_name = f"_release_bootstrap_{name}"
-    spec = importlib.util.spec_from_file_location(private_name, path)
+def _load(name: str, path: Path) -> ModuleType:
+    """Load one exact file as the module `name`, without a search; a failed load leaves no registration."""
+    spec = importlib.util.spec_from_file_location(name, path)
     if spec is None or spec.loader is None:
-        msg = f"Cannot load release helper: {name}"
+        msg = f"Cannot load release module: {path}"
         raise ImportError(msg)
     module = importlib.util.module_from_spec(spec)
-    sys.modules[private_name] = module
+    sys.modules[name] = module
     try:
         spec.loader.exec_module(module)
     except BaseException:
-        del sys.modules[private_name]
+        del sys.modules[name]
         raise
     return module
+
+
+def helper(name: str) -> ModuleType:
+    """Load one exact sibling without changing the import search path."""
+    sys.dont_write_bytecode = True
+    return _load(f"_release_bootstrap_{name}", Path(__file__).with_name(f"{name}.py"))
+
+
+def register_tools(root: Path) -> None:
+    """Register the `tools` package of the checkout; its own directory is where its submodules are searched."""
+    _load("tools", root / "tools" / "__init__.py")
+
+
+def load_engine(root: Path, kind: str) -> ModuleType:
+    """Expose only the `tools` package, bind the review modules a release or gcliff run can reach, then import the engine."""
+    register_tools(root)
+    if kind != _WORKER:
+        cast("InputsModule", helper("executable_inputs")).bind_review_modules(root)
+    return importlib.import_module(_ENGINES[kind])
 
 
 def environment() -> dict[str, str]:
@@ -232,8 +264,7 @@ def main(argv: list[str] | None = None) -> int:
         kind, arguments = entry(supplied)
         root = Path(__file__).resolve().parents[2]
         identity = check(root)
-        sys.path.insert(0, str(root))
-        module = importlib.import_module(_ENGINES[kind])
+        module = load_engine(root, kind)
     except InvocationError as exc:
         sys.stderr.write(f"Release invocation failed: {exc}\n")
         return _FAILURE_STATUS.get(kind, _RELEASE_FAILURE)[0]

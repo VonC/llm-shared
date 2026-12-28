@@ -12,7 +12,8 @@ only `list` and `range` call Git. Errors keep their status: 2 for a refused
 source or range target, 1 for evidence that cannot be written, and 3 for an
 incomplete restoration, which reaches the caller. Since Step 13 of v0.14.0
 changelog-management also ships `changelog` and `fixes`, the registry check
-compares the two version entries only.
+compares the two version entries only. Step 4 of v0.14.0
+build-release-lifecycle declares the class of each below the tooling minimum.
 """
 
 from __future__ import annotations
@@ -39,6 +40,7 @@ from tests.unit.tools.release_workflow.version_support import (
 )
 from tools.release_workflow import cli, versions
 from tools.release_workflow.git import GitExecutionContext
+from tools.release_workflow.lifecycle.minimum_class import MinimumClass
 from tools.release_workflow.version_evidence import (
     STANDALONE,
     EvidenceManifest,
@@ -67,8 +69,9 @@ def _manifest(owner: str, state: EvidenceState) -> bytes:
 def test_shipped_registry_builds_both_commands_from_the_versions_module() -> None:
     """`version` takes no token; `versions` validates its tokens and uses the production transition ports."""
     assert {name: cli.SHIPPED_HANDLERS[name] for name in ("version", "versions")} == {
-        "version": cli.Handler(versions.show_version),
-        "versions": cli.Handler(versions.VersionsCommand(), validate_arguments=versions.validate_versions),
+        "version": cli.Handler(versions.show_version, minimum=MinimumClass.WARNS),
+        "versions": cli.Handler(versions.VersionsCommand(), validate_arguments=versions.validate_versions,
+                                reads=frozenset({"list", "check", "range"})),
     }
 
 

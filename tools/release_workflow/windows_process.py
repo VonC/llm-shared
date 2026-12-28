@@ -3,6 +3,10 @@
 The named mutex protects only short record transitions. Durable ownership lives
 in the project lock file and can outlive a process during retained handoffs.
 An abandoned kernel mutex is safe to take; an unknown durable owner is not.
+
+Step 2 of v0.14.0 build-release-lifecycle lets a caller give the mutex wait
+bound, one second by default, and tells a mutex someone holds
+(`MutexBusyError`) from one that cannot be used.
 """
 
 from __future__ import annotations
@@ -25,6 +29,10 @@ _WAIT_ABANDONED = 0x80
 _WAIT_TIMEOUT = 0x102
 _TRANSITION_WAIT_MS = 1000
 _HIGH_WORD_SHIFT = 32
+
+
+class MutexBusyError(OSError):
+    """Another process still held the mutex when the wait bound passed."""
 
 
 class ProcessState(Enum):
@@ -103,12 +111,16 @@ def process_state(owner: ProcessIdentity) -> ProcessState:
 
 
 @contextmanager
-def transition_mutex(name: str) -> Generator[None]:
-    """Wait up to one second for a cooperating transition across Windows sessions.
+def transition_mutex(name: str, *, wait_ms: int = _TRANSITION_WAIT_MS) -> Generator[None]:
+    """Wait up to `wait_ms`, one second by default, for a cooperating transition across Windows sessions.
 
     Kernel abandonment releases a crashed transition automatically. Brief record
     checks cannot interrupt owner cleanup or handoff. A mutex still busy after
     the bound, or inaccessible, fails visibly without bypassing serialization.
+
+    Raises:
+        MutexBusyError: Another process still holds the mutex after the bound.
+        OSError: The mutex cannot be opened or waited for.
     """
     api = _kernel()
     handle = api.CreateMutexW(None, 0, name)
@@ -117,10 +129,10 @@ def transition_mutex(name: str) -> Generator[None]:
         raise OSError(msg)
     acquired = False
     try:
-        wait = api.WaitForSingleObject(handle, _TRANSITION_WAIT_MS)
+        wait = api.WaitForSingleObject(handle, wait_ms)
         if wait not in {_WAIT_OBJECT, _WAIT_ABANDONED}:
             msg = f"Project operation transition mutex unavailable (wait={wait})"
-            raise OSError(msg)
+            raise (MutexBusyError if wait == _WAIT_TIMEOUT else OSError)(msg)
         acquired = True
         yield
     finally:

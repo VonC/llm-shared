@@ -138,6 +138,31 @@ def test_confirm_on_unreadable_stdin_is_a_status_1_failure(monkeypatch: pytest.M
     assert (caught.value.exit_code, type(caught.value.__cause__)) == (1, UnicodeDecodeError)
 
 
+def test_a_line_is_returned_as_typed(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """Spaces and tabs stay, the ending goes; one question reads one line."""
+    monkeypatch.setattr(inputs.sys, "stdin", io.StringIO(" a\tb \r\n\n", newline=""))
+    assert (inputs.ask_line("Title:"), inputs.ask_line("Level:")) == (" a\tb ", "")
+    assert capsys.readouterr().err == "Title: Level: "
+
+
+@pytest.mark.parametrize(("typed", "lines", "left"), [("\nnext\n", (), "next\n"), ("one\n \n\nnext\n", ("one", " "), "next\n")])
+def test_lines_stop_at_the_first_empty_one(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], typed: str,
+                                           lines: tuple[str, ...], left: str) -> None:
+    """The empty line ends the answer and is no part of it; a line of spaces is."""
+    stream = io.StringIO(typed)
+    monkeypatch.setattr(inputs.sys, "stdin", stream)
+    assert inputs.ask_lines("Notes:") == lines
+    assert (capsys.readouterr().err, stream.read()) == ("Notes:\n", left)
+
+
+@pytest.mark.parametrize("typed", ["", "one\n"])
+def test_lines_without_an_end_are_no_answer(monkeypatch: pytest.MonkeyPatch, typed: str) -> None:
+    """An input that stops before the empty line fails as an execution failure."""
+    monkeypatch.setattr(inputs.sys, "stdin", io.StringIO(typed))
+    with pytest.raises(inputs.ConfirmationError, match="Cannot read the answer from stdin: input ended"):
+        inputs.ask_lines("Notes:")
+
+
 def test_confirm_takes_no_interaction_flag() -> None:
     """Console detection stays in `invocation.py`: the prompt has the question as its only parameter."""
     assert list(inspect.signature(inputs.confirm).parameters) == ["question"]

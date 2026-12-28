@@ -71,7 +71,10 @@ if TYPE_CHECKING:
     from tests.unit.tools.release_workflow.git_test_support import GitSandbox
     from tests.unit.tools.release_workflow.launcher_simulation import ToolingSimulation
     from tools.release_workflow import cli
-    from tools.release_workflow.artifacts import PreparedArtifacts
+    from tools.release_workflow.artifacts import (
+        ArtifactDeclaration,
+        PreparedArtifacts,
+    )
     from tools.release_workflow.version_transition import TransitionLock
     from tools.release_workflow.windows_process import ProcessIdentity, ProcessState
 
@@ -363,6 +366,10 @@ class _RecordedLock:
         self.lock.acquire()
         self.events.append("acquire")
         return self
+
+    def verify_held(self, declaration: ArtifactDeclaration) -> PreparedArtifacts:
+        """Check the real lock."""
+        return self.lock.verify_held(declaration)
 
     def release(self) -> None:
         """Release, then record."""

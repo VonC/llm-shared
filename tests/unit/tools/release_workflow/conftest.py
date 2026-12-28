@@ -7,11 +7,18 @@ facts; the transition mutex is uncontended, as in the lock contract tests.
 Step 6 of v0.14.0 git-cliff-provisioning: `GitExecutionContext._execute` takes
 the input bytes of `run` as `stream`, so the `read_only_git` stand-in accepts
 them too; no composition case feeds Git an input stream.
+
+Step 1 of v0.14.0 build-release-lifecycle: `bootstrap_state` restores the
+`tools` package and the bound review modules instead of the import path, which
+the bootstrap no longer changes.
+
+Step 3 of v0.14.0 build-release-lifecycle: `vector_git` records the exact
+process calls of the lifecycle's Git adapters.
 """
 
 from __future__ import annotations
 
-import sys
+import subprocess
 from contextlib import nullcontext
 from typing import TYPE_CHECKING
 
@@ -27,11 +34,13 @@ from tests.unit.tools.release_workflow.git_test_support import (
     copy_template,
     create_template,
 )
+from tests.unit.tools.release_workflow.git_vector_support import VectorGit
 from tests.unit.tools.release_workflow.invocation_test_support import probe_result
 from tests.unit.tools.release_workflow.launcher_simulation import (
     ToolingSimulation,
     tooling,
 )
+from tests.unit.tools.release_workflow.memory_imports import import_state
 from tests.unit.tools.release_workflow.test_support import prepared_runtime
 from tools.release_workflow import operation_lock
 from tools.release_workflow.git import GitExecutionContext
@@ -46,17 +55,9 @@ if TYPE_CHECKING:
 
 @pytest.fixture
 def bootstrap_state() -> Iterator[None]:
-    """Restore bytecode, import path and private helper state after each check."""
-    bytecode = sys.dont_write_bytecode
-    search_path = list(sys.path)
-    private = {name: module for name, module in sys.modules.items() if name.startswith("_release_bootstrap_")}
-    yield
-    sys.dont_write_bytecode = bytecode
-    sys.path[:] = search_path
-    for name in list(sys.modules):
-        if name.startswith("_release_bootstrap_"):
-            del sys.modules[name]
-    sys.modules.update(private)
+    """Restore the bytecode setting, the `tools` registration and the private helpers after each check."""
+    with import_state():
+        yield
 
 
 @pytest.fixture
@@ -87,6 +88,16 @@ def read_only_git(git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch) -> N
         return probe_result(git_sandbox, context, arguments, cwd=cwd, check=check)
 
     monkeypatch.setattr(GitExecutionContext, "_execute", execute)
+
+
+@pytest.fixture
+def vector_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> VectorGit:
+    """Answer every Git process from declared replies, for a worktree with an index."""
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git/index").write_bytes(b"original index")
+    recorder = VectorGit(tmp_path)
+    monkeypatch.setattr(subprocess, "run", recorder)
+    return recorder
 
 
 @pytest.fixture(scope="session")

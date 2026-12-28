@@ -7,6 +7,9 @@ Step 1 of v0.14.0 changelog-management adds `confirm(question)`, a yes or no
 prompt that defaults to no. It has no interaction parameter: console
 detection keeps its one owner, `invocation.py`, and a caller asks only when
 its context is interactive.
+
+Step 12 of v0.14.0 build-release-lifecycle adds `ask_line` and `ask_lines`, on
+the same terms: a question on stderr, and an answer kept as it was typed.
 """
 
 from __future__ import annotations
@@ -83,17 +86,50 @@ def confirm(question: str) -> bool:
     Raises:
         ConfirmationError: Standard input ended, or could not be read, before an answer.
     """
-    sys.stderr.write(f"{question} [y/N] ")
+    _question(f"{question} [y/N] ")
+    return _line("confirmation").strip().lower() in {"y", "yes"}
+
+
+def _question(text: str) -> None:
+    """Show a question at once, on stderr."""
+    sys.stderr.write(text)
     sys.stderr.flush()
+
+
+def _line(what: str) -> str:
+    """Read one line of stdin without its ending."""
     try:
         line = sys.stdin.readline()
     except (OSError, UnicodeError) as exc:
-        msg = f"Cannot read the confirmation from stdin: {exc}"
+        msg = f"Cannot read the {what} from stdin: {exc}"
         raise ConfirmationError(msg) from exc
     if not line:
-        msg = "Cannot read the confirmation from stdin: input ended before an answer"
+        msg = f"Cannot read the {what} from stdin: input ended before an answer"
         raise ConfirmationError(msg)
-    return line.strip().lower() in {"y", "yes"}
+    return line.removesuffix("\n").removesuffix("\r")
+
+
+def ask_line(question: str) -> str:
+    """Ask for one line, returned as typed, spaces included; an empty line is an empty answer.
+
+    Raises:
+        ConfirmationError: Standard input ended, or could not be read, before an answer.
+    """
+    _question(f"{question} ")
+    return _line("answer")
+
+
+def ask_lines(question: str) -> tuple[str, ...]:
+    """Ask for lines up to the first empty one, which is not part of the answer; each is returned as typed.
+
+    Raises:
+        ConfirmationError: Standard input ended, or could not be read, before the empty line.
+    """
+    _question(f"{question}\n")
+    lines: list[str] = []
+    while line := _line("answer"):
+        lines.append(line)
+    return tuple(lines)
 
 
 # eof

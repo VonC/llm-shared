@@ -52,6 +52,11 @@ git-cliff's own arguments never choose the project, so `--workdir` or
 failure other than "not inside a worktree", such as a dubious ownership
 refusal, stops the call instead of falling back to the default.
 
+The pin is a declaration of the project, so a tooling below the
+[project's minimum](automation-and-direct-invocation.md#minimum-tooling-version-of-a-project)
+does not use it: `gcliff` prints one line starting with `gcliff:`, downloads
+nothing and returns 2.
+
 ## Running gcliff
 
 ```text
@@ -175,7 +180,7 @@ its remedy, for example
 
 | Caller | Status |
 | --- | --- |
-| `gcliff` | git-cliff's own status, unchanged (0 success, 1 a failing render, 2 a usage error, 101 a panic, or any other); `69` for any failure before git-cliff starts: readiness, configuration, argument guard, budget setting, platform, provisioning or a child Windows refused to create |
+| `gcliff` | git-cliff's own status, unchanged (0 success, 1 a failing render, 2 a usage error, 101 a panic, or any other); `2` when the tooling is below the project's minimum; `69` for any other failure before git-cliff starts: readiness, configuration, argument guard, budget setting, platform, provisioning or a child Windows refused to create |
 | engine operations | `2`, the setup and configuration class, when provisioning fails; the project is unchanged |
 
 69 is the conventional "service unavailable" status. The evidence bundle's

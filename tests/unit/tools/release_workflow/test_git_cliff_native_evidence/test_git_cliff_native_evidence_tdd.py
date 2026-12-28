@@ -81,11 +81,12 @@ _CLIFF = f"{_RELEASE}/git_cliff"
 _CHILD = (f"{_RELEASE}/windows_native.py", f"{_RELEASE}/windows_child.py", f"{_RELEASE}/windows_process.py",
           "tests/unit/tools/release_workflow/git_cliff_native_checks.py", "tests/unit/tools/release_workflow/git_cliff_native_probes.py")
 _GUARD = (*_CHILD, f"{_RELEASE}/windows_guard.py")
-_WORKER = (*_CHILD, f"{_RELEASE}/bootstrap.py", f"{_CLIFF}/download_worker.py", f"{_CLIFF}/network.py", f"{_CLIFF}/cache.py")
+_BOOTSTRAP = (f"{_RELEASE}/bootstrap.py", f"{_RELEASE}/executable_inputs.py")
+_WORKER = (*_CHILD, *_BOOTSTRAP, f"{_CLIFF}/download_worker.py", f"{_CLIFF}/network.py", f"{_CLIFF}/cache.py")
 _LOCK = (*_CHILD, "tests/unit/tools/release_workflow/git_cliff_native_service.py", f"{_CLIFF}/cache.py", f"{_CLIFF}/cache_lock.py")
 _SERVICE = (*_LOCK, f"{_RELEASE}/windows_guard.py", f"{_CLIFF}/provisioning.py", f"{_CLIFF}/installation.py", f"{_CLIFF}/invocation.py",
             f"{_CLIFF}/messages.py")
-_SERVICE_WORKER = (*_SERVICE, f"{_RELEASE}/bootstrap.py", f"{_CLIFF}/download_worker.py", f"{_CLIFF}/network.py")
+_SERVICE_WORKER = (*_SERVICE, *_BOOTSTRAP, f"{_CLIFF}/download_worker.py", f"{_CLIFF}/network.py")
 _GCLIFF = (*_SERVICE_WORKER, f"{_CLIFF}/archive.py", f"{_CLIFF}/manifest.py", f"{_CLIFF}/launcher.py", f"{_RELEASE}/invocation.py",
            f"{_RELEASE}/git.py", f"{_RELEASE}/paths.py", "bin/gcliff.bat", "tests/unit/tools/release_workflow/git_cliff_native_launcher.py",
            "tests/unit/tools/release_workflow/git_cliff_native_ownership.py")

@@ -188,6 +188,7 @@ class ScenarioFilesystem:
         patch.setattr(builtins, "open", self.route(builtins.open, self.io.open))
         patch.setattr(io, "open", self.route(io.open, self.io.open))
         self._install_resolve(patch)
+        self._install_probes(patch)
         self._install_copy(patch)
         self._install_cwd(patch)
         self._install_links(patch)
@@ -214,6 +215,45 @@ class ScenarioFilesystem:
             return self.resolved_paths[name]
 
         patch.setattr(Path, "resolve", resolve)
+
+    def _install_probes(self, patch: pytest.MonkeyPatch) -> None:
+        """Answer the common Path probes from storage, without pathlib's detour through a stat result.
+
+        A managed write probes every ancestor of its destination several times,
+        which made these calls the main cost of whole-command cases. A case that
+        replaces `Path.stat` or `os.stat` to simulate a failure keeps the native
+        probe, which goes through its replacement.
+        """
+        native_stat, routed_stat = Path.stat, os.stat
+
+        def direct(path: Path) -> bool:
+            return Path.stat is native_stat and os.stat is routed_stat and self.contains(path)
+
+        def probe(name: str, kinds: frozenset[str], *, follow: bool) -> None:
+            native = getattr(Path, name)
+
+            def observe(path: Path, **options: Any) -> bool:
+                if options or not direct(path):
+                    return native(path, **options)
+                seen = self.filesystem.observed(path, follow=follow)
+                return seen is not None and seen[0] in kinds
+
+            patch.setattr(Path, name, observe)
+
+        probe("exists", frozenset({"file", "directory", "link", "junction"}), follow=True)
+        probe("is_file", frozenset({"file"}), follow=True)
+        probe("is_dir", frozenset({"directory"}), follow=True)
+        probe("is_symlink", frozenset({"link", "junction"}), follow=False)
+        native_samefile = Path.samefile
+
+        def samefile(path: Path, other_path: str | Path) -> bool:
+            if isinstance(other_path, Path) and direct(path) and direct(other_path):
+                first, second = self.filesystem.observed(path), self.filesystem.observed(other_path)
+                if first is not None and second is not None:
+                    return first[1] == second[1]
+            return native_samefile(path, other_path)
+
+        patch.setattr(Path, "samefile", samefile)
 
     def _install_copy(self, patch: pytest.MonkeyPatch) -> None:
         """Use shutil's stream path for scenario copies, including metadata."""

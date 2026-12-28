@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Reject sensitive terms in pending commit messages and staged blob updates."""
+"""Reject sensitive terms in pending commit messages and staged blob updates.
+
+Without any rule, the check only warns: a new computer starts with an empty
+rules file, and its commits must not be blocked. Whoever wants the opposite sets
+`sensitive.requireRules` in their own Git configuration.
+"""
 
 from __future__ import annotations
 
@@ -26,6 +31,7 @@ if TYPE_CHECKING:
 BLOCKED = 1
 ERROR = 2
 RAW_FIELD_COUNT = 5
+REQUIRE_RULES_CONFIG = "sensitive.requireRules"
 
 
 @dataclass(frozen=True)
@@ -147,6 +153,29 @@ def check_message(path: Path, patterns: Sequence[PatternSpec]) -> list[Finding]:
     ]
 
 
+def rules_required(root: Path) -> bool:
+    """Tell whether this user asked to block commits that no rule checks; an absent or unreadable setting never blocks."""
+    try:
+        return _git(root, "config", "--type=bool", "--get", REQUIRE_RULES_CONFIG).strip() == b"true"
+    except HistoryScanError:
+        return False
+
+
+def _without_rules(root: Path) -> int:
+    """Warn that nothing is checked and let the commit go on, or block it for whoever asked for that."""
+    if rules_required(root):
+        sys.stderr.write(
+            f"ERROR: no sensitive replacement rules configured, and {REQUIRE_RULES_CONFIG} is set; "
+            "add a rule to the shared or project-local rules file\n",
+        )
+        return ERROR
+    sys.stderr.write(
+        "WARNING: sensitive commit check skipped: "
+        "no sensitive replacement rules configured\n",
+    )
+    return 0
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="sensitive-commit-check")
     parser.add_argument("--root", type=Path, default=Path.cwd())
@@ -164,11 +193,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         root = repository_root(args.root)
         patterns = patterns_from_repository_rules(root, allow_empty=True)
         if not patterns:
-            sys.stderr.write(
-                "WARNING: sensitive commit check skipped: "
-                "no sensitive replacement rules configured\n",
-            )
-            return 0
+            return _without_rules(root)
         findings = (
             check_staged_blobs(root, patterns)
             if args.command == "staged"
