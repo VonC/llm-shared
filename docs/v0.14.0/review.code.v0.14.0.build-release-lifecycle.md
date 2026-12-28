@@ -6779,3 +6779,410 @@ Human choice: Commit
 Outcome: continue-owning-workflow
 
 <!-- review-entry-id: human-confirmation-round-2 -->
+
+## Round 1 by requestor - Step 14
+
+- Recorded: 2026-12-27T20:27:22+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: unrecorded
+- Implementation step: 14
+- Outcome: request
+
+### Review identity for step 14 build-release-lifecycle (round 1)
+
+Umbrella draft: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+Implementation plan: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+Implementation step: 14
+Review round: 1
+
+### Code review evidence for step 14 build-release-lifecycle (round 1)
+
+request_index_tree: 13d091a20cb032a48bd529c4da08662c681ef1c2
+resolved_validation_set:
+
+- `ghog day --full=speed --whole-suite` (sources: project)
+
+test_scope:
+{"fingerprint": "686958cdf490661b3207a810e06364a48e923f6bf1c8c33c9a555c7f23cc75b6", "group": null, "proof": "speed", "requirement": "docs/v0.14.0/feature-request.v0.14.0.build-release-lifecycle.md", "scope": "whole"}
+
+commit_plan_result:
+
+```text
+state: valid
+ready: true
+group 1: feat(release): find the project of an aliased build
+group 1 path: tools/release_workflow/lifecycle/build_route.py
+group 1 path: tools/release_workflow/cli.py
+group 1 path: tests/unit/tools/release_workflow/test_lifecycle_build_route/__init__.py
+group 1 path: tests/unit/tools/release_workflow/test_lifecycle_build_route/test_lifecycle_build_route_tdd.py
+group 1 path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+group 1 path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+group 2: feat(release): run the project build from an alias
+group 2 path: bin/release_alias.bat
+group 2 path: bin/release.doskey
+group 2 path: tests/unit/tools/release_workflow/test_launchers/test_release_alias_build_tdd.py
+group 3: test(release): prove each acceptance row
+group 3 path: tests/unit/tools/release_workflow/lifecycle_acceptance_support.py
+group 3 path: tests/unit/tools/release_workflow/preflight_support.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/__init__.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/acceptance_rows.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_acceptance_matrix_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_cleanup_acceptance_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_concurrency_acceptance_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_preflight_acceptance_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_preflight_fetch_acceptance_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_recovery_acceptance_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_recovery_commands_acceptance_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_recovery_orphans_acceptance_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_release_acceptance_tdd.py
+group 3 path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_snapshot_acceptance_tdd.py
+group 4: test(release): run the last native checks
+group 4 path: tests/unit/tools/release_workflow/lifecycle_native_aliases.py
+group 4 path: tests/unit/tools/release_workflow/lifecycle_native_checks.py
+group 4 path: tests/unit/tools/release_workflow/lifecycle_native_console.py
+group 4 path: tests/unit/tools/release_workflow/lifecycle_native_releases.py
+group 4 path: tests/unit/tools/release_workflow/lifecycle_native_repositories.py
+group 4 path: tests/unit/tools/release_workflow/lifecycle_native_scenarios.py
+group 4 path: tests/unit/tools/release_workflow/lifecycle_native_signing.py
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json
+group 4 path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py
+group 5: docs(wiki): describe the build release lifecycle
+group 5 path: wiki/README.md
+group 5 path: wiki/reference/build-release-lifecycle.md
+group 5 path: wiki/reference/aliases-and-launchers.md
+group 5 path: wiki/reference/automation-and-direct-invocation.md
+group 5 path: wiki/reference/version-sources.md
+group 6: docs(build-release-lifecycle): record step 14 validation
+group 6 path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+group 6 path: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+staged path: bin/release.doskey
+staged path: bin/release_alias.bat
+staged path: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+staged path: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md
+staged path: tests/unit/tools/release_workflow/lifecycle_acceptance_support.py
+staged path: tests/unit/tools/release_workflow/lifecycle_native_aliases.py
+staged path: tests/unit/tools/release_workflow/lifecycle_native_checks.py
+staged path: tests/unit/tools/release_workflow/lifecycle_native_console.py
+staged path: tests/unit/tools/release_workflow/lifecycle_native_releases.py
+staged path: tests/unit/tools/release_workflow/lifecycle_native_repositories.py
+staged path: tests/unit/tools/release_workflow/lifecycle_native_scenarios.py
+staged path: tests/unit/tools/release_workflow/lifecycle_native_signing.py
+staged path: tests/unit/tools/release_workflow/preflight_support.py
+staged path: tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py
+staged path: tests/unit/tools/release_workflow/test_launchers/test_release_alias_build_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/acceptance_rows.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_acceptance_matrix_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_cleanup_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_concurrency_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_preflight_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_preflight_fetch_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_recovery_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_recovery_commands_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_recovery_orphans_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_release_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_snapshot_acceptance_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_build_route/__init__.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_build_route/test_lifecycle_build_route_tdd.py
+staged path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json
+staged path: tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py
+staged path: tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py
+staged path: tools/release_workflow/cli.py
+staged path: tools/release_workflow/lifecycle/build_route.py
+staged path: wiki/README.md
+staged path: wiki/reference/aliases-and-launchers.md
+staged path: wiki/reference/automation-and-direct-invocation.md
+staged path: wiki/reference/build-release-lifecycle.md
+staged path: wiki/reference/version-sources.md
+```
+
+### Validation scope for step 14 build-release-lifecycle (round 1)
+
+Validation scope: the whole suite.
+
+### Requestor assessment for step 14 build-release-lifecycle (round 1)
+
+Step 14 is fully implemented, and with it the whole plan.
+
+- **Tests and coverage**: `ghog day --full=speed --whole-suite` ended with exit 0:
+  every test passes, coverage is 100, with 0 duration outliers and 0 exclusions.
+- **Static checks**: `check.bat` passes: ty, pyright, ruff, radon, vulture, file
+  size, Markdown and end of file.
+- **Native record**: the twenty-one checks of milestone `final` passed on this host,
+  and the committed record matches the staged sources.
+- **Acceptance table**: each row of the design names a passing test or a recorded check,
+  and a test refuses a row with neither.
+- **Architecture**: the engine validates the project, the launcher runs the build.
+- **Performance**: no loop or sort was added to production code.
+- **Features**: no lifecycle command changed. llm-shared's own `build.bat` is unchanged.
+- **Umbrella**: the row of `build-release-lifecycle` is completed, since this check turned
+  the document status to `Yes, it is implemented.`
+
+### Implementation report for step 14 build-release-lifecycle (round 1)
+
+- **`build_route.py` and `cli.py`**: the `build` operation, which prints the root of the
+  caller's worktree. `Handler.entries` keeps it to the alias launcher.
+- **`release_alias.bat`**: the route after `build`, which checks the words, reads one root and
+  starts the project's `build.bat`.
+- **`release.doskey`**: the seven aliases.
+- **Acceptance package**: each engine row of the design through `cli.main`, and a test that
+  compares the cited rows with the design's table.
+- **Native checks**: nine new ones, and the whole record made again at `final`.
+- **Wiki**: the new reference page, and four pages that point to it.
+
+Differences from the plan's text:
+
+- `lifecycle_native_aliases.py` and `lifecycle_native_repositories.py` are two more native
+  modules, so that each one stays short.
+- `lifecycle_acceptance_support.py`, `acceptance_rows.py` and the matrix test were not
+  listed. They serve the acceptance files.
+- The preflight and recovery acceptance files are split by subject, below 550 lines each.
+- `lifecycle_native_releases.py`, `preflight_support.py` and `test_cli_tdd.py` changed, and
+  the plan did not list them.
+
+Choices the design leaves open:
+
+- The launcher starts `build.bat` without `call`, which would double a caret of the path. The
+  build therefore ends the launcher with its own status.
+- `build` asked through another launcher is refused with status 2, naming `build.bat`.
+- Most acceptance tests start from a declared pending release, not from a real preparation.
+  The preparation itself has its own acceptance tests.
+
+Known limit, stated in the reference page: a processor started with `cmd /q` never echoes,
+so the argument check of `build.bat` refuses every call made from it, with status 2.
+
+Points worth a close look:
+
+- The part of `release_alias.bat` that reads the root, and what it clears before the build.
+- The mapping between the rows of the design and the tests that cite them.
+- The interruption check: Ctrl+C, the batch question, then `crel` in the same prompt.
+- What the wiki asks a person to do by hand, against sections "The recover command" and
+  "Engine files in the artifact home" of the design.
+
+No exclusion was added or raised.
+
+Writer notes: `.reviews/a.build-release-lifecycle.step14.journal.md` and
+`.reviews/a.build-release-lifecycle.step14.handoff.md`.
+
+### Change summary for step 14 build-release-lifecycle (round 1)
+
+Groups of `a.commit`, in order:
+
+1. `feat(release): find the project of an aliased build`
+2. `feat(release): run the project build from an alias`
+3. `test(release): prove each acceptance row`
+4. `test(release): run the last native checks`
+5. `docs(wiki): describe the build release lifecycle`
+6. `docs(build-release-lifecycle): record step 14 validation`
+
+Staged paths (39):
+
+- `bin/release.doskey`
+- `bin/release_alias.bat`
+- `docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md`
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/lifecycle_acceptance_support.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_aliases.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_checks.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_console.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_releases.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_repositories.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_scenarios.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_signing.py`
+- `tests/unit/tools/release_workflow/preflight_support.py`
+- `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+- `tests/unit/tools/release_workflow/test_launchers/test_release_alias_build_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/acceptance_rows.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_acceptance_matrix_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_cleanup_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_concurrency_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_preflight_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_preflight_fetch_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_recovery_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_recovery_commands_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_recovery_orphans_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_release_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_snapshot_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_build_route/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_build_route/test_lifecycle_build_route_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py`
+- `tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py`
+- `tools/release_workflow/cli.py`
+- `tools/release_workflow/lifecycle/build_route.py`
+- `wiki/README.md`
+- `wiki/reference/aliases-and-launchers.md`
+- `wiki/reference/automation-and-direct-invocation.md`
+- `wiki/reference/build-release-lifecycle.md`
+- `wiki/reference/version-sources.md`
+
+### Writer response for step 14 build-release-lifecycle (round 1)
+
+Writer response:
+
+This is the first round: there is no earlier feedback and no disagreement.
+
+### Reviewer focus for step 14 build-release-lifecycle (round 1)
+
+Check the exact plan step, staged implementation, test evidence, repaired path inventory, and a.commit accuracy.
+
+<!-- review-entry-id: request-step-14-round-1 -->
+
+## Round 1 by reviewer - Step 14
+
+- Recorded: 2026-12-27T20:32:51+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 14
+- Outcome: answer
+
+### Assessed index identity for step 14 build-release-lifecycle (exchange 1) (round 1)
+
+Baseline index tree: 13d091a20cb032a48bd529c4da08662c681ef1c2
+
+Assessed index tree: f1e0602f894487c013bed7476beb9af60930ff69
+
+### Implementation check for step 14 build-release-lifecycle (exchange 1) (round 1)
+
+Result:
+
+Yes. Step 14 has been fully implemented.
+
+The seven alias definitions match the design and add neither `uv` nor `uvr`. The alias-only `build` handler validates the worktree selected from the current directory and returns its root as data. Other entry kinds refuse the handler. The batch adapter checks build arguments before repeating them, uses a fresh root-output file, requires exactly one physical root line naming a build file, clears its boundary variables, and starts the project's build with its own status. Non-build operations retain the existing route.
+
+The acceptance package drives production command handlers through `cli.main` with injected boundaries, and its matrix relates the design's acceptance rows to engine tests or named recorded native checks. Inspection of the dispatcher support and representative release, cleanup and concurrency assertions agrees with that mapping. The final native catalog adds root-channel and typed-alias checks, missing tooling, metacharacter titles, hooks, linked worktrees, tooling fetch, console interruption and signing. The interruption scenario recovers in the same prompt and compares baseline state; signing uses temporary homes and verifies successful commit signatures.
+
+The reference pages document the consuming build contract, statuses, last-failed gate, recovery and manual reconciliation/archive, cleanup handles and private tag removal. Wiki category order remains explanation, tutorials, how-to guides, reference. The documented `cmd /q` refusal is a fail-closed limit of the argument channel. llm-shared's own build and alias loading remain outside this cutover as the plan requires.
+
+Architecture, performance, static coverage and feature-integrity review found no blocking issue. Python validation stays separate from batch execution. Native and batch evidence is distinct from the `tools` coverage percentage.
+
+Readiness floor: exact identity passes; completeness passes; reviewer validation and static coverage assessment pass; staged attribution passes; no unresolved finding remains; `a.commit` passes mechanical and semantic assessment.
+
+Validation plan effects:
+
+Updated only the exact Step 14 validation rows: added independent reviewer evidence and qualified the performance description to distinguish the Python handlers from the batch argument and root scans. The exact Yes conclusion remains. The requestor's staged umbrella completion row and all other step rows were left unchanged.
+
+### Pre-repair mandatory checks and coverage for step 14 build-release-lifecycle (exchange 1) (round 1)
+
+The initial index `13d091a20cb032a48bd529c4da08662c681ef1c2` exactly matched the request-time tree. Baseline validation-state and the validation document's pre-edit blob were retained before metadata edits.
+
+The bound `ghog affected --no-cov --scope-file=.reviews/a.review-scope.code.v0.14.0.build-release-lifecycle.json` completed fresh with exit 0 at 2026-12-27 20:28:47+01:00; `ghog check` completed fresh with exit 0 at 20:30:59+01:00. Each ran once this round, and groundhog status confirmed both results. Markdown validation after the metadata edits passed.
+
+All 21 retained observations at milestone `final` pass with expected and observed values equal and durations within bounds. All 46 listed LF-normalized source digests match current files, including the alias adapter, alias fragment, build route and CLI. The recorder timeout proof passed. The reviewer did not repeat native scenarios or the full coverage walk.
+
+### Resolved validation set and sources for step 14 build-release-lifecycle (exchange 1) (round 1)
+
+The request and current resolver require `ghog day --full=speed --whole-suite`, source `project`, with the bound whole-suite speed scope. The requestor reports exit 0, coverage 100, zero duration outliers and zero exclusions, plus markdownlint and cSpell passing for the changed pages. The reviewer did not repeat the requestor-owned walk or measure coverage.
+
+### Resolver drift and direction for step 14 build-release-lifecycle (exchange 1) (round 1)
+
+No drift. `.review-validation` is absent, so the built-in project default applies and is completed with the bound whole-suite selector. The specialized validation set is unchanged.
+
+### Repository state around validation for step 14 build-release-lifecycle (exchange 1) (round 1)
+
+The final assessed index is `f1e0602f894487c013bed7476beb9af60930ff69`. Automated before/after comparison reports changes only to the exact Step 14 validation document and `<index>`, plus ignored reviewer logs. Manual review permits these attributable review metadata changes; no implementation, test, other tracked validation side effect or untracked side effect was introduced. The pre-existing unstaged protocol transcript remains outside the staged review subject.
+
+The applicable umbrella digest remains `9d7f46831359134ed2b258c3c58a8ecc320bee5f3280bb7e63a48c3e351399fd`. Its staged completion row was already present at request time and was not edited by the reviewer.
+
+### Repair inventory for step 14 build-release-lifecycle (exchange 1) (round 1)
+
+Repairs made:
+
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`: polishing-only review metadata. Added independent reviewer evidence and qualified the performance scope. The evidence launcher proved attribution, and only the reviewer metadata patch was staged.
+  No substantive code or test repair was made. There was no literal `Human guidance:` block.
+
+Paths staged:
+
+- `bin/release.doskey`
+- `bin/release_alias.bat`
+- `docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md`
+- `docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.validation.md`
+- `tests/unit/tools/release_workflow/lifecycle_acceptance_support.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_aliases.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_checks.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_console.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_releases.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_repositories.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_scenarios.py`
+- `tests/unit/tools/release_workflow/lifecycle_native_signing.py`
+- `tests/unit/tools/release_workflow/preflight_support.py`
+- `tests/unit/tools/release_workflow/test_cli/test_cli_tdd.py`
+- `tests/unit/tools/release_workflow/test_launchers/test_release_alias_build_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/acceptance_rows.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_acceptance_matrix_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_cleanup_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_concurrency_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_preflight_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_preflight_fetch_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_recovery_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_recovery_commands_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_recovery_orphans_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_release_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_acceptance/test_lifecycle_snapshot_acceptance_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_build_route/__init__.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_build_route/test_lifecycle_build_route_tdd.py`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/lifecycle_checks.v1.json`
+- `tests/unit/tools/release_workflow/test_lifecycle_native_evidence/test_lifecycle_native_evidence_tdd.py`
+- `tests/unit/tools/release_workflow/test_release_acceptance/test_release_acceptance_tdd.py`
+- `tools/release_workflow/cli.py`
+- `tools/release_workflow/lifecycle/build_route.py`
+- `wiki/README.md`
+- `wiki/reference/aliases-and-launchers.md`
+- `wiki/reference/automation-and-direct-invocation.md`
+- `wiki/reference/build-release-lifecycle.md`
+- `wiki/reference/version-sources.md`
+
+### Commit plan assessment for step 14 build-release-lifecycle (exchange 1) (round 1)
+
+The independent checker returned state `valid`, ready `true`, with all 39 staged paths, six ordered groups and no diagnostics. Membership, ordering, scope and conventional subjects describe the staged topics. The documentation group includes the requestor-supplied umbrella row update. `a.commit` was left unchanged.
+
+1. `feat(release): find the project of an aliased build` (6 paths).
+2. `feat(release): run the project build from an alias` (3 paths).
+3. `test(release): prove each acceptance row` (14 paths).
+4. `test(release): run the last native checks` (9 paths).
+5. `docs(wiki): describe the build release lifecycle` (5 paths).
+6. `docs(build-release-lifecycle): record step 14 validation` (2 paths).
+
+### Findings and boundaries for step 14 build-release-lifecycle (exchange 1) (round 1)
+
+Unresolved findings: None.
+
+Boundary-crossing work: None.
+
+### Writer instructions for step 14 build-release-lifecycle (exchange 1) (round 1)
+
+Consume this advisory `commit-ready` answer through the requestor workflow. Retain the Step 14 validation metadata. Any commit choice and the continuation of the owning workflow remain with the requestor and human; this answer does not authorize a commit.
+
+### Decision rationale for step 14 build-release-lifecycle (exchange 1) (round 1)
+
+Recommend advisory `commit-ready`. All six readiness-floor results pass, both reviewer checks are green, no static coverage gap or unresolved defect was found, and the round made only attributable review metadata edits.
+
+### Final reviewer decision for step 14 build-release-lifecycle (exchange 1) (round 1)
+
+Decision: commit-ready (advisory). The evidence floor is complete, but this recommendation does not authorize a commit; authority remains at the durable human gate.
+
+<!-- review-entry-id: answer-step-14-round-1 -->
+
+## Round 1 by human - Step 14 - human-confirmation
+
+- Recorded: 2026-12-28T01:40:02+01:00
+- Exchange: code/code/v0.14.0/build-release-lifecycle
+- Umbrella: docs/v0.14.0/draft.v0.14.0.sibling_release_tooling.md
+- Reviewed document: docs/v0.14.0/plan.v0.14.0.build-release-lifecycle.md
+- Requestor LLM nature: claude
+- Reviewer LLM nature: codex
+- Implementation step: 14
+- Outcome: human-confirmation
+
+Human choice: Commit
+Outcome: continue-owning-workflow
+
+<!-- review-entry-id: human-confirmation-round-1 -->
